@@ -1,9 +1,12 @@
-const CACHE_VERSION = 'pt250-v4.0.2';
+const CACHE_VERSION = 'pt250-v4.1.0';
 const SHELL_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
   './assets/icon.svg',
+  './assets/apple-touch-icon.png',
+  './assets/icon-192.png',
+  './assets/icon-512.png',
   './assets/avatars/bobo.jpg',
   './assets/avatars/sami.jpg',
   './assets/avatars/leo.jpg',

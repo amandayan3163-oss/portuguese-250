@@ -51,6 +51,32 @@ import {
   getDayPlan
 } from '../data/curriculum/three-year-engine.js';
 
+const UNIT_THEMES = [
+  { name: '翠绿', color: '#16A34A', deep: '#0E7033' },
+  { name: '暖金', color: '#F59E0B', deep: '#B45309' },
+  { name: '珊瑚', color: '#F97316', deep: '#C2410C' },
+  { name: '莓果', color: '#8B5CF6', deep: '#6D28D9' },
+  { name: '青玉', color: '#0D9488', deep: '#0F766E' },
+  { name: '玫瑰', color: '#E11D48', deep: '#9F1239' }
+];
+
+const TIER_PILL_COLORS = {
+  T1: ['#16A34A', '#0E7033'],
+  T2: ['#0284C7', '#075985'],
+  T3: ['#8B5CF6', '#6D28D9'],
+  T4: ['#F59E0B', '#B45309'],
+  T5: ['#EA580C', '#9A3412'],
+  T6: ['#E11D48', '#9F1239']
+};
+
+function isStandalonePwa() {
+  return window.matchMedia?.('(display-mode: standalone)').matches || window.navigator?.standalone === true;
+}
+
+function isIosDevice() {
+  return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+
 const ORAL_CAT_LABELS = {
   all: '全部',
   self_intro: '自我介绍',
@@ -349,6 +375,9 @@ function render() {
         <span style="font-size:20px">🇧🇷</span>
         <span style="line-height:1.15;text-align:left">入籍专区<br/><small style="font-size:10px;opacity:.85">Celpe-Bras</small></span>
       </button>
+      <button class="side-pwa-btn ${isStandalonePwa() ? 'installed' : ''}" data-action="pwa-install">
+        <span>${isStandalonePwa() ? '✓ 已装桌面App' : '📲 安装到桌面'}</span>
+      </button>
       <div class="side-footer-tip">
         ⏱ 每日 20 分钟微课制<br/>
         每课 10 新词 + 5 句 · 共 ${Math.ceil(stats.total / 5)} 课
@@ -358,15 +387,14 @@ function render() {
 
   const mobileHud = `
     <header class="mobile-hud">
-      <div style="display:flex;align-items:center;gap:7px;font-weight:900;color:#FFE873;font-size:14px">
-        ${renderCharacter('bobo', 'happy', 34)}
+      <div style="display:flex;align-items:center;gap:6px;font-weight:900;color:#FEF08A;font-size:13.5px">
+        ${renderCharacter('bobo', 'happy', 32)}
         <span>Lv.${trainerLv}</span>
       </div>
-      <div style="display:flex;align-items:center;gap:5px">
+      <div style="display:flex;align-items:center;gap:4px">
         <span class="st-chip fire">🔥${state.profile.streak_days || 0}</span>
-        <span class="st-chip star">⭐${stats.totalNodeStars}</span>
         <span class="st-chip gem">💎${state.profile.gems || 0}</span>
-        <span class="st-chip heart">❤️${state.profile.hearts ?? 5}</span>
+        ${isStandalonePwa() ? '' : `<button class="mob-pwa-btn" data-action="pwa-install">📲 装桌面</button>`}
       </div>
     </header>
   `;
@@ -503,11 +531,13 @@ function renderLearnTab(stats) {
   const tierObj = state.manifest.tiers.find(t => t.tier === state.activeTier) || state.manifest.tiers[0];
   const tierList = state.tierData.get(tierObj.tier) || [];
 
-  const tierPills = state.manifest.tiers.map(t => `
-    <button class="t-pill ${t.tier === tierObj.tier ? 'active' : ''}" data-action="switch-tier" data-tier="${t.tier}">
+  const tierPills = state.manifest.tiers.map(t => {
+    const [tc, td] = TIER_PILL_COLORS[t.tier] || ['#16A34A', '#0E7033'];
+    const activeStyle = t.tier === tierObj.tier ? `style="background:linear-gradient(180deg,${tc},${td});border-color:${td};border-bottom-color:#2C1A10"` : '';
+    return `<button class="t-pill ${t.tier === tierObj.tier ? 'active' : ''}" ${activeStyle} data-action="switch-tier" data-tier="${t.tier}">
       ${t.tier} · ${esc(t.name)}
-    </button>
-  `).join('');
+    </button>`;
+  }).join('');
 
   let pathContent = '';
   if (tierObj.status === 'matrix') {
@@ -571,37 +601,59 @@ function renderLearnTab(stats) {
     const visibleNodes = nodes.slice(0, showLimit);
 
     let lastUnit = 0;
+    const unitBaseOffset = tierObj.tier === 'T2' ? 2 : tierObj.tier === 'T3' ? 4 : 0;
     const rowsHtml = visibleNodes.map((n, k) => {
       const isCur = n.stars < 3 && !pulseDone;
       if (isCur) pulseDone = true;
-      const r = 37;
+      const r = 38;
       const c = 2 * Math.PI * r;
       const off = c * (1 - n.pct / 100);
-      const showChar = k % 3 === 1;
-      const charSide = (k / 3) % 2 === 0 ? 'right' : 'left';
-      const sideMascotKey = mascots[k % 4];
+      const uTheme = UNIT_THEMES[(n.unitNo - 1 + unitBaseOffset) % UNIT_THEMES.length];
+      const uKey = `${tierObj.tier}_U${n.unitNo}`;
+      const bestBlitz = state.profile.blitz_best?.[uKey];
+      const rowInUnit = k % 10;
+      const showBlitz = rowInUnit === 2 || rowInUnit === 7;
+      const showChar = !showBlitz && (rowInUnit === 4 || rowInUnit === 9);
+      const sideClass = (rowInUnit <= 4) ? 'right' : 'left';
+      const sideMascotKey = mascots[(n.unitNo + k) % 4];
       const mascotQuotes = ['Bora! 冲!', '每天20分钟稳!', '听准鼻化音~', '摘满三颗星!'];
       const starStr = [1, 2, 3].map(s => s <= n.stars ? '⭐' : '<span style="opacity:.25">⭐</span>').join('');
       const unitHeader = n.unitNo !== lastUnit ? `
-        <div class="w-card" style="width:100%;max-width:480px;margin:${k === 0 ? '0' : '12px'} auto 4px;padding:9px 14px;background:linear-gradient(95deg,#0F234B,#1C448A);border-color:#FFCB05;border-bottom-color:#091734;color:#fff;display:flex;justify-content:space-between;align-items:center">
-          <strong style="font-size:13.5px;color:#FFE873">✦ 第 ${n.unitNo} 单元 · ${esc(n.scene)}微课</strong>
-          <span style="font-size:11px;font-weight:800;color:#CBD5E1">10词 + 5句 · ~20分</span>
+        <div class="unit-header-bar" style="background:linear-gradient(115deg,${uTheme.color},${uTheme.deep})">
+          <div>
+            <strong style="font-size:14.5px;display:block">第 ${n.unitNo} 单元 · ${esc(n.scene)}微课</strong>
+            <span style="font-size:11.5px;font-weight:800;opacity:.92">每课 10 词 + 5 句 · ~20 分钟</span>
+          </div>
+          <button class="d-btn d-btn-gold d-btn-sm unit-header-blitz-mob" style="min-height:32px;padding:4px 10px;font-size:11.5px" data-action="start-blitz" data-tier="${tierObj.tier}" data-unit="${n.unitNo}">🔥 50题强化${bestBlitz ? `(${bestBlitz})` : ''}</button>
         </div>
       ` : '';
       lastUnit = n.unitNo;
+      const sideCardHtml = showBlitz ? `
+        <button class="side-blitz-card ${sideClass}" data-action="start-blitz" data-tier="${tierObj.tier}" data-unit="${n.unitNo}">
+          <div class="bz-top"><span>🔥 章节强化</span><span>50题</span></div>
+          <div class="bz-title">第 ${n.unitNo} 单元冲刺</div>
+          <div class="bz-sub">高强度连答看最终得分</div>
+          <span class="bz-score">${bestBlitz ? `最高 ${bestBlitz}/50` : '点击开刷 →'}</span>
+        </button>
+      ` : showChar ? `
+        <div class="side-mascot ${sideClass}">${renderCharacter(sideMascotKey, 'cheer', 68)}<span class="mascot-bubble">${mascotQuotes[k % 4]}</span></div>
+      ` : '';
+      const ringColor = n.stars === 3 ? '#FACC15' : uTheme.color;
+      const btnBg = n.stars === 3 ? 'linear-gradient(180deg,#FDE047,#EAB308)' : `linear-gradient(180deg,${uTheme.color},${uTheme.deep})`;
+      const btnLip = n.stars === 3 ? '#A16207' : '#2C1A10';
       return `
         ${unitHeader}
         <div class="snake-row">
-          ${showChar ? `<div class="side-mascot ${charSide}">${renderCharacter(sideMascotKey, 'cheer', 68)}<span class="mascot-bubble">${mascotQuotes[k % 4]}</span></div>` : ''}
+          ${sideCardHtml}
           <div class="node-box off-${offs[k % offs.length]}">
-            ${isCur ? `<div class="start-bubble">✦ 今日微课!</div>` : ''}
+            ${isCur ? `<div class="start-bubble">今日微课!</div>` : ''}
             <div class="ring-wrap ${isCur ? 'pulse' : ''}">
-              <svg width="88" height="88" viewBox="0 0 88 88">
-                <circle cx="44" cy="44" r="${r}" fill="none" stroke="#E5E5E5" stroke-width="6"/>
-                <circle cx="44" cy="44" r="${r}" fill="none" stroke="${n.stars === 3 ? '#FFC800' : tierObj.color}" stroke-width="6"
+              <svg width="92" height="92" viewBox="0 0 92 92">
+                <circle cx="46" cy="46" r="${r}" fill="none" stroke="#E8D7C0" stroke-width="6.5"/>
+                <circle cx="46" cy="46" r="${r}" fill="none" stroke="${ringColor}" stroke-width="6.5"
                   stroke-linecap="round" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/>
               </svg>
-              <button class="step-node" style="background:${n.stars === 3 ? '#FFC800' : tierObj.color};border-bottom-color:${n.stars === 3 ? '#D99B00' : tierObj.deep}"
+              <button class="step-node" style="background:${btnBg};border-bottom-color:${btnLip}"
                 data-action="start-slice" data-tier="${tierObj.tier}" data-start="${n.idx}" data-len="${n.len}" data-key="${n.key}" data-lno="${n.lessonNo}">
                 ${n.stars === 3 ? '👑' : n.lessonNo}
               </button>
@@ -870,7 +922,7 @@ function renderCallsTab() {
     : VOICE_CALLS.filter(c => String(c.year) === String(state.callYearFilter));
 
   return `
-    <div class="hero-banner" style="background:radial-gradient(circle at 85% 40%,rgba(192,132,252,0.42),transparent 42%),repeating-linear-gradient(125deg,rgba(255,255,255,0.08) 0 12px,transparent 12px 26px),linear-gradient(122deg,#3B0F75 0%,#6D28D9 52%,#0EA5E9 100%);border-color:#FDE047;border-bottom-color:#260852">
+    <div class="hero-banner" style="background:linear-gradient(125deg,#5B21B6 0%,#7C3AED 58%,#A855F7 100%);border-color:#FDE047;border-bottom-color:#3B0764">
       <div style="flex:1">
         <div class="hero-lv-ribbon"><span>🎙️ 语音通讯室</span><span>·</span><span>${VOICE_CALLS.length} 套全场景</span></div>
         <h1>里奥拍组 · 语音通话实战</h1>
@@ -916,7 +968,7 @@ function renderGamesTab() {
   const rank = getGameRank(totalPts);
   const nextGap = rank.next ? rank.next.min - totalPts : 0;
   return `
-    <div class="hero-banner" style="background:radial-gradient(circle at 86% 42%,rgba(255,232,115,0.48),transparent 40%),repeating-linear-gradient(125deg,rgba(255,255,255,0.09) 0 12px,transparent 12px 26px),linear-gradient(122deg,#9A3412 0%,#EA580C 52%,#F59E0B 100%);border-color:#FFE873;border-bottom-color:#5C1D07">
+    <div class="hero-banner" style="background:linear-gradient(125deg,#B45309 0%,#EA580C 58%,#F59E0B 100%);border-color:#FDE047;border-bottom-color:#7C2D12">
       <div style="flex:1">
         <div class="hero-lv-ribbon"><span>⚡ 萨米游乐场</span><span>·</span><span>积累积分段位</span></div>
         <h1>双小游戏竞技场</h1>
@@ -969,7 +1021,7 @@ function renderFurnaceTab(stats) {
   const furnaceList = state.allSentences.filter(s => state.metaMap.get(s.id)?.in_furnace);
   const starredList = state.allSentences.filter(s => (state.profile.starred_ids || []).includes(s.id));
   return `
-    <div class="hero-banner" style="background:radial-gradient(circle at 86% 42%,rgba(253,186,116,0.44),transparent 42%),repeating-linear-gradient(125deg,rgba(255,255,255,0.08) 0 12px,transparent 12px 26px),linear-gradient(122deg,#7F1D1D 0%,#DC2626 52%,#F97316 100%);border-color:#FFE873;border-bottom-color:#4C0B0B">
+    <div class="hero-banner" style="background:linear-gradient(125deg,#9F1239 0%,#E11D48 58%,#F97316 100%);border-color:#FDE047;border-bottom-color:#4C0519">
       <div style="flex:1">
         <div class="hero-lv-ribbon"><span>🔥 熔炼工坊</span><span>·</span><span>零惩罚温情回炉</span></div>
         <h1>米娅的回炉熔炼炉</h1>
@@ -1209,9 +1261,9 @@ function renderProfileTab(stats) {
     </div>
 
     <div class="w-card" style="display:flex;flex-direction:column;gap:8px">
+      <button class="d-btn ${isStandalonePwa() ? 'd-btn-green' : 'd-btn-gold'}" data-action="pwa-install">${isStandalonePwa() ? '✓ 已安装为桌面 / 主屏幕 App' : '📲 安装到桌面 / iOS 主屏幕（PWA）'}</button>
       <button class="d-btn d-btn-green" data-action="open-backup">📦 JSON 备份与恢复（兼容 v1/v2/v3）</button>
       <button class="d-btn d-btn-ghost" data-action="migrate-legacy">🔄 检查旧版 localStorage 迁移</button>
-      ${state.deferredInstallPrompt ? `<button class="d-btn d-btn-blue" data-action="install-pwa">📲 安装到主屏幕（PWA）</button>` : ''}
       <button class="d-btn d-btn-ghost" style="color:var(--duo-red)" data-action="reset-progress">🗑️ 重置本地进度</button>
     </div>
   `;
@@ -1498,6 +1550,77 @@ function pickLessonVocab(sentences, count = 10) {
   return chosen;
 }
 
+async function handlePwaInstall() {
+  if (isStandalonePwa()) {
+    toast('✓ 已经安装在桌面 / 主屏幕啦！');
+    return;
+  }
+  if (state.deferredInstallPrompt) {
+    try {
+      state.deferredInstallPrompt.prompt();
+      const res = await state.deferredInstallPrompt.userChoice;
+      state.deferredInstallPrompt = null;
+      if (res?.outcome === 'accepted') toast('🎉 安装成功！已添加到桌面！');
+      render();
+      return;
+    } catch (_) {}
+  }
+  state.modalDialog = { type: 'install_pwa' };
+  render();
+}
+
+function startChapterBlitz(tier, unitNo) {
+  playSfx('tap', state.profile.sound_fx);
+  const tierList = state.tierData.get(tier) || state.allSentences;
+  const start = (unitNo - 1) * 50;
+  let chapterPool = tierList.slice(start, start + 50);
+  if (!chapterPool.length) chapterPool = tierList.slice(0, 50);
+  if (!chapterPool.length) { toast('本章节句库加载中，请稍候'); return; }
+
+  // 凑满整整 50 题高强度强化复习（从该章节循环打乱抽取，题型在听辨/阅读/拼句间切换）
+  const shuffled = [...chapterPool].sort(() => Math.random() - 0.5);
+  const picked = [];
+  for (let i = 0; i < 50; i++) picked.push(shuffled[i % shuffled.length]);
+
+  const queue = picked.map((s, idx) => {
+    const distractPool = state.allSentences.filter(x => x.id !== s.id);
+    const distractors = distractPool.sort(() => Math.random() - 0.5).slice(0, 3);
+    const modalCycle = ['read', 'listen', 'read', 'write', 'listen'];
+    const modal = modalCycle[idx % modalCycle.length];
+    const options = [
+      { text: s.zh, correct: true },
+      ...distractors.map(d => ({ text: d.zh, correct: false }))
+    ].sort(() => Math.random() - 0.5);
+    const rawTokens = s.pt_br.replace(/[?!.,;:()]/g, '').split(/\s+/).filter(Boolean);
+    const wordBank = rawTokens.map((t, k) => ({ uid: `bz_${idx}_${k}`, text: t })).sort(() => Math.random() - 0.5);
+    return {
+      sentence: s,
+      modal,
+      rate: modal === 'listen' && state.profile.speed_challenge && idx % 3 === 0 ? 1.12 : (state.currentRate || 1.0),
+      options,
+      wordBank
+    };
+  });
+
+  state.session = {
+    mode: 'blitz',
+    blitzKey: `${tier}_U${unitNo}`,
+    nodeKey: null,
+    queue,
+    vocabWarmup: [],
+    stage: 'practice',
+    index: 0, combo: 0, maxCombo: 0, xpEarned: 0, correctCount: 0,
+    startedAt: Date.now(), qStartedAt: Date.now(),
+    selectedOpt: null, placedTokens: [], typingMode: false, typedText: '',
+    isRecording: false, spokenTranscript: '', pronResult: null, feedback: null, done: false
+  };
+  toast(`🔥 第 ${unitNo} 单元 50 题高强度强化开始！`);
+  render();
+  if (queue[0]?.modal === 'listen') {
+    setTimeout(() => triggerWavePlay(queue[0].sentence, queue[0].rate), 220);
+  }
+}
+
 function startSession({ mode = 'quick', tier = null, startIdx = 0, len = 5, nodeKey = null, vocabId = null, size = 5 }) {
   playSfx('tap', state.profile.sound_fx);
   let subset = null;
@@ -1557,12 +1680,22 @@ function renderLessonOverlay() {
   const ses = state.session;
   if (ses.done) {
     const acc = Math.round((ses.correctCount / ses.queue.length) * 100);
+    const isBlitz = ses.mode === 'blitz';
     const starsEarned = acc >= 90 ? 3 : acc >= 60 ? 2 : 1;
+    const rank = acc >= 90 ? 'S 🏆' : acc >= 75 ? 'A 🌟' : acc >= 60 ? 'B 👍' : 'C 💪';
+    const prevBest = isBlitz && ses.blitzKey ? (state.profile.blitz_best?.[ses.blitzKey] || 0) : 0;
     return `<div class="lesson-overlay"><div class="lesson-frame" style="justify-content:center;padding:24px">
       <div class="w-card" style="text-align:center;padding:26px 20px">
-        ${renderCharacter('bobo', 'cheer', 104)}
-        <h2 style="margin:8px 0 4px;font-size:25px;color:var(--duo-green-dark)">本局完成！${'⭐'.repeat(starsEarned)}</h2>
-        <p style="font-weight:700;color:var(--ink-500);margin:0 0 14px">准确度 ${acc}% · 获得 +${ses.xpEarned} XP · 盲盒 +1</p>
+        ${renderCharacter(isBlitz ? 'sami' : 'bobo', 'cheer', 104)}
+        ${isBlitz ? `
+          <div style="font-size:12px;font-weight:900;color:#C2410C;margin-top:6px">🔥 章节强化训练 · 50题成绩单</div>
+          <h2 style="margin:6px 0 4px;font-size:32px;color:#3E2517">${ses.correctCount} / ${ses.queue.length} 分</h2>
+          <div style="display:inline-block;background:#FEF3C7;border:2px solid #F59E0B;border-radius:999px;padding:3px 14px;font-size:14px;font-weight:900;color:#92400E;margin-bottom:8px">评级 ${rank} · 正确率 ${acc}%</div>
+          <p style="font-weight:800;color:var(--ink-500);margin:0 0 14px">历史最高：<b>${prevBest}/50</b> · 获得 +${ses.xpEarned} XP · 盲盒 +1</p>
+        ` : `
+          <h2 style="margin:8px 0 4px;font-size:25px;color:var(--duo-green-dark)">本局完成！${'⭐'.repeat(starsEarned)}</h2>
+          <p style="font-weight:700;color:var(--ink-500);margin:0 0 14px">准确度 ${acc}% · 获得 +${ses.xpEarned} XP · 盲盒 +1</p>
+        `}
         <div class="grid-2">
           <button class="d-btn d-btn-green" data-action="close-lesson">返回地图</button>
           <button class="d-btn d-btn-purple" data-action="finish-open-box">去开盲盒 🎁</button>
@@ -1686,6 +1819,7 @@ function renderLessonOverlay() {
     <div class="lesson-top">
       <button class="d-btn d-btn-ghost d-btn-sm" data-action="close-lesson">✕</button>
       <div class="p-rail" style="flex:1"><div class="p-fill" style="width:${pct}%"></div></div>
+      ${ses.mode === 'blitz' ? `<span class="st-chip star" style="white-space:nowrap">🔥 ${ses.index + 1}/${ses.queue.length} · ${ses.correctCount}分</span>` : ''}
       ${!item.sentence.id.startsWith('mx_') ? `<button style="font-size:22px" data-action="toggle-star" data-id="${item.sentence.id}">${starred ? '⭐' : '☆'}</button>` : ''}
     </div>
     <div class="lesson-body">
@@ -1745,6 +1879,11 @@ async function nextQuestion() {
       state.profile.node_stars = state.profile.node_stars || {};
       state.profile.node_stars[ses.nodeKey] = Math.max(state.profile.node_stars[ses.nodeKey] || 0, stars);
     }
+    if (ses.mode === 'blitz' && ses.blitzKey) {
+      state.profile.blitz_best = state.profile.blitz_best || {};
+      state.profile.blitz_best[ses.blitzKey] = Math.max(state.profile.blitz_best[ses.blitzKey] || 0, ses.correctCount);
+      ses.xpEarned = Math.max(ses.xpEarned, ses.correctCount * 2);
+    }
     state.profile.xp = (state.profile.xp || 0) + ses.xpEarned;
     state.profile.today_xp = (state.profile.today_xp || 0) + ses.xpEarned;
     state.profile.gems = (state.profile.gems || 0) + 10;
@@ -1800,6 +1939,30 @@ function renderModal() {
       <p style="font-size:13px;color:var(--ink-500);font-weight:700">${esc(card.desc)}</p>
       <div style="font-weight:900;margin:10px 0 14px">💎 +${bonusGems} ${bonusShards ? `· ✨ +${bonusShards} 词魂` : ''}</div>
       <button class="d-btn d-btn-green" data-action="close-modal">收入图鉴</button>
+    </div></div>`;
+  }
+  if (type === 'install_pwa') {
+    const ios = isIosDevice();
+    const url = location.href.split('#')[0];
+    return `<div class="modal-bg" data-action="close-modal-bg"><div class="modal-card">
+      <div style="text-align:center;margin-bottom:12px">
+        <img src="./assets/icon-192.png" alt="葡语天天学" style="width:74px;height:74px;border-radius:18px;border:2.5px solid #F5B82E;box-shadow:0 6px 14px rgba(58,36,23,0.22)"/>
+        <h3 style="margin:8px 0 3px;font-size:19px">📲 把「葡语天天学」装到桌面</h3>
+        <div style="font-size:12px;font-weight:700;color:var(--ink-500)">装好后像原生 App 一样全屏打开、离线可用！</div>
+      </div>
+      ${ios ? `
+        <div style="font-size:12px;font-weight:900;color:#9A3412;margin-bottom:7px">🍎 iPhone / iPad（Safari 3 步上桌面）：</div>
+        <div class="install-step"><span class="install-num">1</span><div><strong>用 Safari 打开本网址</strong><div style="font-size:12px;color:var(--ink-500)">若当前在微信/其他 App 内，先点下方「复制网址」到 Safari 粘贴打开。</div></div></div>
+        <div class="install-step"><span class="install-num">2</span><div><strong>点底部「分享 ⬆️」图标</strong><div style="font-size:12px;color:var(--ink-500)">就是底部工具栏中间那个方框向上箭头。</div></div></div>
+        <div class="install-step"><span class="install-num">3</span><div><strong>下滑点「添加到主屏幕 ➕」→「添加」</strong><div style="font-size:12px;color:var(--ink-500)">桌面立即出现波波鸟高清图标，点开即为独立全屏 App！</div></div></div>
+      ` : `
+        <div style="font-size:12px;font-weight:900;color:#9A3412;margin-bottom:7px">💻 电脑端 Chrome / Edge 一键安装：</div>
+        <div class="install-step"><span class="install-num">1</span><div><strong>看浏览器地址栏最右侧</strong><div style="font-size:12px;color:var(--ink-500)">找到电脑带小箭头的「安装 葡语天天学」图标（或右上角菜单 →「保存并分享 / 应用」→「安装此站点作为应用」）。</div></div></div>
+        <div class="install-step"><span class="install-num">2</span><div><strong>点击「安装」</strong><div style="font-size:12px;color:var(--ink-500)">桌面和任务栏会自动生成独立图标，下次一键启动！</div></div></div>
+        <div style="font-size:11.5px;color:var(--ink-500);background:#FFF6E6;padding:8px 10px;border-radius:11px;margin-bottom:10px">🍎 <b>如果是 iPhone / iPad</b>：请在 Safari 打开网址 → 点底部「分享 ⬆️」→「添加到主屏幕」。</div>
+      `}
+      <button class="d-btn d-btn-gold" style="margin-bottom:8px" data-action="cit-copy" data-text="${esc(url)}">📋 复制当前网址</button>
+      <button class="d-btn d-btn-ghost" data-action="close-modal">我知道了</button>
     </div></div>`;
   }
   if (type === 'backup') {
@@ -1875,6 +2038,8 @@ async function handleAction(act, ds) {
     case 'start-furnace': startSession({ mode: 'furnace', size: 5 }); break;
     case 'start-matrix': startSession({ mode: 'matrix', size: 6 }); break;
     case 'start-slice': startSession({ mode: 'slice', tier: ds.tier, startIdx: Number(ds.start), len: Number(ds.len), nodeKey: ds.key, size: 5 }); break;
+    case 'start-blitz': startChapterBlitz(ds.tier, Number(ds.unit)); break;
+    case 'pwa-install': await handlePwaInstall(); break;
     case 'jump-vocab': startSession({ mode: 'vocab_jump', vocabId: ds.id, size: 5 }); break;
     case 'close-lesson': stopPlayback(); stopRecognition(); state.session = null; render(); break;
     case 'finish-open-box': stopPlayback(); stopRecognition(); state.session = null; state.activeTab = 'profile'; render(); await doOpenBox(); break;
