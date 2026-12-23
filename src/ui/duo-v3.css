@@ -646,12 +646,13 @@ button { cursor: pointer; border: none; background: none; }
 .side-mascot {
   position: absolute;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 5px;
   pointer-events: none;
 }
-.side-mascot.left { left: 5%; flex-direction: row; }
-.side-mascot.right { right: 5%; flex-direction: row-reverse; }
+.side-mascot.left { left: 4%; }
+.side-mascot.right { right: 4%; }
 .mascot-bubble {
   background: #0F234B;
   color: #FFE873;
