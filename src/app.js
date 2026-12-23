@@ -326,13 +326,16 @@ function render() {
     { id: 'profile', icon: '🦜', label: '我的', badge: state.items.blind_boxes || 0 }
   ];
 
+  const xp = state.profile.xp || 0;
+  const trainerLv = Math.floor(xp / 100) + 1;
+
   const sidebar = `
     <aside class="duo-sidebar">
       <div class="brand-lockup">
-        ${renderCharacter('bobo', 'happy', 46)}
-        <div>
+        ${renderCharacter('bobo', 'happy', 50)}
+        <div style="min-width:0;flex:1">
           <strong>葡语天天学</strong>
-          <span>🇧🇷 pt-BR V3</span>
+          <span class="lv-pill">Lv.${trainerLv} · pt-BR</span>
         </div>
       </div>
       ${navItems.map(n => `
@@ -355,11 +358,11 @@ function render() {
 
   const mobileHud = `
     <header class="mobile-hud">
-      <div style="display:flex;align-items:center;gap:6px;font-weight:900;color:var(--duo-green-dark);font-size:15px">
-        ${renderCharacter('bobo', 'happy', 30)}
-        <span>葡语 V3</span>
+      <div style="display:flex;align-items:center;gap:7px;font-weight:900;color:#FFE873;font-size:14px">
+        ${renderCharacter('bobo', 'happy', 34)}
+        <span>Lv.${trainerLv}</span>
       </div>
-      <div style="display:flex;align-items:center;gap:8px">
+      <div style="display:flex;align-items:center;gap:5px">
         <span class="st-chip fire">🔥${state.profile.streak_days || 0}</span>
         <span class="st-chip star">⭐${stats.totalNodeStars}</span>
         <span class="st-chip gem">💎${state.profile.gems || 0}</span>
@@ -452,30 +455,30 @@ function renderRightWidgets(stats) {
         }).join('')}
       </div>
 
-      <div class="w-card" style="background:linear-gradient(125deg,#E8FCEF,#FFF8D6);border-color:#86EFAC;border-bottom-color:#22A857">
-        <strong style="font-size:14.5px;display:block;color:#14532D;margin-bottom:3px">🇧🇷 巴西入籍专区 · Celpe-Bras</strong>
-        <div style="font-size:11.5px;font-weight:700;color:#166534;margin-bottom:8px">
+      <div class="w-card" style="background:linear-gradient(125deg,#0D7A3B 0%,#16A34A 65%,#EAB308 135%);border-color:#FFCB05;border-bottom-color:#084C24;color:#fff">
+        <strong style="font-size:14.5px;display:block;color:#FFE873;margin-bottom:3px">🇧🇷 巴西入籍专区 · Celpe-Bras</strong>
+        <div style="font-size:11.5px;font-weight:800;color:rgba(255,255,255,0.92);margin-bottom:9px">
           口试 ${state.citizenshipProgress.oral.length}/${state.citizenshipData.oral.length || 20} · 议题 ${state.citizenshipProgress.topics.length}/${state.citizenshipData.topics.length || 10} · 模板 ${state.citizenshipProgress.writing.length}/${state.citizenshipData.writing.length || 4} · 听写 ${state.citizenshipProgress.listening.length}/${state.citizenshipData.listening.length || 5}
         </div>
-        <button class="d-btn d-btn-sm" style="width:100%;background:#16A34A;color:#fff;border-bottom:4px solid #15803D" data-action="tab" data-val="citizenship">进入专项备考 →</button>
+        <button class="d-btn d-btn-gold d-btn-sm" style="width:100%" data-action="tab" data-val="citizenship">进入专项备考 →</button>
       </div>
 
-      <div class="w-card" style="background:linear-gradient(135deg,#EFFCE3,#DDF4FF)">
-        <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
-          ${renderCharacter('leo', 'talk', 48)}
+      <div class="w-card" style="background:linear-gradient(135deg,#F3E8FF,#E0F2FE);border-color:#A855F7;border-bottom-color:#6B32B8">
+        <div style="display:flex;align-items:center;gap:11px;margin-bottom:9px">
+          ${renderCharacter('leo', 'talk', 54)}
           <div>
-            <strong style="font-size:14.5px;display:block">📞 里奥树蛙陪你打电话</strong>
-            <span style="font-size:11.5px;font-weight:700;color:var(--ink-500)">${VOICE_CALLS.length} 套真实巴西生活对话</span>
+            <strong style="font-size:14.5px;display:block;color:#3B0764">📞 里奥树蛙陪你打电话</strong>
+            <span style="font-size:11.5px;font-weight:800;color:#6B21A8">${VOICE_CALLS.length} 套真实巴西生活对话</span>
           </div>
         </div>
         <button class="d-btn d-btn-purple d-btn-sm" style="width:100%" data-action="start-call" data-id="call_cafe">立即接通：咖啡馆点单</button>
       </div>
 
-      <div class="w-card">
-        <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
-          ${renderCharacter('sami', 'cheer', 46)}
+      <div class="w-card" style="background:linear-gradient(135deg,#FFFBEB,#E0F2FE);border-color:#F59E0B;border-bottom-color:#B45309">
+        <div style="display:flex;align-items:center;gap:11px;margin-bottom:9px">
+          ${renderCharacter('sami', 'cheer', 54)}
           <div>
-            <strong style="font-size:14.5px;display:block">🎮 积累小游戏段位</strong>
+            <strong style="font-size:14.5px;display:block;color:#78350F">🎮 积累小游戏段位</strong>
             <span style="font-size:12px;font-weight:900;color:${rank.color}">${rank.label} · ${(state.profile.match_total || 0) + (state.profile.bubble_total || 0)} 分</span>
           </div>
         </div>
@@ -576,20 +579,22 @@ function renderLearnTab(stats) {
       const off = c * (1 - n.pct / 100);
       const showChar = k % 3 === 1;
       const charSide = (k / 3) % 2 === 0 ? 'right' : 'left';
+      const sideMascotKey = mascots[k % 4];
+      const mascotQuotes = ['Bora! 冲!', '每天20分钟稳!', '听准鼻化音~', '摘满三颗星!'];
       const starStr = [1, 2, 3].map(s => s <= n.stars ? '⭐' : '<span style="opacity:.25">⭐</span>').join('');
       const unitHeader = n.unitNo !== lastUnit ? `
-        <div class="w-card" style="width:100%;max-width:460px;margin:${k === 0 ? '0' : '12px'} auto 4px;padding:9px 14px;background:${tierObj.color}18;border-color:${tierObj.color}66;display:flex;justify-content:space-between;align-items:center">
-          <strong style="font-size:13.5px;color:${tierObj.deep}">第 ${n.unitNo} 单元 · ${esc(n.scene)}微课</strong>
-          <span style="font-size:11.5px;font-weight:800;color:var(--ink-500)">每课 10 词 + 5 句 · ~20分钟</span>
+        <div class="w-card" style="width:100%;max-width:480px;margin:${k === 0 ? '0' : '12px'} auto 4px;padding:9px 14px;background:linear-gradient(95deg,#0F234B,#1C448A);border-color:#FFCB05;border-bottom-color:#091734;color:#fff;display:flex;justify-content:space-between;align-items:center">
+          <strong style="font-size:13.5px;color:#FFE873">✦ 第 ${n.unitNo} 单元 · ${esc(n.scene)}微课</strong>
+          <span style="font-size:11px;font-weight:800;color:#CBD5E1">10词 + 5句 · ~20分</span>
         </div>
       ` : '';
       lastUnit = n.unitNo;
       return `
         ${unitHeader}
         <div class="snake-row">
-          ${showChar ? `<div class="side-mascot ${charSide}">${renderCharacter(mascots[k % 4], 'cheer', 72)}</div>` : ''}
+          ${showChar ? `<div class="side-mascot ${charSide}">${renderCharacter(sideMascotKey, 'cheer', 68)}<span class="mascot-bubble">${mascotQuotes[k % 4]}</span></div>` : ''}
           <div class="node-box off-${offs[k % offs.length]}">
-            ${isCur ? `<div class="start-bubble">今日微课!</div>` : ''}
+            ${isCur ? `<div class="start-bubble">✦ 今日微课!</div>` : ''}
             <div class="ring-wrap ${isCur ? 'pulse' : ''}">
               <svg width="88" height="88" viewBox="0 0 88 88">
                 <circle cx="44" cy="44" r="${r}" fill="none" stroke="#E5E5E5" stroke-width="6"/>
@@ -634,27 +639,36 @@ function renderLearnTab(stats) {
     + (state.citizenshipData.writing.length || 4)
     + (state.citizenshipData.listening.length || 5);
 
+  const xpNow = state.profile.xp || 0;
+  const lvNow = Math.floor(xpNow / 100) + 1;
+  const lvPct = xpNow % 100;
+
   return `
     <div class="hero-banner">
-      <div style="flex:1">
-        <h1>嗨！第 ${dayInfo.day} 天 · 每日 20 分钟微课</h1>
-        <p>每节课轻松学 <strong>10 个新词 + 5 句话</strong> · 核心 <strong>${stats.total}</strong> 句 (${Math.ceil(stats.total / 5)}课) + 24细场景拓展 <strong>${stats.matrixCount.toLocaleString()}</strong> 句（总计 <strong>${stats.grandTotalSentences.toLocaleString()}</strong> 句）+ <strong>${VOICE_CALLS.length}</strong> 套通话</p>
+      <div style="flex:1;min-width:0">
+        <div class="hero-lv-ribbon"><span>⚡ 训练家 Lv.${lvNow}</span><span>·</span><span>第 ${dayInfo.day} / 1,095 天</span></div>
+        <h1>波波鸟拍组已就绪！</h1>
+        <p>每课轻松学 <strong>10 新词 + 5 句话</strong> · 核心 <strong>${stats.total}</strong> 句 (${Math.ceil(stats.total / 5)}课) + 24细场景 <strong>${stats.matrixCount.toLocaleString()}</strong> 句（总计 <strong>${stats.grandTotalSentences.toLocaleString()}</strong> 句）+ <strong>${VOICE_CALLS.length}</strong> 套通话</p>
+        <div class="hero-xp-row">
+          <span>XP ${lvPct}/100</span>
+          <div class="p-rail" style="flex:1;max-width:220px"><div class="p-fill" style="width:${Math.max(4, lvPct)}%;background:linear-gradient(90deg,#FFCB05,#FFF176)"></div></div>
+        </div>
         <div class="hero-cta-row">
-          <button class="d-btn d-btn-green d-btn-sm" style="min-height:42px;padding:8px 16px" data-action="start-quick">🚀 今日微课(5句+10词)</button>
-          <button class="d-btn d-btn-gold d-btn-sm" style="min-height:42px;padding:8px 14px" data-action="start-star-review">⭐ 星级复习(${stats.starredCount})</button>
-          <button class="d-btn d-btn-blue d-btn-sm" style="min-height:42px;padding:8px 14px" data-action="start-speed-listen">🎧 快语听辨</button>
-          <button class="d-btn d-btn-purple d-btn-sm" style="min-height:42px;padding:8px 14px" data-action="tab" data-val="calls">📞 ${VOICE_CALLS.length}套通话</button>
+          <button class="d-btn d-btn-green d-btn-sm" style="min-height:40px;padding:8px 15px" data-action="start-quick">🚀 今日微课(5句+10词)</button>
+          <button class="d-btn d-btn-gold d-btn-sm" style="min-height:40px;padding:8px 13px" data-action="start-star-review">⭐ 星级复习(${stats.starredCount})</button>
+          <button class="d-btn d-btn-blue d-btn-sm" style="min-height:40px;padding:8px 13px" data-action="start-speed-listen">🎧 快语听辨</button>
+          <button class="d-btn d-btn-purple d-btn-sm" style="min-height:40px;padding:8px 13px" data-action="tab" data-val="calls">📞 ${VOICE_CALLS.length}套通话</button>
         </div>
       </div>
-      <div style="flex-shrink:0">${renderCharacter('bobo', 'cheer', 88)}</div>
+      <div style="flex-shrink:0">${renderCharacter('bobo', 'cheer', 108)}</div>
     </div>
     <button class="cit-entry-card" data-action="tab" data-val="citizenship">
       <div style="flex:1;min-width:0">
-        <span class="cit-entry-badge">🇧🇷 巴西入籍专区 · Celpe-Bras</span>
-        <div style="font-size:16px;font-weight:900;color:#14532D">口试破冰 · 看图讨论 · 写作模板 · 听转写</div>
-        <div style="font-size:12px;font-weight:700;color:#166534;margin-top:2px">独立专项数据 · 进度 ${citDoneTotal}/${citTotal}（含盲听模式与可复制写作模板）</div>
+        <span class="cit-entry-badge">🇧🇷 特别活动 · Celpe-Bras</span>
+        <div style="font-size:16px;font-weight:900;color:#FFFFFF;text-shadow:0 1px 3px rgba(0,0,0,0.28)">巴西入籍专区 · 口试 / 议题 / 写作 / 听写</div>
+        <div style="font-size:12px;font-weight:800;color:rgba(255,255,255,0.92);margin-top:2px">独立专项数据 · 进度 ${citDoneTotal}/${citTotal}（盲听模式 + 一键复制模板）</div>
       </div>
-      <span class="d-btn d-btn-sm" style="background:#16A34A;color:#fff;border-bottom:4px solid #15803D;white-space:nowrap">进入 →</span>
+      <span class="d-btn d-btn-gold d-btn-sm" style="white-space:nowrap">出击 →</span>
     </button>
     <div class="tier-strip">${tierPills}</div>
     ${pathContent}
@@ -831,10 +845,10 @@ function renderCitizenshipTab() {
         <span class="cit-prog-pill">议题 ${topicDone}/${topicTot}</span>
         <span class="cit-prog-pill">模板 ${writeDone}/${writeTot}</span>
         <span class="cit-prog-pill">听写 ${listenDone}/${listenTot}</span>
-        <span class="cit-prog-pill" style="background:#DCFCE7">总进度 ${pct}%</span>
+        <span class="cit-prog-pill" style="background:#FFCB05;color:#091734;border-color:#091734">总进度 ${pct}%</span>
       </div>
-      <div class="p-rail" style="margin-bottom:9px"><div class="p-fill" style="width:${Math.max(2, pct)}%;background:#16A34A"></div></div>
-      <div class="speed-pills" style="margin-top:0"><span style="font-size:11.5px;font-weight:800;color:#166534;align-self:center">语速：</span>${ratePills}</div>
+      <div class="p-rail" style="margin-bottom:9px"><div class="p-fill" style="width:${Math.max(2, pct)}%;background:linear-gradient(90deg,#FFCB05,#6FF58F)"></div></div>
+      <div class="speed-pills" style="margin-top:0"><span style="font-size:11.5px;font-weight:900;color:#FEF9C3;align-self:center">语速：</span>${ratePills}</div>
     </div>
     <div class="cit-sub-tabs">
       <button class="cit-tab-btn ${state.citSub === 'oral' ? 'active' : ''}" data-action="cit-sub" data-val="oral">🗣️ 口试破冰 (${oralDone}/${oralTot})</button>
@@ -856,13 +870,14 @@ function renderCallsTab() {
     : VOICE_CALLS.filter(c => String(c.year) === String(state.callYearFilter));
 
   return `
-    <div class="hero-banner" style="background:linear-gradient(135deg,#F5E6FF 0%,#DDF4FF 100%);border-color:#DAB5FF;border-bottom-color:#B47CEB">
+    <div class="hero-banner" style="background:radial-gradient(circle at 85% 40%,rgba(192,132,252,0.42),transparent 42%),repeating-linear-gradient(125deg,rgba(255,255,255,0.08) 0 12px,transparent 12px 26px),linear-gradient(122deg,#3B0F75 0%,#6D28D9 52%,#0EA5E9 100%);border-color:#FDE047;border-bottom-color:#260852">
       <div style="flex:1">
-        <h1>📞 语音通话实战屋（${VOICE_CALLS.length} 套全场景）</h1>
+        <div class="hero-lv-ribbon"><span>🎙️ 语音通讯室</span><span>·</span><span>${VOICE_CALLS.length} 套全场景</span></div>
+        <h1>里奥拍组 · 语音通话实战</h1>
         <p>覆盖 Y1 生存 / Y2 生活职场 / Y3 深度社交文化，三年不重样真实巴西对话！支持麦克风跟读与一键开口回复。</p>
-        <div style="font-size:12px;font-weight:900;color:var(--duo-purple-dark)">已完成通话：${state.profile.calls_completed || 0} 次 · 每通奖励 +35 XP</div>
+        <div style="font-size:12px;font-weight:900;color:#FFE873">已完成通话：${state.profile.calls_completed || 0} 次 · 每通奖励 +35 XP</div>
       </div>
-      ${renderCharacter('leo', 'talk', 84)}
+      ${renderCharacter('leo', 'talk', 102)}
     </div>
     <div class="chip-row">
       <button class="f-chip ${state.callYearFilter === 'all' ? 'active' : ''}" data-action="call-year" data-val="all">全部 (${VOICE_CALLS.length})</button>
@@ -901,13 +916,14 @@ function renderGamesTab() {
   const rank = getGameRank(totalPts);
   const nextGap = rank.next ? rank.next.min - totalPts : 0;
   return `
-    <div class="hero-banner" style="background:linear-gradient(135deg,#FFEFD6 0%,#FFF5CC 100%);border-color:#FFD28A;border-bottom-color:#F0A538">
+    <div class="hero-banner" style="background:radial-gradient(circle at 86% 42%,rgba(255,232,115,0.48),transparent 40%),repeating-linear-gradient(125deg,rgba(255,255,255,0.09) 0 12px,transparent 12px 26px),linear-gradient(122deg,#9A3412 0%,#EA580C 52%,#F59E0B 100%);border-color:#FFE873;border-bottom-color:#5C1D07">
       <div style="flex:1">
-        <h1>🎮 萨米游乐场 · 积累互动制</h1>
+        <div class="hero-lv-ribbon"><span>⚡ 萨米游乐场</span><span>·</span><span>积累积分段位</span></div>
+        <h1>双小游戏竞技场</h1>
         <p>每玩一局积分永久累计、解锁段位徽章与 XP 宝石奖励！</p>
-        <div style="font-size:13px;font-weight:900;color:${rank.color}">${rank.label} · 总积分 ${totalPts} ${rank.next ? `（距下一段位差 ${nextGap} 分）` : '（已登顶！）'}</div>
+        <div style="font-size:13px;font-weight:900;color:#FEF08A">${rank.label} · 总积分 ${totalPts} ${rank.next ? `（距下一段位差 ${nextGap} 分）` : '（已登顶！）'}</div>
       </div>
-      ${renderCharacter('sami', 'cheer', 88)}
+      ${renderCharacter('sami', 'cheer', 102)}
     </div>
 
     <div class="games-grid">
@@ -953,13 +969,14 @@ function renderFurnaceTab(stats) {
   const furnaceList = state.allSentences.filter(s => state.metaMap.get(s.id)?.in_furnace);
   const starredList = state.allSentences.filter(s => (state.profile.starred_ids || []).includes(s.id));
   return `
-    <div class="hero-banner" style="background:linear-gradient(135deg,#FFE2E2 0%,#FFEFD6 100%);border-color:#FFC2B3;border-bottom-color:#F08C75">
+    <div class="hero-banner" style="background:radial-gradient(circle at 86% 42%,rgba(253,186,116,0.44),transparent 42%),repeating-linear-gradient(125deg,rgba(255,255,255,0.08) 0 12px,transparent 12px 26px),linear-gradient(122deg,#7F1D1D 0%,#DC2626 52%,#F97316 100%);border-color:#FFE873;border-bottom-color:#4C0B0B">
       <div style="flex:1">
-        <h1>🔥 米娅的回炉熔炼炉</h1>
+        <div class="hero-lv-ribbon"><span>🔥 熔炼工坊</span><span>·</span><span>零惩罚温情回炉</span></div>
+        <h1>米娅的回炉熔炼炉</h1>
         <p>跟读低分与做错的句子都温和收在这里，<strong>绝不扣血</strong>！练熟出炉即可提炼词魂换保底盲盒和护盾。</p>
-        <div style="font-size:13px;font-weight:900;color:#B45309">✨ 词魂：${state.items.soul_shards || 0} &nbsp;|&nbsp; 待回炉：${furnaceList.length} 句 &nbsp;|&nbsp; ⭐ 星标：${starredList.length} 句</div>
+        <div style="font-size:13px;font-weight:900;color:#FEF08A">✨ 词魂：${state.items.soul_shards || 0} &nbsp;|&nbsp; 待回炉：${furnaceList.length} 句 &nbsp;|&nbsp; ⭐ 星标：${starredList.length} 句</div>
       </div>
-      ${renderCharacter('mia', 'cheer', 86)}
+      ${renderCharacter('mia', 'cheer', 102)}
     </div>
 
     <div class="grid-2" style="margin-bottom:14px">
@@ -1091,10 +1108,11 @@ function renderProfileTab(stats) {
 
   return `
     <div class="hero-banner">
-      <div style="display:flex;align-items:center;gap:14px">
-        ${renderCharacter('bobo', 'cheer', 82)}
+      <div style="display:flex;align-items:center;gap:15px">
+        ${renderCharacter('bobo', 'cheer', 96)}
         <div>
-          <h1 style="margin:0 0 3px">葡语探险家 · 第 ${dayInfo.day} 天</h1>
+          <div class="hero-lv-ribbon"><span>🏆 个人拍组档案</span><span>·</span><span>第 ${dayInfo.day} 天</span></div>
+          <h1 style="margin:5px 0 3px">葡语探险家 · Lv.${Math.floor((state.profile.xp || 0) / 100) + 1}</h1>
           <p style="margin:0;font-size:13px">累计 <strong>${state.profile.xp || 0} XP</strong> · 最高连击 <strong>${state.profile.best_streak || 0} 天</strong> · 通话 <strong>${state.profile.calls_completed || 0} 次</strong></p>
         </div>
       </div>

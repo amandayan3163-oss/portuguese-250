@@ -1,9 +1,13 @@
-const CACHE_VERSION = 'pt250-v3.2.1';
+const CACHE_VERSION = 'pt250-v4.0.1';
 const SHELL_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
   './assets/icon.svg',
+  './assets/avatars/bobo.jpg',
+  './assets/avatars/sami.jpg',
+  './assets/avatars/leo.jpg',
+  './assets/avatars/mia.jpg',
   './src/app.js',
   './src/db/indexeddb.js',
   './src/engine/srs-cross-modal.js',
