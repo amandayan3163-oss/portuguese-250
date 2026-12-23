@@ -39,6 +39,12 @@ const DEFAULT_PROFILE = {
   match_total: 0,
   bubble_best: 0,
   bubble_total: 0,
+  flash_best: 0,
+  flash_total: 0,
+  memory_best: 0,
+  memory_total: 0,
+  cloze_best: 0,
+  cloze_total: 0,
   active_card_back: 'back_wechat',
   migrated_from_ls: false,
   created_at: Date.now()

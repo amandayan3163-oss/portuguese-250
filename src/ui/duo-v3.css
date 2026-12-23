@@ -648,6 +648,53 @@ button:hover .ui-emblem, .side-blitz-card:hover .ui-emblem { transform: scale(1.
 .game-bubble.wrong { animation: shake 0.26s ease !important; }
 .game-bubble.popped { opacity: 0; pointer-events: none; transform: scale(1.3); transition: all 0.2s ease; }
 
+/* Memory Flip 4×3 Grid + Cloze Sniper */
+.mem-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin: 12px 0; }
+@media (max-width: 480px) { .mem-grid { gap: 7px; } }
+.mem-card {
+  min-height: 76px;
+  border-radius: 15px;
+  padding: 8px 6px;
+  font-size: 13.5px;
+  font-weight: 900;
+  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(145deg, #5B21B6 0%, #7C3AED 100%);
+  color: #FEF08A;
+  border: 2px solid #3B0764;
+  border-bottom: 5px solid #2E1065;
+  box-shadow: 0 5px 12px rgba(59, 7, 100, 0.2);
+  transition: transform 0.14s var(--ease-spring), background 0.16s ease;
+}
+.mem-card:active:not(.matched) { transform: scale(0.95); }
+.mem-card.flipped {
+  background: #FFFDF8;
+  color: var(--ink-900);
+  border-color: #D97706;
+  border-bottom-color: #92400E;
+  transform: scale(1.03);
+}
+.mem-card.flipped.lang-pt { background: #E0F2FE; border-color: #0284C7; border-bottom-color: #075985; color: #0C4A6E; }
+.mem-card.matched {
+  background: var(--duo-green-soft);
+  border-color: #16A34A;
+  border-bottom-color: #0E7033;
+  color: #14532D;
+  animation: popOk 0.25s ease;
+}
+.cloze-blank {
+  display: inline-block;
+  min-width: 66px;
+  padding: 0 10px;
+  margin: 0 3px;
+  border-bottom: 3.5px solid #E11D48;
+  color: #E11D48;
+  background: #FFE4E6;
+  border-radius: 6px;
+}
+
 /* === LESSON / BLITZ OVERLAY === */
 .lesson-overlay { position: fixed; inset: 0; z-index: 95; background: #FFF3E0; display: flex; justify-content: center; }
 .lesson-frame { width: 100%; max-width: 700px; height: 100dvh; display: flex; flex-direction: column; position: relative; overflow: hidden; background: #FFFDF8; box-shadow: 0 0 36px rgba(58, 36, 23, 0.16); }

@@ -38,8 +38,22 @@ import {
   initMatchBoard,
   attemptMatch,
   initBubbleGame,
-  tapBubble
+  tapBubble,
+  initFlashGame,
+  answerFlash,
+  initMemoryGame,
+  flipMemoryCard,
+  initClozeGame,
+  answerCloze
 } from './engine/mini-games.js';
+
+function getAllGamePoints(profile) {
+  return (profile.match_total || 0)
+    + (profile.bubble_total || 0)
+    + (profile.flash_total || 0)
+    + (profile.memory_total || 0)
+    + (profile.cloze_total || 0);
+}
 import { renderCharacter } from './ui/mascots.js';
 import { VOICE_CALLS } from '../data/calls/voice-calls.js';
 import {
@@ -137,6 +151,11 @@ const state = {
   matchTimerId: null,
   bubbleGame: null,
   bubbleTimerId: null,
+  flashGame: null,
+  flashTimerId: null,
+  memoryGame: null,
+  memoryTimerId: null,
+  clozeGame: null,
   // 音频波形状态
   playing: false,
   playProgress: 0,
@@ -426,6 +445,9 @@ function render() {
     : state.activeCall ? renderCallOverlay()
     : state.matchGame ? renderMatchOverlay()
     : state.bubbleGame ? renderBubbleOverlay()
+    : state.flashGame ? renderFlashOverlay()
+    : state.memoryGame ? renderMemoryOverlay()
+    : state.clozeGame ? renderClozeOverlay()
     : '';
   const dialog = state.modalDialog ? renderModal() : '';
 
@@ -446,7 +468,7 @@ function render() {
 function renderRightWidgets(stats) {
   const dayInfo = getDayPlan(getJourneyDay(state.profile));
   const quests = getQuests();
-  const rank = getGameRank((state.profile.match_total || 0) + (state.profile.bubble_total || 0));
+  const rank = getGameRank(getAllGamePoints(state.profile));
 
   return `
     <aside class="duo-widgets">
@@ -510,7 +532,7 @@ function renderRightWidgets(stats) {
           ${renderCharacter('sami', 'cheer', 54)}
           <div>
             <strong style="font-size:14.5px;display:block;color:#78350F">🎮 积累小游戏段位</strong>
-            <span style="font-size:12px;font-weight:900;color:${rank.color}">${rank.label} · ${(state.profile.match_total || 0) + (state.profile.bubble_total || 0)} 分</span>
+            <span style="font-size:12px;font-weight:900;color:${rank.color}">${rank.label} · ${getAllGamePoints(state.profile)} 分</span>
           </div>
         </div>
         <div class="grid-2">
@@ -973,47 +995,86 @@ function renderCallsTab() {
   `;
 }
 
-// === TAB 3: 小游戏（两款积累互动制小游戏）===
+// === TAB 3: 小游戏（5 款积累互动制小游戏）===
 function renderGamesTab() {
-  const totalPts = (state.profile.match_total || 0) + (state.profile.bubble_total || 0);
+  const totalPts = getAllGamePoints(state.profile);
   const rank = getGameRank(totalPts);
   const nextGap = rank.next ? rank.next.min - totalPts : 0;
   return `
     <div class="hero-banner" style="background:linear-gradient(125deg,#B45309 0%,#EA580C 58%,#F59E0B 100%);border-color:#FDE047;border-bottom-color:#7C2D12">
       <div style="flex:1">
-        <div class="hero-lv-ribbon"><span>⚡ 萨米游乐场</span><span>·</span><span>积累积分段位</span></div>
-        <h1>双小游戏竞技场</h1>
-        <p>每玩一局积分永久累计、解锁段位徽章与 XP 宝石奖励！</p>
+        <div class="hero-lv-ribbon"><span>⚡ 萨米游乐场</span><span>·</span><span>5 大互动游戏</span></div>
+        <h1>五款小游戏竞技场</h1>
+        <p>覆盖词义配对、语序拼句、听音抢答、记忆翻牌与实战填空！每局积分永久累计、解锁段位与 XP 宝石奖励。</p>
         <div style="font-size:13px;font-weight:900;color:#FEF08A">${rank.label} · 总积分 ${totalPts} ${rank.next ? `（距下一段位差 ${nextGap} 分）` : '（已登顶！）'}</div>
       </div>
       ${renderCharacter('sami', 'cheer', 102)}
     </div>
 
     <div class="games-grid">
-      <div class="game-tile" style="background:linear-gradient(145deg,#FF9600,#F97316)">
+      <div class="game-tile" style="background:linear-gradient(145deg,#EA580C,#F59E0B)">
         <div style="display:flex;justify-content:space-between;align-items:center">
-          <span style="font-size:38px">⚡</span>
-          <span style="background:rgba(255,255,255,0.25);padding:3px 9px;border-radius:999px;font-size:11px;font-weight:900">积累制 · 75秒</span>
+          <span style="font-size:36px">⚡</span>
+          <span style="background:rgba(44,26,16,0.22);padding:3px 9px;border-radius:999px;font-size:11px;font-weight:900">75秒 · 补位</span>
         </div>
-        <h2 style="margin:0;font-size:21px;font-weight:900">葡语速配连连看</h2>
-        <p style="margin:0;font-size:13px;font-weight:700;opacity:.94">5 对 5 实时补位消消乐！连击触发 ×2 / ×3 / ×4 倍率加分与延时奖励！</p>
-        <div style="font-size:12px;font-weight:900;background:rgba(0,0,0,0.14);padding:7px 10px;border-radius:12px">
-          最高分：${state.profile.match_best || 0} &nbsp;|&nbsp; 累计分：${state.profile.match_total || 0}
+        <h2 style="margin:0;font-size:20px;font-weight:900">葡语速配连连看</h2>
+        <p style="margin:0;font-size:12.5px;font-weight:700;opacity:.94">5 对 5 实时补位消消乐！连击触发 ×2 / ×3 / ×4 倍率加分与延时奖励！</p>
+        <div style="font-size:12px;font-weight:900;background:rgba(44,26,16,0.18);padding:6px 10px;border-radius:11px">
+          最高：${state.profile.match_best || 0} &nbsp;|&nbsp; 累计：${state.profile.match_total || 0}
         </div>
         <button class="d-btn d-btn-gold" data-action="start-match">▶ 开始连连看</button>
       </div>
 
-      <div class="game-tile" style="background:linear-gradient(145deg,#1CB0F6,#0284C7)">
+      <div class="game-tile" style="background:linear-gradient(145deg,#0284C7,#0EA5E9)">
         <div style="display:flex;justify-content:space-between;align-items:center">
-          <span style="font-size:38px">🫧</span>
-          <span style="background:rgba(255,255,255,0.25);padding:3px 9px;border-radius:999px;font-size:11px;font-weight:900">积累制 · 6关</span>
+          <span style="font-size:36px">🫧</span>
+          <span style="background:rgba(44,26,16,0.22);padding:3px 9px;border-radius:999px;font-size:11px;font-weight:900">6关 · 语序</span>
         </div>
-        <h2 style="margin:0;font-size:21px;font-weight:900">泡泡词序冲刺</h2>
-        <p style="margin:0;font-size:13px;font-weight:700;opacity:.94">看中文意思，按正确语序戳破飘浮的彩色葡语泡泡，拼出完整地道句子！</p>
-        <div style="font-size:12px;font-weight:900;background:rgba(0,0,0,0.14);padding:7px 10px;border-radius:12px">
-          最高分：${state.profile.bubble_best || 0} &nbsp;|&nbsp; 累计分：${state.profile.bubble_total || 0}
+        <h2 style="margin:0;font-size:20px;font-weight:900">泡泡词序冲刺</h2>
+        <p style="margin:0;font-size:12.5px;font-weight:700;opacity:.94">看中文意思，按正确语序戳破飘浮的彩色葡语泡泡，拼出完整地道句子！</p>
+        <div style="font-size:12px;font-weight:900;background:rgba(44,26,16,0.18);padding:6px 10px;border-radius:11px">
+          最高：${state.profile.bubble_best || 0} &nbsp;|&nbsp; 累计：${state.profile.bubble_total || 0}
         </div>
         <button class="d-btn d-btn-gold" data-action="start-bubble">▶ 开始泡泡冲刺</button>
+      </div>
+
+      <div class="game-tile" style="background:linear-gradient(145deg,#0F766E,#14B8A6)">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-size:36px">🎧</span>
+          <span style="background:rgba(44,26,16,0.22);padding:3px 9px;border-radius:999px;font-size:11px;font-weight:900">10回合 · 磨耳</span>
+        </div>
+        <h2 style="margin:0;font-size:20px;font-weight:900">听音秒杀抢答</h2>
+        <p style="margin:0;font-size:12.5px;font-weight:700;opacity:.94">听纯巴葡发音，在 10 秒倒计时内 4 选 1 抢答中文意思，越快得分越高！</p>
+        <div style="font-size:12px;font-weight:900;background:rgba(44,26,16,0.18);padding:6px 10px;border-radius:11px">
+          最高：${state.profile.flash_best || 0} &nbsp;|&nbsp; 累计：${state.profile.flash_total || 0}
+        </div>
+        <button class="d-btn d-btn-gold" data-action="start-flash">▶ 开始听音秒杀</button>
+      </div>
+
+      <div class="game-tile" style="background:linear-gradient(145deg,#6D28D9,#8B5CF6)">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-size:36px">🧠</span>
+          <span style="background:rgba(44,26,16,0.22);padding:3px 9px;border-radius:999px;font-size:11px;font-weight:900">6对 · 记忆</span>
+        </div>
+        <h2 style="margin:0;font-size:20px;font-weight:900">葡中记忆翻翻乐</h2>
+        <p style="margin:0;font-size:12.5px;font-weight:700;opacity:.94">经典 4×3 翻牌配对！翻到葡语牌同步朗读发音，步数越少加分越猛！</p>
+        <div style="font-size:12px;font-weight:900;background:rgba(44,26,16,0.18);padding:6px 10px;border-radius:11px">
+          最高：${state.profile.memory_best || 0} &nbsp;|&nbsp; 累计：${state.profile.memory_total || 0}
+        </div>
+        <button class="d-btn d-btn-gold" data-action="start-memory">▶ 开始翻牌配对</button>
+      </div>
+
+      <div class="game-tile" style="background:linear-gradient(145deg,#BE123C,#F43F5E)">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-size:36px">🎯</span>
+          <span style="background:rgba(44,26,16,0.22);padding:3px 9px;border-radius:999px;font-size:11px;font-weight:900">10题 · 填空</span>
+        </div>
+        <h2 style="margin:0;font-size:20px;font-weight:900">地道填空狙击</h2>
+        <p style="margin:0;font-size:12.5px;font-weight:700;opacity:.94">从真实巴葡句子中抠出核心词，看中文提示 4 选 1 精准补位并朗读！</p>
+        <div style="font-size:12px;font-weight:900;background:rgba(44,26,16,0.18);padding:6px 10px;border-radius:11px">
+          最高：${state.profile.cloze_best || 0} &nbsp;|&nbsp; 累计：${state.profile.cloze_total || 0}
+        </div>
+        <button class="d-btn d-btn-gold" data-action="start-cloze">▶ 开始填空狙击</button>
       </div>
     </div>
 
@@ -1536,6 +1597,297 @@ function renderBubbleOverlay() {
               <button class="game-bubble ${b.popped ? 'popped' : ''} ${round.wrongFlashUid === b.uid ? 'wrong' : ''}"
                 style="background:${b.color}" data-action="bubble-tap" data-uid="${b.uid}">${esc(b.text)}</button>
             `).join('')}
+          </div>
+        `}
+      </div>
+    </div>
+  `;
+}
+
+// === 小游戏 3：听音秒杀抢答 ===
+function startFlashGame() {
+  if (!state.allSentences.length) { toast('句库加载中，请稍候'); return; }
+  playSfx('tap', state.profile.sound_fx);
+  state.flashGame = initFlashGame(state.allSentences, 10);
+  clearInterval(state.flashTimerId);
+  state.flashTimerId = setInterval(() => {
+    const g = state.flashGame;
+    if (!g || g.finished) return;
+    const r = g.rounds[g.roundIdx];
+    if (r?.answered) return;
+    g.roundTimeLeft = Math.max(0, +(g.roundTimeLeft - 0.5).toFixed(1));
+    const el = document.getElementById('flash-time');
+    if (el) el.textContent = Math.ceil(g.roundTimeLeft);
+    const bar = document.getElementById('flash-bar');
+    if (bar) bar.style.width = `${Math.round((g.roundTimeLeft / 10) * 100)}%`;
+    if (g.roundTimeLeft <= 0) handleFlashPick(-1);
+  }, 500);
+  render();
+  const first = state.flashGame.rounds[0]?.sentence;
+  if (first) setTimeout(() => playTextOrSentence({ text: first.pt_br, rate: state.currentRate }), 220);
+}
+
+async function handleFlashPick(idx) {
+  const g = state.flashGame;
+  if (!g || g.finished) return;
+  const res = answerFlash(g, idx);
+  if (res.result === 'correct') playSfx('correct', state.profile.sound_fx);
+  else if (res.result === 'wrong') playSfx('wrong', state.profile.sound_fx);
+  else return;
+  render();
+  setTimeout(async () => {
+    if (!state.flashGame) return;
+    if (g.roundIdx + 1 >= g.rounds.length) await finishFlashGame();
+    else {
+      g.roundIdx++;
+      g.roundTimeLeft = 10;
+      render();
+      const s = g.rounds[g.roundIdx]?.sentence;
+      if (s) setTimeout(() => playTextOrSentence({ text: s.pt_br, rate: state.currentRate }), 180);
+    }
+  }, 750);
+}
+
+async function finishFlashGame() {
+  const g = state.flashGame;
+  if (!g || g.finished) return;
+  g.finished = true;
+  clearInterval(state.flashTimerId);
+  state.profile.flash_best = Math.max(state.profile.flash_best || 0, g.score);
+  state.profile.flash_total = (state.profile.flash_total || 0) + g.score;
+  const xp = Math.min(45, Math.max(12, Math.round(g.score / 8)));
+  state.profile.xp = (state.profile.xp || 0) + xp;
+  state.profile.today_xp = (state.profile.today_xp || 0) + xp;
+  state.profile.today_games = (state.profile.today_games || 0) + 1;
+  state.profile.gems = (state.profile.gems || 0) + Math.floor(g.hits / 2) + 4;
+  await db.saveProfile(state.profile);
+  playSfx('finish', state.profile.sound_fx);
+  render();
+}
+
+function renderFlashOverlay() {
+  const g = state.flashGame;
+  const r = g.rounds[g.roundIdx];
+  return `
+    <div class="lesson-overlay" style="background:#ECFDF5">
+      <div class="lesson-frame" style="padding:16px">
+        <div class="lesson-top" style="padding:0 0 10px">
+          <button class="d-btn d-btn-ghost d-btn-sm" data-action="close-game">✕</button>
+          <div style="flex:1;text-align:center;font-size:17px;font-weight:900;color:#FEF08A">🎧 听音秒杀抢答</div>
+          <span class="st-chip fire">⏱ <span id="flash-time">${Math.ceil(g.roundTimeLeft)}</span>s</span>
+        </div>
+        <div class="stats-strip" style="margin-bottom:10px">
+          <span class="st-chip star">得分 ${g.score}</span>
+          <span class="st-chip fire">🔥 连击 ${g.combo}</span>
+          <span class="st-chip gem">题 ${Math.min(g.roundIdx + 1, g.rounds.length)}/${g.rounds.length}</span>
+        </div>
+        ${g.finished ? `
+          <div class="w-card" style="text-align:center;margin:auto 0;padding:28px 18px">
+            ${renderCharacter('leo', 'cheer', 96)}
+            <h2 style="margin:8px 0 4px">听音结算！得分 ${g.score}</h2>
+            <p style="font-weight:800;color:var(--ink-500)">命中 ${g.hits}/${g.rounds.length} · 最高连击 ${g.maxCombo} · 累计 ${state.profile.flash_total}</p>
+            <div class="grid-2" style="margin-top:16px">
+              <button class="d-btn d-btn-teal" data-action="start-flash">再来一局</button>
+              <button class="d-btn d-btn-ghost" data-action="close-game">返回</button>
+            </div>
+          </div>
+        ` : `
+          <div class="p-rail" style="margin-bottom:12px"><div id="flash-bar" class="p-fill" style="width:${Math.round((g.roundTimeLeft / 10) * 100)}%;background:linear-gradient(90deg,#14B8A6,#FACC15)"></div></div>
+          <div class="w-card" style="text-align:center;margin-bottom:12px;background:linear-gradient(135deg,#0F766E,#14B8A6);border-color:#0B4A45;color:#fff">
+            <div style="font-size:13px;font-weight:800;margin-bottom:8px">点击重听巴葡发音，抢选正确中文！</div>
+            <button class="d-btn d-btn-gold d-btn-sm" data-action="flash-replay">🔊 重播音频 (${state.currentRate}x)</button>
+            ${r.answered ? `<div style="margin-top:9px;font-size:14px;font-weight:900;color:#FEF9C3">${esc(r.sentence.pt_br)}</div>` : ''}
+          </div>
+          <div class="opt-grid">
+            ${r.options.map((o, i) => {
+              const cls = r.answered ? (o.correct ? 'correct' : r.pickedIdx === i ? 'wrong' : '') : '';
+              return `<button class="opt-card ${cls}" data-action="flash-pick" data-idx="${i}" ${r.answered ? 'disabled' : ''}><span class="opt-k">${i + 1}</span><span>${esc(o.text)}</span></button>`;
+            }).join('')}
+          </div>
+        `}
+      </div>
+    </div>
+  `;
+}
+
+// === 小游戏 4：葡中记忆翻翻乐 ===
+function startMemoryGame() {
+  if (!state.vocabList.length) { toast('词库加载中，请稍候 1 秒'); return; }
+  playSfx('tap', state.profile.sound_fx);
+  state.memoryGame = initMemoryGame(state.vocabList, 6);
+  clearInterval(state.memoryTimerId);
+  state.memoryTimerId = setInterval(() => {
+    const g = state.memoryGame;
+    if (!g || g.finished) return;
+    g.seconds++;
+    const el = document.getElementById('mem-time');
+    if (el) el.textContent = g.seconds;
+  }, 1000);
+  render();
+}
+
+async function handleMemoryFlip(uid) {
+  const g = state.memoryGame;
+  if (!g || g.finished) return;
+  const res = flipMemoryCard(g, uid);
+  if (res.result === 'ignored') return;
+  if (res.card?.lang === 'pt') playTextOrSentence({ text: res.card.text, rate: state.currentRate });
+  else playSfx('tap', state.profile.sound_fx);
+
+  if (res.result === 'match') {
+    playSfx('correct', state.profile.sound_fx);
+    render();
+  } else if (res.result === 'complete') {
+    clearInterval(state.memoryTimerId);
+    g.finished = true;
+    state.profile.memory_best = Math.max(state.profile.memory_best || 0, g.score);
+    state.profile.memory_total = (state.profile.memory_total || 0) + g.score;
+    const xp = Math.min(45, Math.max(14, Math.round(g.score / 8)));
+    state.profile.xp = (state.profile.xp || 0) + xp;
+    state.profile.today_xp = (state.profile.today_xp || 0) + xp;
+    state.profile.today_games = (state.profile.today_games || 0) + 1;
+    state.profile.gems = (state.profile.gems || 0) + 8;
+    await db.saveProfile(state.profile);
+    playSfx('finish', state.profile.sound_fx);
+    render();
+  } else if (res.result === 'mismatch') {
+    render();
+    setTimeout(() => {
+      if (!state.memoryGame) return;
+      for (const id of res.pair) {
+        const c = state.memoryGame.cards.find(x => x.uid === id);
+        if (c && !c.matched) c.flipped = false;
+      }
+      state.memoryGame.openUids = [];
+      state.memoryGame.locked = false;
+      render();
+    }, 650);
+  } else {
+    render();
+  }
+}
+
+function renderMemoryOverlay() {
+  const g = state.memoryGame;
+  return `
+    <div class="lesson-overlay" style="background:#F5F3FF">
+      <div class="lesson-frame" style="padding:16px">
+        <div class="lesson-top" style="padding:0 0 10px">
+          <button class="d-btn d-btn-ghost d-btn-sm" data-action="close-game">✕</button>
+          <div style="flex:1;text-align:center;font-size:17px;font-weight:900;color:#FEF08A">🧠 葡中记忆翻翻乐</div>
+          <span class="st-chip fire">⏱ <span id="mem-time">${g.seconds}</span>s</span>
+        </div>
+        <div class="stats-strip" style="margin-bottom:10px">
+          <span class="st-chip star">得分 ${g.score}</span>
+          <span class="st-chip gem">配对 ${g.pairsFound}/${g.pairsTotal}</span>
+          <span class="st-chip box">步数 ${g.moves}</span>
+        </div>
+        ${g.finished ? `
+          <div class="w-card" style="text-align:center;margin:auto 0;padding:28px 18px">
+            ${renderCharacter('mia', 'cheer', 96)}
+            <h2 style="margin:8px 0 4px">全部翻出！得分 ${g.score}</h2>
+            <p style="font-weight:800;color:var(--ink-500)">用时 ${g.seconds} 秒 · 步数 ${g.moves} · 累计 ${state.profile.memory_total}</p>
+            <div class="grid-2" style="margin-top:16px">
+              <button class="d-btn d-btn-purple" data-action="start-memory">再玩一局</button>
+              <button class="d-btn d-btn-ghost" data-action="close-game">返回</button>
+            </div>
+          </div>
+        ` : `
+          <div style="text-align:center;font-size:12.5px;font-weight:800;color:var(--ink-500);margin-bottom:4px">翻出对应的「葡语单词」与「中文释义」，翻到葡语会自动发音！</div>
+          <div class="mem-grid">
+            ${g.cards.map(c => {
+              const show = c.flipped || c.matched;
+              return `<button class="mem-card ${c.matched ? 'matched' : c.flipped ? `flipped lang-${c.lang}` : ''}" data-action="mem-flip" data-uid="${c.uid}">
+                ${show ? esc(c.text) : '✦'}
+              </button>`;
+            }).join('')}
+          </div>
+        `}
+      </div>
+    </div>
+  `;
+}
+
+// === 小游戏 5：地道填空狙击 ===
+function startClozeGame() {
+  if (!state.allSentences.length) { toast('句库加载中，请稍候'); return; }
+  playSfx('tap', state.profile.sound_fx);
+  state.clozeGame = initClozeGame(state.allSentences, 10);
+  render();
+}
+
+async function handleClozePick(idx) {
+  const g = state.clozeGame;
+  if (!g || g.finished) return;
+  const r = g.rounds[g.roundIdx];
+  const res = answerCloze(g, idx);
+  if (res.result === 'correct') {
+    playSfx('correct', state.profile.sound_fx);
+    playTextOrSentence({ text: r.sentence.pt_br, rate: state.currentRate });
+  } else if (res.result === 'wrong') {
+    playSfx('wrong', state.profile.sound_fx);
+  } else return;
+  render();
+  setTimeout(async () => {
+    if (!state.clozeGame) return;
+    if (g.roundIdx + 1 >= g.rounds.length) await finishClozeGame();
+    else { g.roundIdx++; render(); }
+  }, 900);
+}
+
+async function finishClozeGame() {
+  const g = state.clozeGame;
+  if (!g || g.finished) return;
+  g.finished = true;
+  state.profile.cloze_best = Math.max(state.profile.cloze_best || 0, g.score);
+  state.profile.cloze_total = (state.profile.cloze_total || 0) + g.score;
+  const xp = Math.min(45, Math.max(12, Math.round(g.score / 8)));
+  state.profile.xp = (state.profile.xp || 0) + xp;
+  state.profile.today_xp = (state.profile.today_xp || 0) + xp;
+  state.profile.today_games = (state.profile.today_games || 0) + 1;
+  state.profile.gems = (state.profile.gems || 0) + Math.floor(g.hits / 2) + 4;
+  await db.saveProfile(state.profile);
+  playSfx('finish', state.profile.sound_fx);
+  render();
+}
+
+function renderClozeOverlay() {
+  const g = state.clozeGame;
+  const r = g.rounds[g.roundIdx];
+  const promptHtml = esc(r.promptPt).replace('_____', `<span class="cloze-blank">${r.answered ? esc(r.answer) : '___'}</span>`);
+  return `
+    <div class="lesson-overlay" style="background:#FFF1F2">
+      <div class="lesson-frame" style="padding:16px">
+        <div class="lesson-top" style="padding:0 0 10px">
+          <button class="d-btn d-btn-ghost d-btn-sm" data-action="close-game">✕</button>
+          <div style="flex:1;text-align:center;font-size:17px;font-weight:900;color:#FEF08A">🎯 地道填空狙击</div>
+          <span class="st-chip gem">${Math.min(g.roundIdx + 1, g.rounds.length)}/${g.rounds.length}</span>
+        </div>
+        <div class="stats-strip" style="margin-bottom:10px">
+          <span class="st-chip star">得分 ${g.score}</span>
+          <span class="st-chip fire">🔥 连击 ${g.combo}</span>
+          <span class="st-chip heart">命中 ${g.hits}</span>
+        </div>
+        ${g.finished ? `
+          <div class="w-card" style="text-align:center;margin:auto 0;padding:28px 18px">
+            ${renderCharacter('sami', 'cheer', 96)}
+            <h2 style="margin:8px 0 4px">狙击结束！得分 ${g.score}</h2>
+            <p style="font-weight:800;color:var(--ink-500)">命中 ${g.hits}/${g.rounds.length} · 最高连击 ${g.maxCombo} · 累计 ${state.profile.cloze_total}</p>
+            <div class="grid-2" style="margin-top:16px">
+              <button class="d-btn d-btn-red" data-action="start-cloze">再来一局</button>
+              <button class="d-btn d-btn-ghost" data-action="close-game">返回</button>
+            </div>
+          </div>
+        ` : `
+          <div class="w-card" style="text-align:center;margin-bottom:14px">
+            <div style="font-size:12px;font-weight:800;color:var(--ink-500);margin-bottom:5px">中文意思：${esc(r.sentence.zh)}</div>
+            <div style="font-size:19.5px;font-weight:900;line-height:1.5">${promptHtml}</div>
+          </div>
+          <div class="opt-grid">
+            ${r.options.map((o, i) => {
+              const cls = r.answered ? (o.correct ? 'correct' : r.pickedIdx === i ? 'wrong' : '') : '';
+              return `<button class="opt-card ${cls}" data-action="cloze-pick" data-idx="${i}" ${r.answered ? 'disabled' : ''}><span class="opt-k">${i + 1}</span><span>${esc(o.text)}</span></button>`;
+            }).join('')}
           </div>
         `}
       </div>
@@ -2114,7 +2466,24 @@ async function handleAction(act, ds) {
     }
     case 'start-match': startMatchGame(); break;
     case 'start-bubble': startBubbleGame(); break;
-    case 'close-game': clearInterval(state.matchTimerId); clearInterval(state.bubbleTimerId); state.matchGame = null; state.bubbleGame = null; render(); break;
+    case 'start-flash': startFlashGame(); break;
+    case 'start-memory': startMemoryGame(); break;
+    case 'start-cloze': startClozeGame(); break;
+    case 'flash-replay': {
+      const s = state.flashGame?.rounds[state.flashGame.roundIdx]?.sentence;
+      if (s) playTextOrSentence({ text: s.pt_br, rate: state.currentRate });
+      break;
+    }
+    case 'flash-pick': await handleFlashPick(Number(ds.idx)); break;
+    case 'mem-flip': await handleMemoryFlip(ds.uid); break;
+    case 'cloze-pick': await handleClozePick(Number(ds.idx)); break;
+    case 'close-game':
+      stopPlayback();
+      clearInterval(state.matchTimerId); clearInterval(state.bubbleTimerId);
+      clearInterval(state.flashTimerId); clearInterval(state.memoryTimerId);
+      state.matchGame = null; state.bubbleGame = null;
+      state.flashGame = null; state.memoryGame = null; state.clozeGame = null;
+      render(); break;
     case 'match-tap': {
       const res = attemptMatch(state.matchGame, ds.side, Number(ds.idx));
       if (res.result === 'match') playSfx('correct', state.profile.sound_fx);

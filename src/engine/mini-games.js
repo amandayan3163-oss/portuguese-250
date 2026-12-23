@@ -178,3 +178,161 @@ export function tapBubble(game, uid) {
     return { result: 'wrong', expected };
   }
 }
+
+/**
+ * 3) 听音秒杀（Audio Flash）— 听到巴葡音频快速 4 选 1 抢答，越快分越高！
+ */
+export function initFlashGame(sentences, roundCount = 10) {
+  const pool = shuffle(sentences.filter(s => s.pt_br && s.zh && s.pt_br.length <= 68));
+  const picked = pool.slice(0, roundCount);
+  const rounds = picked.map((s) => {
+    const distractors = shuffle(pool.filter(x => x.id !== s.id)).slice(0, 3);
+    const options = shuffle([
+      { text: s.zh, correct: true },
+      ...distractors.map(d => ({ text: d.zh, correct: false }))
+    ]);
+    return { sentence: s, options, answered: false, pickedIdx: null, correct: false, gained: 0 };
+  });
+  return {
+    rounds,
+    roundIdx: 0,
+    score: 0,
+    hits: 0,
+    combo: 0,
+    maxCombo: 0,
+    roundTimeLeft: 10,
+    finished: false
+  };
+}
+
+export function answerFlash(game, optIdx) {
+  if (game.finished) return { result: 'ignored' };
+  const r = game.rounds[game.roundIdx];
+  if (!r || r.answered) return { result: 'ignored' };
+  r.answered = true;
+  r.pickedIdx = optIdx;
+  const opt = r.options[optIdx];
+  if (opt?.correct) {
+    r.correct = true;
+    game.hits += 1;
+    game.combo += 1;
+    game.maxCombo = Math.max(game.maxCombo, game.combo);
+    const speedBonus = Math.max(0, Math.round(game.roundTimeLeft * 1.5));
+    const gained = 10 + speedBonus + Math.min(12, game.combo * 2);
+    r.gained = gained;
+    game.score += gained;
+    return { result: 'correct', gained };
+  }
+  game.combo = 0;
+  return { result: 'wrong', gained: 0 };
+}
+
+/**
+ * 4) 翻牌配对（Memory Flip）— 4×3 葡中记忆翻翻乐（6 对高频词）
+ */
+export function initMemoryGame(vocabList, pairCount = 6) {
+  const picked = shuffle(vocabList.filter(v => v.word && v.zh)).slice(0, pairCount);
+  const cards = shuffle(picked.flatMap(v => [
+    { uid: `${v.id}_pt`, pairId: v.id, lang: 'pt', text: v.word, flipped: false, matched: false },
+    { uid: `${v.id}_zh`, pairId: v.id, lang: 'zh', text: v.zh.split('；')[0], flipped: false, matched: false }
+  ]));
+  return {
+    cards,
+    openUids: [],
+    pairsTotal: picked.length,
+    pairsFound: 0,
+    moves: 0,
+    seconds: 0,
+    score: 0,
+    locked: false,
+    finished: false
+  };
+}
+
+export function flipMemoryCard(game, uid) {
+  if (game.finished || game.locked) return { result: 'ignored' };
+  const card = game.cards.find(c => c.uid === uid);
+  if (!card || card.matched || card.flipped) return { result: 'ignored' };
+
+  card.flipped = true;
+  game.openUids.push(uid);
+  if (game.openUids.length < 2) {
+    return { result: 'open', card };
+  }
+
+  game.moves += 1;
+  const [c1, c2] = game.openUids.map(id => game.cards.find(c => c.uid === id));
+  if (c1 && c2 && c1.pairId === c2.pairId) {
+    c1.matched = true;
+    c2.matched = true;
+    game.openUids = [];
+    game.pairsFound += 1;
+    const gained = 22;
+    game.score += gained;
+    if (game.pairsFound >= game.pairsTotal) {
+      const efficiencyBonus = Math.max(0, (game.pairsTotal * 3 - game.moves) * 6);
+      game.score += efficiencyBonus;
+      return { result: 'complete', card, gained: gained + efficiencyBonus };
+    }
+    return { result: 'match', card, gained };
+  }
+
+  game.locked = true;
+  return { result: 'mismatch', card, pair: [c1?.uid, c2?.uid] };
+}
+
+/**
+ * 5) 填空狙击（Cloze Sniper）— 抠出巴葡核心词，4 选 1 闪电狙击填空！
+ */
+export function initClozeGame(sentences, roundCount = 10) {
+  const candidates = shuffle(sentences.filter(s => {
+    const toks = tokenizePt(s.pt_br);
+    return toks.length >= 4 && toks.some(t => t.length >= 4);
+  }));
+  const wordPool = Array.from(new Set(
+    sentences.flatMap(s => tokenizePt(s.pt_br)).filter(w => w.length >= 4)
+  ));
+  const picked = candidates.slice(0, roundCount);
+  const rounds = picked.map((s) => {
+    const toks = tokenizePt(s.pt_br);
+    const eligible = toks.filter(w => w.length >= 4);
+    const answer = eligible[Math.floor(Math.random() * eligible.length)] || toks[0];
+    const escaped = answer.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const promptPt = s.pt_br.replace(new RegExp(`\\b${escaped}\\b`, 'i'), '_____');
+    const distractors = shuffle(wordPool.filter(w => w.toLowerCase() !== answer.toLowerCase())).slice(0, 3);
+    const options = shuffle([
+      { text: answer, correct: true },
+      ...distractors.map(d => ({ text: d, correct: false }))
+    ]);
+    return { sentence: s, promptPt, answer, options, answered: false, pickedIdx: null, correct: false, gained: 0 };
+  });
+  return {
+    rounds,
+    roundIdx: 0,
+    score: 0,
+    hits: 0,
+    combo: 0,
+    maxCombo: 0,
+    finished: false
+  };
+}
+
+export function answerCloze(game, optIdx) {
+  if (game.finished) return { result: 'ignored' };
+  const r = game.rounds[game.roundIdx];
+  if (!r || r.answered) return { result: 'ignored' };
+  r.answered = true;
+  r.pickedIdx = optIdx;
+  if (r.options[optIdx]?.correct) {
+    r.correct = true;
+    game.hits += 1;
+    game.combo += 1;
+    game.maxCombo = Math.max(game.maxCombo, game.combo);
+    const gained = 14 + Math.min(16, game.combo * 2);
+    r.gained = gained;
+    game.score += gained;
+    return { result: 'correct', gained };
+  }
+  game.combo = 0;
+  return { result: 'wrong', gained: 0 };
+}
