@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'pt250-v4.3.0';
+const CACHE_VERSION = 'pt250-v4.4.0';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -11,10 +11,16 @@ const SHELL_ASSETS = [
   './assets/avatars/sami.jpg',
   './assets/avatars/leo.jpg',
   './assets/avatars/mia.jpg',
+  './assets/avatars/bobo_cutout.png',
+  './assets/avatars/sami_cutout.png',
+  './assets/avatars/leo_cutout.png',
   './assets/ui/emblem_blitz.png',
   './assets/ui/emblem_celpe.png',
   './assets/ui/emblem_call.png',
   './assets/ui/emblem_box.png',
+  './assets/ui/emblem_games.png',
+  './assets/ui/emblem_furnace.png',
+  './assets/ui/emblem_star.png',
   './src/app.js',
   './src/db/indexeddb.js',
   './src/engine/srs-cross-modal.js',

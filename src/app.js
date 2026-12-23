@@ -365,10 +365,10 @@ function render() {
   const navItems = [
     { id: 'learn', icon: '🗺️', label: '学习', badge: 0 },
     { id: 'calls', icon: `<img src="./assets/ui/emblem_call.png" alt="通话" class="ui-emblem" width="24" height="24"/>`, label: '通话', badge: 0 },
-    { id: 'games', icon: '🎮', label: '小游戏', badge: 0 },
-    { id: 'furnace', icon: '🔥', label: '回炉', badge: stats.furnace },
+    { id: 'games', icon: `<img src="./assets/ui/emblem_games.png" alt="小游戏" class="ui-emblem" width="24" height="24"/>`, label: '小游戏', badge: 0 },
+    { id: 'furnace', icon: `<img src="./assets/ui/emblem_furnace.png" alt="回炉" class="ui-emblem" width="24" height="24"/>`, label: '回炉', badge: stats.furnace },
     { id: 'bank', icon: '📚', label: '词库', badge: 0 },
-    { id: 'profile', icon: '🦜', label: '我的', badge: state.items.blind_boxes || 0 }
+    { id: 'profile', icon: `<img src="./assets/avatars/bobo_cutout.png" alt="我的" class="ui-emblem" width="26" height="26"/>`, label: '我的', badge: state.items.blind_boxes || 0 }
   ];
 
   const xp = state.profile.xp || 0;
@@ -531,7 +531,7 @@ function renderRightWidgets(stats) {
         <div style="display:flex;align-items:center;gap:11px;margin-bottom:9px">
           ${renderCharacter('sami', 'cheer', 54)}
           <div>
-            <strong style="font-size:14.5px;display:block;color:#78350F">🎮 积累小游戏段位</strong>
+            <strong style="font-size:14.5px;display:flex;align-items:center;gap:5px;color:#78350F"><img src="./assets/ui/emblem_games.png" alt="" class="ui-emblem" width="24" height="24"/>积累小游戏段位</strong>
             <span style="font-size:12px;font-weight:900;color:${rank.color}">${rank.label} · ${getAllGamePoints(state.profile)} 分</span>
           </div>
         </div>
@@ -734,7 +734,7 @@ function renderLearnTab(stats) {
         </div>
         <div class="hero-cta-row">
           <button class="d-btn d-btn-green d-btn-sm" style="min-height:40px;padding:8px 15px" data-action="start-quick">🚀 今日微课(5句+10词)</button>
-          <button class="d-btn d-btn-gold d-btn-sm" style="min-height:40px;padding:8px 13px" data-action="start-star-review">⭐ 星级复习(${stats.starredCount})</button>
+          <button class="d-btn d-btn-gold d-btn-sm" style="min-height:40px;padding:8px 13px" data-action="start-star-review"><img src="./assets/ui/emblem_star.png" alt="" class="ui-emblem" width="20" height="20"/>星级复习(${stats.starredCount})</button>
           <button class="d-btn d-btn-blue d-btn-sm" style="min-height:40px;padding:8px 13px" data-action="start-speed-listen">🎧 快语听辨</button>
           <button class="d-btn d-btn-purple d-btn-sm" style="min-height:40px;padding:8px 13px" data-action="tab" data-val="calls">📞 ${VOICE_CALLS.length}套通话</button>
         </div>
@@ -1104,8 +1104,8 @@ function renderFurnaceTab(stats) {
     </div>
 
     <div class="grid-2" style="margin-bottom:14px">
-      <button class="d-btn d-btn-orange" data-action="start-furnace" ${furnaceList.length ? '' : 'disabled'}>🔥 熔炼回炉 (${furnaceList.length})</button>
-      <button class="d-btn d-btn-gold" data-action="start-star-review" ${starredList.length ? '' : 'disabled'}>⭐ 星标复习 (${starredList.length})</button>
+      <button class="d-btn d-btn-orange" data-action="start-furnace" ${furnaceList.length ? '' : 'disabled'}><img src="./assets/ui/emblem_furnace.png" alt="" class="ui-emblem" width="24" height="24"/>熔炼回炉 (${furnaceList.length})</button>
+      <button class="d-btn d-btn-gold" data-action="start-star-review" ${starredList.length ? '' : 'disabled'}><img src="./assets/ui/emblem_star.png" alt="" class="ui-emblem" width="24" height="24"/>星标复习 (${starredList.length})</button>
     </div>
 
     <div class="w-card" style="margin-bottom:14px">
