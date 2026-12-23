@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
+  <rect width="192" height="192" rx="44" fill="#07C160"/>
+  <rect x="0" y="158" width="192" height="34" fill="#05964A" opacity="0.32"/>
+  <ellipse cx="96" cy="106" rx="56" ry="50" fill="#FFFFFF"/>
+  <ellipse cx="96" cy="94" rx="52" ry="42" fill="#32D77D"/>
+  <path d="M84 42 C82 24, 98 20, 96 42 Z" fill="#F59E0B"/>
+  <path d="M98 40 C102 22, 118 28, 108 44 Z" fill="#FBBF24"/>
+  <circle cx="74" cy="90" r="17" fill="#FFFFFF"/>
+  <circle cx="118" cy="90" r="17" fill="#FFFFFF"/>
+  <circle cx="77" cy="90" r="8.5" fill="#111827"/>
+  <circle cx="115" cy="90" r="8.5" fill="#111827"/>
+  <circle cx="80" cy="86" r="3" fill="#FFFFFF"/>
+  <circle cx="118" cy="86" r="3" fill="#FFFFFF"/>
+  <path d="M80 106 Q96 95 112 106 Q96 128 80 106 Z" fill="#F59E0B"/>
+  <rect x="58" y="136" width="76" height="24" rx="12" fill="#05964A"/>
+  <text x="96" y="153" text-anchor="middle" font-family="system-ui,Arial,sans-serif" font-weight="900" font-size="13" fill="#FFFFFF">pt-BR</text>
+</svg>

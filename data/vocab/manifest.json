@@ -1,0 +1,16 @@
+{
+  "schema_version": "3.2.0",
+  "locale": "pt-BR",
+  "updated_at": "2026-12-23",
+  "total_words": 282,
+  "shards": [
+    {
+      "id": "vocab-t1-t2",
+      "title": "T1–T2 高频核心词库",
+      "file": "data/vocab/vocab-t1-t2.js",
+      "count": 282,
+      "tiers": ["T1", "T2"],
+      "version": "3.2.0"
+    }
+  ]
+}

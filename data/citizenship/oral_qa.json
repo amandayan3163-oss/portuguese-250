@@ -1,0 +1,222 @@
+[
+  {
+    "id": "oral_001",
+    "category": "self_intro",
+    "question_pt": "Pode se apresentar brevemente? Qual é o seu nome e o que você gosta de fazer no tempo livre?",
+    "question_zh": "可以简单介绍一下自己吗？你叫什么，空闲时间喜欢做什么？",
+    "answer_basic_pt": "Meu nome é Lin, sou da China. No tempo livre gosto de caminhar no parque e tomar café.",
+    "answer_pro_pt": "Olá! Eu me chamo Lin e sou natural da China. Quando tenho um tempinho livre, costumo caminhar no parque, cozinhar em casa e ouvir música brasileira para treinar o ouvido.",
+    "answer_zh": "你好！我叫 Lin，来自中国。有空时我喜欢去公园散步、在家做饭，也会听巴西音乐来磨耳朵。",
+    "key_chunks": ["sou natural de", "costumo", "treinar o ouvido"],
+    "follow_up_pt": "Que tipo de música brasileira você mais escuta?"
+  },
+  {
+    "id": "oral_002",
+    "category": "self_intro",
+    "question_pt": "Como você começou a aprender português brasileiro?",
+    "question_zh": "你是怎么开始学习巴西葡萄牙语的？",
+    "answer_basic_pt": "Comecei a estudar sozinho por aplicativos e falando com amigos.",
+    "answer_pro_pt": "No começo eu estudava todos os dias por vinte minutos com aplicativos e áudios curtos. Aos poucos fui perdendo a vergonha de errar e comecei a conversar com vizinhos e colegas.",
+    "answer_zh": "起初我每天坚持用 App 和短音频学 20 分钟。慢慢地就不怕说错了，开始主动和邻居、同事聊天。",
+    "key_chunks": ["No começo", "Aos poucos", "perdendo a vergonha"],
+    "follow_up_pt": "O que você acha mais desafiador na pronúncia?"
+  },
+  {
+    "id": "oral_003",
+    "category": "self_intro",
+    "question_pt": "O que você considera a sua maior qualidade no dia a dia?",
+    "question_zh": "你觉得自己在日常生活中最大的优点是什么？",
+    "answer_basic_pt": "Sou uma pessoa paciente e gosto de aprender coisas novas.",
+    "answer_pro_pt": "Acredito que a minha maior qualidade seja a consistência. Mesmo quando a semana é corrida, procuro manter a calma, organizar prioridades e respeitar o tempo das pessoas.",
+    "answer_zh": "我觉得自己最大的优点是持之以恒。哪怕一周很忙，我也会尽量保持冷静、理清优先级并尊重他人时间。",
+    "key_chunks": ["Acredito que", "Mesmo quando", "procuro manter"],
+    "follow_up_pt": "Pode dar um exemplo de uma situação em que isso ajudou?"
+  },
+  {
+    "id": "oral_004",
+    "category": "brazil_life",
+    "question_pt": "Há quanto tempo você mora no Brasil e por que decidiu vir para cá?",
+    "question_zh": "你在巴西住多久了？为什么决定来这里？",
+    "answer_basic_pt": "Moro no Brasil há três anos. Vim para trabalhar e hoje gosto muito daqui.",
+    "answer_pro_pt": "Já faz três anos que estou morando no Brasil. No início vim por causa de uma oportunidade de trabalho, mas acabei me adaptando muito bem à cultura e às pessoas.",
+    "answer_zh": "我已经来巴西住三年了。起初是因为工作机会来的，但后来非常适应这里的文化和人。",
+    "key_chunks": ["Já faz ... que", "No início", "acabei me adaptando"],
+    "follow_up_pt": "E o que foi mais difícil na sua adaptação?"
+  },
+  {
+    "id": "oral_005",
+    "category": "brazil_life",
+    "question_pt": "O que mais surpreendeu você na cultura brasileira quando chegou?",
+    "question_zh": "刚到巴西时，巴西文化最让你惊讶的是什么？",
+    "answer_basic_pt": "Me surpreendeu muito o jeito alegre e acolhedor das pessoas.",
+    "answer_pro_pt": "O que mais me chamou a atenção foi a facilidade com que os brasileiros puxam conversa em qualquer lugar, seja no elevador ou na fila da padaria. Isso faz a gente se sentir bem-vindo.",
+    "answer_zh": "最吸引我的是巴西人在哪里都很容易搭话聊天，不管是在电梯里还是面包店排队，这让人很有归属感。",
+    "key_chunks": ["O que mais me chamou a atenção", "puxam conversa", "se sentir bem-vindo"],
+    "follow_up_pt": "Você também adquiriu algum hábito brasileiro?"
+  },
+  {
+    "id": "oral_006",
+    "category": "brazil_life",
+    "question_pt": "Qual comida brasileira virou a sua favorita e por quê?",
+    "question_zh": "哪道巴西美食成了你的最爱，为什么？",
+    "answer_basic_pt": "Gosto muito de pão de queijo e feijoada.",
+    "answer_pro_pt": "Sem dúvida o pão de queijo quentinho no café da manhã e uma boa feijoada de sábado. Além do sabor, gosto muito da ideia de reunir os amigos em volta da mesa sem pressa.",
+    "answer_zh": "毫无疑问是早餐热乎乎的芝士面包和周六正宗的黑豆炖肉餐。除了好吃，我也超喜欢大家不紧不慢围桌聚餐的氛围。",
+    "key_chunks": ["Sem dúvida", "Além do sabor", "em volta da mesa"],
+    "follow_up_pt": "Você já tentou preparar algum prato brasileiro em casa?"
+  },
+  {
+    "id": "oral_007",
+    "category": "brazil_life",
+    "question_pt": "Como você resolve burocracias e tarefas do dia a dia, como banco e contas?",
+    "question_zh": "你平时怎么处理银行、账单等日常事务？",
+    "answer_basic_pt": "Uso o celular e pago quase tudo com Pix.",
+    "answer_pro_pt": "Hoje em dia quase tudo é resolvido pelo aplicativo do banco, especialmente pelo Pix e pelo pagamento de boletos. No começo os termos eram confusos, mas agora já me viro bem.",
+    "answer_zh": "现在几乎全在银行 App 里搞定了，特别是用 Pix 和付条码账单。起初术语有点晕，但现在已经能轻松应付了。",
+    "key_chunks": ["Hoje em dia", "No começo", "já me viro bem"],
+    "follow_up_pt": "Já precisou ligar para o atendimento de algum banco?"
+  },
+  {
+    "id": "oral_008",
+    "category": "work",
+    "question_pt": "Com o que você trabalha atualmente e como é a sua rotina?",
+    "question_zh": "你目前从事什么工作，日常节奏是怎样的？",
+    "answer_basic_pt": "Trabalho com tecnologia e tenho reuniões de manhã.",
+    "answer_pro_pt": "Atualmente trabalho na área de tecnologia, geralmente em modelo híbrido. De manhã costumo participar das reuniões de alinhamento com a equipe e à tarde foco em resolver projetos.",
+    "answer_zh": "我目前在科技行业工作，通常是混合办公模式。上午常参加团队对齐会议，下午专注推进项目。",
+    "key_chunks": ["Atualmente", "modelo híbrido", "foco em"],
+    "follow_up_pt": "O que você mais gosta na sua profissão?"
+  },
+  {
+    "id": "oral_009",
+    "category": "work",
+    "question_pt": "Você prefere trabalhar presencialmente ou de home office?",
+    "question_zh": "你更喜欢线下办公还是居家办公？",
+    "answer_basic_pt": "Prefiro home office porque economizo tempo no trânsito.",
+    "answer_pro_pt": "Na verdade, acho o formato híbrido o mais equilibrado. Em casa consigo render mais sem perder horas no trânsito, mas ir ao escritório às vezes ajuda muito na integração com os colegas.",
+    "answer_zh": "其实我觉得混合办公最平衡。在家能避开堵车效率更高，但偶尔去办公室也很利于和同事拉近关系。",
+    "key_chunks": ["Na verdade", "consigo render mais", "ajuda muito na"],
+    "follow_up_pt": "Como você evita distrações trabalhando de casa?"
+  },
+  {
+    "id": "oral_010",
+    "category": "work",
+    "question_pt": "Como você lida quando há um prazo apertado no trabalho?",
+    "question_zh": "工作遇到截止日期很紧时，你通常怎么应对？",
+    "answer_basic_pt": "Organizo a lista de tarefas e peço ajuda quando preciso.",
+    "answer_pro_pt": "Primeiro eu reviso as prioridades e comunico o time com transparência sobre o que cabe no prazo. Assim evitamos surpresas e conseguimos entregar o essencial com qualidade.",
+    "answer_zh": "我首先重新梳理优先级，并透明地向团队沟通工期内能完成什么。这样能避免意外，也能高质量交付核心部分。",
+    "key_chunks": ["com transparência", "evitamos surpresas", "o essencial"],
+    "follow_up_pt": "Você costuma anotar tudo em agenda ou aplicativo?"
+  },
+  {
+    "id": "oral_011",
+    "category": "family",
+    "question_pt": "Como você mantém contato com a sua família que mora fora?",
+    "question_zh": "你怎么和住在国外的家人保持联系？",
+    "answer_basic_pt": "Faço chamadas de vídeo quase toda semana.",
+    "answer_pro_pt": "Por causa do fuso horário, a gente combina chamadas de vídeo nos fins de semana e troca mensagens curtas e fotos durante a semana. Isso ajuda demais a diminuir a saudade.",
+    "answer_zh": "因为有时差，我们通常约在周末视频通话，平时工作日互发简短消息和照片，这很能缓解想念。",
+    "key_chunks": ["Por causa do fuso horário", "troca mensagens", "diminuir a saudade"],
+    "follow_up_pt": "Sua família já veio visitar você no Brasil?"
+  },
+  {
+    "id": "oral_012",
+    "category": "family",
+    "question_pt": "Como costumam ser os seus domingos em casa?",
+    "question_zh": "你在家的周日通常是怎样度过的？",
+    "answer_basic_pt": "Acordo mais tarde, preparo café e descanso com calma.",
+    "answer_pro_pt": "Domingo é o meu dia oficial de desacelerar. Costumo passar na feira de manhã, preparar um almoço gostoso, organizar a casa e deixar a semana seguinte pronta sem estresse.",
+    "answer_zh": "周日是我正式慢下来的日子。上午常去逛露天菜市，做顿好吃的午饭，收拾下家，轻松备好下周计划。",
+    "key_chunks": ["dia oficial de", "passar na feira", "sem estresse"],
+    "follow_up_pt": "Você gosta de receber amigos no fim de semana?"
+  },
+  {
+    "id": "oral_013",
+    "category": "family",
+    "question_pt": "Você tem algum hobby ou atividade física que pratica toda semana?",
+    "question_zh": "你有什么每周都会坚持的爱好或运动吗？",
+    "answer_basic_pt": "Faço academia três vezes por semana e corro no parque.",
+    "answer_pro_pt": "Tento manter uma rotina ativa: vou à academia durante a semana e aos sábados adoro fazer caminhadas longas ao ar livre. Isso melhora bastante tanto a saúde quanto o humor.",
+    "answer_zh": "我尽量保持规律运动：工作日去健身房，周六喜欢去户外长距离散步，这对身体和心情都大有好处。",
+    "key_chunks": ["manter uma rotina", "ao ar livre", "tanto ... quanto"],
+    "follow_up_pt": "Prefere treinar cedo ou à noite?"
+  },
+  {
+    "id": "oral_014",
+    "category": "city",
+    "question_pt": "O que você mais gosta no bairro onde mora atualmente?",
+    "question_zh": "你目前居住的街区最让你喜欢的地方是什么？",
+    "answer_basic_pt": "Gosto porque tem metrô perto, mercado e é bem tranquilo.",
+    "answer_pro_pt": "O ponto alto do meu bairro é a praticidade: dá para fazer quase tudo a pé, desde ir à padaria até a farmácia. Além disso, os vizinhos costumam ser muito educados e atenciosos.",
+    "answer_zh": "我这街区最大的亮点是方便：从面包店到药店几乎都能步行搞定。而且邻居们也都很有礼貌、很热心。",
+    "key_chunks": ["O ponto alto", "dá para fazer", "Além disso"],
+    "follow_up_pt": "O que você melhoraria no seu bairro se pudesse?"
+  },
+  {
+    "id": "oral_015",
+    "category": "city",
+    "question_pt": "Como você se desloca pela cidade no dia a dia?",
+    "question_zh": "你平时在城市里怎么通勤出行？",
+    "answer_basic_pt": "Uso principalmente metrô e às vezes aplicativo de carro.",
+    "answer_pro_pt": "Depende muito do horário. Quando há trânsito intenso, o metrô sempre compensa mais por ser previsível. À noite ou quando estou com bagagem, prefiro pedir carro por aplicativo.",
+    "answer_zh": "很看时间段。堵车高峰期坐地铁最划算也最准时；晚上或拎行李时我更倾向叫网约车。",
+    "key_chunks": ["Depende muito", "compensa mais", "por ser previsível"],
+    "follow_up_pt": "A sua cidade tem boas ciclovias?"
+  },
+  {
+    "id": "oral_016",
+    "category": "city",
+    "question_pt": "Qual lugar do Brasil você ainda tem muita vontade de conhecer?",
+    "question_zh": "巴西还有哪个地方是你特别想去看看的？",
+    "answer_basic_pt": "Quero muito conhecer as praias do Nordeste e a Amazônia.",
+    "answer_pro_pt": "Tenho uma lista longa! No topo estão as praias do Nordeste, pela hospitalidade e beleza natural, e também cidades históricas como Ouro Preto, para conhecer melhor a história do país.",
+    "answer_zh": "我的清单很长！排在前面的是东北部海滩，因为那里热情又壮美；还有欧鲁普雷图这样的历史古城，想更深入了解巴西历史。",
+    "key_chunks": ["No topo estão", "pela hospitalidade", "conhecer melhor"],
+    "follow_up_pt": "Você prefere viajar de avião ou de carro?"
+  },
+  {
+    "id": "oral_017",
+    "category": "city",
+    "question_pt": "Como você costuma interagir com os vizinhos e funcionários do prédio?",
+    "question_zh": "你平时怎么和邻居以及大楼工作人员相处？",
+    "answer_basic_pt": "Sempre cumprimento com bom dia e pergunto se está tudo bem.",
+    "answer_pro_pt": "Acho essencial cultivar uma boa convivência. Sempre cumprimento os porteiros pelo nome, agradeço quando recebem alguma encomenda e procuro respeitar as regras de silêncio do condomínio.",
+    "answer_zh": "我觉得维系良好邻里关系很重要。我总是喊门卫名字打招呼、感谢他们代收快递，也会自觉遵守公寓安静时段规定。",
+    "key_chunks": ["cultivar uma boa convivência", "pelo nome", "regras de silêncio"],
+    "follow_up_pt": "Já houve algum evento comunitário no seu prédio?"
+  },
+  {
+    "id": "oral_018",
+    "category": "future",
+    "question_pt": "Por que obter a cidadania brasileira é importante para você?",
+    "question_zh": "为什么获得巴西国籍对你来说很重要？",
+    "answer_basic_pt": "Porque o Brasil já é a minha casa e quero participar mais da sociedade.",
+    "answer_pro_pt": "O Brasil deixou de ser apenas um destino temporário e se tornou o lugar onde construí minha rotina, amizades e planos. Ter a cidadania significa formalizar esse vínculo e contribuir ainda mais como cidadão.",
+    "answer_zh": "巴西不再只是暂住地，而是我建立生活、友谊和规划的家园。入籍意味着正式确认这份纽带，也能以公民身份更好地贡献社会。",
+    "key_chunks": ["deixou de ser", "se tornou", "formalizar esse vínculo"],
+    "follow_up_pt": "Quais projetos você tem para os próximos cinco anos?"
+  },
+  {
+    "id": "oral_019",
+    "category": "future",
+    "question_pt": "Quais são os seus planos profissionais e pessoais para os próximos anos?",
+    "question_zh": "未来几年你在职业和个人方面有什么计划？",
+    "answer_basic_pt": "Quero continuar trabalhando aqui, melhorar meu português e viajar mais.",
+    "answer_pro_pt": "Pretendo continuar evoluindo na minha carreira no Brasil, aprofundar meu domínio do português formal e, no lado pessoal, equilibrar melhor o trabalho com tempo de qualidade junto às pessoas queridas.",
+    "answer_zh": "我打算继续在巴西深耕职业发展、精进正式葡语表达；个人生活方面，则希望能更好平衡工作与陪伴亲友的时间。",
+    "key_chunks": ["Pretendo continuar", "aprofundar meu domínio", "tempo de qualidade"],
+    "follow_up_pt": "Você pretende fazer algum curso novo em breve?"
+  },
+  {
+    "id": "oral_020",
+    "category": "future",
+    "question_pt": "Se você pudesse dar um conselho a um estrangeiro recém-chegado ao Brasil, qual seria?",
+    "question_zh": "如果能给刚到巴西的外国人一个建议，你会说什么？",
+    "answer_basic_pt": "Não tenha medo de falar português e converse com as pessoas.",
+    "answer_pro_pt": "Eu diria para abrir o coração, não ter medo de cometer erros ao falar e aproveitar cada pequena interação no dia a dia. Os brasileiros valorizam muito quem demonstra interesse genuíno pela cultura local.",
+    "answer_zh": "我会说敞开心扉，别怕说错葡语，好好享受每天的每一次小交流。巴西人特别欣赏对当地文化抱有真诚兴趣的人。",
+    "key_chunks": ["abrir o coração", "cometer erros", "interesse genuíno"],
+    "follow_up_pt": "Qual palavra brasileira melhor resume a sua experiência aqui?"
+  }
+]

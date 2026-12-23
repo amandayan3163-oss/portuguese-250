@@ -1,0 +1,192 @@
+[
+  {
+    "id": "topic_001",
+    "theme": "meio_ambiente",
+    "title_zh": "垃圾分类与城市环保",
+    "prompt_pt": "Cartaz de campanha incentivando a separação de lixo reciclável nos prédios e bairros.",
+    "prompt_zh": "模拟材料：社区海报倡导居民在公寓和街区进行可回收垃圾分类。",
+    "questions_pt": [
+      "Na sua opinião, qual é o maior desafio para reciclar no Brasil?",
+      "No seu bairro existe coleta seletiva?",
+      "O que as escolas e empresas podem fazer para ajudar?"
+    ],
+    "framework": {
+      "opinion": "Na minha opinião, a reciclagem é um hábito essencial para cidades mais sustentáveis.",
+      "reason": "Isso acontece porque muita gente ainda não tem acesso claro à coleta seletiva ou falta informação prática.",
+      "example": "Aqui no meu bairro, por exemplo, separar plástico e papel já virou regra no condomínio.",
+      "conclusion": "Por isso, acho essencial combinar educação ambiental com infraestrutura acessível."
+    },
+    "connectors": ["por outro lado", "além disso", "hoje em dia", "na verdade"]
+  },
+  {
+    "id": "topic_002",
+    "theme": "transporte_publico",
+    "title_zh": "公共交通与城市拥堵",
+    "prompt_pt": "Infográfico comparando o tempo gasto no trânsito de carro versus metrô e ciclovias.",
+    "prompt_zh": "模拟材料：信息图对比自驾车与地铁、自行车道的通勤耗时。",
+    "questions_pt": [
+      "Você acha que investir mais em transporte público melhora a qualidade de vida?",
+      "Quais são os maiores problemas do trânsito na sua cidade?",
+      "As ciclovias são uma alternativa viável?"
+    ],
+    "framework": {
+      "opinion": "Acredito que priorizar o transporte coletivo é o caminho mais eficiente para grandes metrópoles.",
+      "reason": "Quando o metrô e o ônibus são pontuais e seguros, menos pessoas precisam usar o carro todo dia.",
+      "example": "Em dias de chuva na Avenida Paulista, o metrô economiza quase uma hora de deslocamento.",
+      "conclusion": "Sendo assim, ampliar linhas e ciclovias beneficia toda a população."
+    },
+    "connectors": ["sendo assim", "no entanto", "em primeiro lugar", "por exemplo"]
+  },
+  {
+    "id": "topic_003",
+    "theme": "sus_saude",
+    "title_zh": "SUS 公立医疗与健康预防",
+    "prompt_pt": "Campanha nacional de vacinação gratuita em postos de saúde do SUS.",
+    "prompt_zh": "模拟材料：巴西 SUS 公立卫生系统开展免费全民疫苗接种宣传海报。",
+    "questions_pt": [
+      "Qual é a importância de um sistema público e gratuito de saúde como o SUS?",
+      "Você acha que a prevenção ainda recebe pouca atenção?",
+      "Como os aplicativos podem melhorar o agendamento de consultas?"
+    ],
+    "framework": {
+      "opinion": "Considero o SUS uma das conquistas sociais mais relevantes do Brasil.",
+      "reason": "Ele garante atendimento básico, vacinação e emergências para milhões de pessoas sem distinção.",
+      "example": "Nas campanhas de gripe, os postos atendem de forma rápida e organizada.",
+      "conclusion": "Portanto, investir em prevenção e gestão digital torna o sistema ainda mais forte."
+    },
+    "connectors": ["portanto", "apesar de", "ao mesmo tempo", "diante disso"]
+  },
+  {
+    "id": "topic_004",
+    "theme": "moradia_custo",
+    "title_zh": "租房压力与生活成本",
+    "prompt_pt": "Reportagem sobre o aumento do valor dos aluguéis e do condomínio perto do metrô.",
+    "prompt_zh": "模拟材料：新闻报道地铁沿线公寓房租与物业费持续上涨。",
+    "questions_pt": [
+      "Está mais difícil encontrar moradia acessível hoje em dia?",
+      "O que as pessoas costumam priorizar ao escolher um bairro?",
+      "O trabalho remoto mudou a busca por apartamentos?"
+    ],
+    "framework": {
+      "opinion": "Na minha visão, equilibrar preço de moradia e mobilidade virou um grande desafio.",
+      "reason": "Os bairros bem localizados têm alta procura, o que eleva tanto o aluguel quanto o condomínio.",
+      "example": "Por isso, muitos amigos decidiram morar um pouco mais longe graças ao home office.",
+      "conclusion": "Enfim, políticas de incentivo habitacional e transporte ajudam a aliviar esse cenário."
+    },
+    "connectors": ["na minha visão", "por isso", "embora", "enfim"]
+  },
+  {
+    "id": "topic_005",
+    "theme": "pix_digital",
+    "title_zh": "Pix 与数字支付普及",
+    "prompt_pt": "Matéria destacando como o Pix substituiu o dinheiro em espécie no comércio popular.",
+    "prompt_zh": "模拟材料：报道解析 Pix 即时支付如何改变巴西街边小店与日常交易。",
+    "questions_pt": [
+      "Como o Pix mudou a sua rotina financeira no Brasil?",
+      "Quais são os riscos da digitalização total do dinheiro?",
+      "Como apoiar idosos que ainda têm dificuldade com aplicativos?"
+    ],
+    "framework": {
+      "opinion": "Sem dúvida, o Pix trouxe uma praticidade incrível para o comércio brasileiro.",
+      "reason": "Ele é gratuito para pessoa física, instantâneo e reduz a necessidade de andar com dinheiro.",
+      "example": "Até na feira de domingo dá para comprar frutas rapidamente com o celular.",
+      "conclusion": "Contudo, é fundamental investir em inclusão digital e segurança para todos."
+    },
+    "connectors": ["sem dúvida", "contudo", "além disso", "principalmente"]
+  },
+  {
+    "id": "topic_006",
+    "theme": "seguranca_digital",
+    "title_zh": "网络安全与防诈骗意识",
+    "prompt_pt": "Alerta de banco orientando clientes a não clicar em links suspeitos no celular.",
+    "prompt_zh": "模拟材料：银行安全公告提醒用户警惕陌生短信和诈骗链接。",
+    "questions_pt": [
+      "Você acha que as pessoas estão mais atentas aos golpes digitais?",
+      "Qual é o papel dos bancos e das famílias na prevenção?",
+      "Que cuidados simples você adota no dia a dia?"
+    ],
+    "framework": {
+      "opinion": "A segurança digital se tornou tão importante quanto a segurança nas ruas.",
+      "reason": "Os golpes evoluem rápido e costumam explorar a pressa ou a desinformação das vítimas.",
+      "example": "Eu sempre confirmo a identidade de quem envia pedidos de dinheiro por outro canal.",
+      "conclusion": "Dessa forma, informação clara e atenção redobrada são nossas melhores defesas."
+    },
+    "connectors": ["dessa forma", "atualmente", "por outro lado", "sobretudo"]
+  },
+  {
+    "id": "topic_007",
+    "theme": "trabalho_futuro",
+    "title_zh": "工作方式变革与心理健康",
+    "prompt_pt": "Charge mostrando um profissional alternando entre escritório, café e home office.",
+    "prompt_zh": "模拟材料：漫画呈现职场人在办公室、咖啡馆与居家办公之间灵活切换。",
+    "questions_pt": [
+      "Quais são as vantagens e desvantagens do trabalho remoto?",
+      "Como evitar o excesso de trabalho quando o escritório é em casa?",
+      "O que as empresas devem fazer para cuidar do bem-estar?"
+    ],
+    "framework": {
+      "opinion": "Acredito que a flexibilidade no trabalho veio para ficar, desde que haja limites saudáveis.",
+      "reason": "Sem fronteiras claras entre expediente e descanso, é fácil acabar se sobrecarregando.",
+      "example": "Desligar notificações após o horário comercial ajuda muito a preservar a mente.",
+      "conclusion": "Logo, resultados sustentáveis dependem do equilíbrio entre produtividade e saúde."
+    },
+    "connectors": ["desde que", "logo", "em contrapartida", "na prática"]
+  },
+  {
+    "id": "topic_008",
+    "theme": "comunidade_vizinhos",
+    "title_zh": "社区共处与邻里互助",
+    "prompt_pt": "Foto de uma horta comunitária cuidada por moradores de diferentes idades.",
+    "prompt_zh": "模拟材料：不同年龄段的社区居民共同打理城市共享菜园。",
+    "questions_pt": [
+      "A convivência entre vizinhos mudou com o uso intenso do celular?",
+      "Você participaria de um projeto comunitário no seu bairro?",
+      "Como reduzir conflitos de barulho e uso de áreas comuns?"
+    ],
+    "framework": {
+      "opinion": "Projetos comunitários fortalecem o respeito mútuo e criam bairros mais humanos.",
+      "reason": "Quando as pessoas se conhecem de verdade, resolvem problemas com muito mais diálogo.",
+      "example": "Cumprimentar os vizinhos no elevador já muda completamente o clima do prédio.",
+      "conclusion": "Assim, pequenas atitudes diárias constroem uma cidade mais acolhedora."
+    },
+    "connectors": ["assim", "ao contrário", "além disso", "de fato"]
+  },
+  {
+    "id": "topic_009",
+    "theme": "educacao",
+    "title_zh": "终身学习与数字教育",
+    "prompt_pt": "Banner sobre cursos gratuitos de capacitação tecnológica para adultos e jovens.",
+    "prompt_zh": "模拟材料：面向青年与成年人的免费数字技能提升课程宣传横幅。",
+    "questions_pt": [
+      "Aprender continuamente virou uma necessidade no mundo atual?",
+      "Quais são os desafios do ensino online?",
+      "Como o governo e as empresas podem incentivar a educação?"
+    ],
+    "framework": {
+      "opinion": "A educação ao longo da vida é a melhor ferramenta para acompanhar as mudanças.",
+      "reason": "As profissões evoluem depressa e exigem tanto habilidades técnicas quanto comunicação.",
+      "example": "Dedicar vinte minutos diários a um novo idioma já traz resultados impressionantes.",
+      "conclusion": "Em resumo, democratizar o acesso a cursos abre portas para toda a sociedade."
+    },
+    "connectors": ["em resumo", "tanto ... quanto", "por causa disso", "sem dúvida"]
+  },
+  {
+    "id": "topic_010",
+    "theme": "cultura_festas",
+    "title_zh": "多元节日与巴西文化认同",
+    "prompt_pt": "Cartaz cultural celebrando música, gastronomia regional e festas populares no Brasil.",
+    "prompt_zh": "模拟材料：文化海报庆祝巴西各地音乐、美食与传统民间节日。",
+    "questions_pt": [
+      "O que você aprendeu sobre a diversidade regional do Brasil?",
+      "Qual é o papel das festas populares na economia e no turismo?",
+      "Como a cultura ajuda na integração de imigrantes?"
+    ],
+    "framework": {
+      "opinion": "A diversidade cultural é, para mim, a maior riqueza do Brasil.",
+      "reason": "Cada região tem sotaques, ritmos e pratos únicos que refletem histórias diferentes.",
+      "example": "Participar de uma festa junina ou de uma feira livre aproxima qualquer recém-chegado.",
+      "conclusion": "Por fim, valorizar a cultura local promove respeito, turismo e união."
+    },
+    "connectors": ["por fim", "para mim", "além de", "de certa forma"]
+  }
+]

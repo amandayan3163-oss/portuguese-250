@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Portuguese Daily pt-BR Sentence Entry (V2)",
+  "type": "object",
+  "required": [
+    "id",
+    "tier",
+    "scene",
+    "register",
+    "pt_br",
+    "zh",
+    "ipa_hint",
+    "audio_id",
+    "vocab_ids"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^t[1-6]_[0-9]{4}$"
+    },
+    "tier": {
+      "type": "string",
+      "enum": ["T1", "T2", "T3", "T4", "T5", "T6"]
+    },
+    "scene": {
+      "type": "string",
+      "minLength": 1
+    },
+    "register": {
+      "type": "string",
+      "enum": ["口语", "日常", "礼貌", "商务"]
+    },
+    "pt_br": {
+      "type": "string",
+      "minLength": 1
+    },
+    "zh": {
+      "type": "string",
+      "minLength": 1
+    },
+    "ipa_hint": {
+      "type": "string",
+      "minLength": 1
+    },
+    "audio_id": {
+      "type": "string",
+      "pattern": "^t[1-6]_[0-9]{4}$"
+    },
+    "vocab_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^v_[a-z0-9_]+$"
+      }
+    },
+    "tip": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false
+}

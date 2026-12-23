@@ -1,0 +1,36 @@
+{
+  "schema_version": "2.0.0",
+  "locale": "pt-BR",
+  "updated_at": "2026-12-23",
+  "enabled": false,
+  "base_url": "./audio/pt-br/",
+  "voice_profiles": {
+    "default": {
+      "label": "巴西标准女声（首选）",
+      "lang": "pt-BR",
+      "preferred_names": ["Francisca", "Luciana", "Camila", "Vitoria", "Vitória", "Google português do Brasil", "Natural", "Neural"]
+    },
+    "casual": {
+      "label": "巴西日常男声（连读）",
+      "lang": "pt-BR",
+      "preferred_names": ["Antonio", "Antônio", "Rafael", "Ricardo", "Felipe", "Natural", "Neural"]
+    }
+  },
+  "speeds": {
+    "slow": { "rate": 0.78, "label": "跟读慢速", "tag": "0.78x" },
+    "normal": { "rate": 1.0, "label": "自然语速", "tag": "1.0x" },
+    "fast": { "rate": 1.12, "label": "街头快语", "tag": "1.12x" }
+  },
+  "tiers": {
+    "T1": {
+      "count": 250,
+      "format": "mp3",
+      "files": {}
+    },
+    "T2": {
+      "count": 250,
+      "format": "mp3",
+      "files": {}
+    }
+  }
+}

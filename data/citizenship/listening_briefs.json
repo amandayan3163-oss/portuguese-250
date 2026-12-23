@@ -1,0 +1,62 @@
+[
+  {
+    "id": "listen_001",
+    "title_zh": "城市自行车道扩建新闻简讯",
+    "transcript_pt": "A prefeitura anunciou nesta terça-feira a expansão de mais trinta quilômetros de ciclovias ligando bairros residenciais às principais estações de metrô. Segundo o secretário de mobilidade, a meta é reduzir o número de carros nas ruas durante o horário de pico e oferecer um trajeto mais rápido para quem trabalha no centro. Moradores comemoraram a novidade, mas destacaram que ainda é essencial melhorar a iluminação noturna e a fiscalização de estacionamentos irregulares.",
+    "summary_zh": "市政府宣布新建 30 公里自行车道连接居民区与主要地铁站。居民对扩建表示欢迎，但也提醒必须同步加强夜间照明与违停监管。",
+    "key_facts": [
+      "扩建长度：新增 30 公里自行车道",
+      "连接范围：居民区直通主要地铁站",
+      "居民建议：改善夜间照明与违停执法"
+    ],
+    "speaker_stance_zh": "总体支持政策，但提醒配套安全与照明需要跟上"
+  },
+  {
+    "id": "listen_002",
+    "title_zh": "早间电台：Pix 夜间限额安全提醒",
+    "transcript_pt": "Bom dia, ouvintes! No quadro de economia de hoje, uma dica rápida sobre segurança digital. O Banco Central reforçou que os usuários podem ajustar pelo aplicativo o limite diário e noturno do Pix, reduzindo riscos em caso de furto ou golpe. Especialistas recomendam também ativar o reconhecimento facial e nunca clicar em links recebidos por mensagens de números desconhecidos. Cuidar da senha e confirmar o destinatário evita a maioria dos problemas.",
+    "summary_zh": "早间电台财经栏目提醒用户通过银行 App 自定义 Pix 日间与夜间限额、开启人脸识别，不要点击陌生链接并仔细核对收款方信息。",
+    "key_facts": [
+      "可直接在 App 内自主调整日/夜间转账限额",
+      "建议开启人脸识别验证",
+      "切勿点击陌生号码发来的链接"
+    ],
+    "speaker_stance_zh": "提醒防范为主，强调简单习惯即可避免大多数风险"
+  },
+  {
+    "id": "listen_003",
+    "title_zh": "街采片段：大家为什么喜欢去露天菜市",
+    "transcript_pt": "Perguntamos na rua por que a feira livre continua tão querida mesmo com tantos aplicativos de entrega. A dona Helena, que frequenta o local há vinte anos, disse que nada substitui escolher as frutas fresquinhas na hora e conversar com os feirantes pelo nome. Já o jovem Marcos confessou que vai mesmo pelo pastel quentinho com caldo de cana no domingo de manhã. Para ambos, a feira é muito mais do que fazer compras: é um ponto de encontro do bairro.",
+    "summary_zh": "街采显示即便外卖 App 盛行，露天菜市依然备受欢迎：老顾客喜欢亲自挑鲜果和与摊主寒暄，年轻人则冲着周日早上的炸饺和甘蔗汁而来。",
+    "key_facts": [
+      "海伦娜阿姨已连续逛了 20 年菜市",
+      "马科斯周日最爱吃现炸饺子配甘蔗汁",
+      "受访者一致认为菜市更是街区社交场所"
+    ],
+    "speaker_stance_zh": "积极温暖，赞赏传统市井文化与人情味"
+  },
+  {
+    "id": "listen_004",
+    "title_zh": "社区广播：垃圾分类与回收站新时间",
+    "transcript_pt": "Atenção, moradores do bairro! A partir da próxima segunda-feira, o caminhão da coleta seletiva passará em novo horário: toda terça e quinta, às oito horas da manhã. Lembramos que embalagens de plástico, papelão, latas e vidro devem estar limpos e secos antes de serem colocados na área de reciclagem. Restos de alimentos e papel sujo continuam no lixo comum. Com a colaboração de todo mundo, conseguimos diminuir bastante o impacto ambiental da nossa comunidade.",
+    "summary_zh": "社区广播通知下周起可回收垃圾车改为每周二、四早 8 点清运，提醒居民将可回收物洗净晾干，勿与厨余混合。",
+    "key_facts": [
+      "新清运时间：每周二、四早上 8 点",
+      "可回收物（塑料/纸箱/易拉罐/玻璃）须清洁干燥",
+      "厨余及脏污纸张仍投递至普通垃圾桶"
+    ],
+    "speaker_stance_zh": "务实倡导，呼吁全员配合减少社区环境负担"
+  },
+  {
+    "id": "listen_005",
+    "title_zh": "科技简讯：混合办公成为巴西企业主流",
+    "transcript_pt": "Uma pesquisa recente realizada com profissionais de grandes cidades brasileiras mostrou que mais de setenta por cento preferem o modelo híbrido de trabalho. Segundo o levantamento, a possibilidade de trabalhar de casa dois ou três dias por semana melhora o equilíbrio entre vida pessoal e carreira, além de economizar horas no trânsito. Por outro lado, os entrevistados destacaram que os encontros presenciais seguem essenciais para fortalecer a confiança e acelerar decisões importantes da equipe.",
+    "summary_zh": "调查显示超过七成巴西大城市职场人偏好混合办公：既能节省通勤、平衡生活，又可通过线下会面维持团队信任与高效决策。",
+    "key_facts": [
+      "超过 70% 受访职场人偏好混合办公模式",
+      "每周居家 2–3 天可有效节省通勤时间",
+      "线下见面仍对团队信任与重大决策至关重要"
+    ],
+    "speaker_stance_zh": "客观中立，平衡呈现远程效率与线下协作双面价值"
+  }
+]

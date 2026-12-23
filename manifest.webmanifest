@@ -1,0 +1,20 @@
+{
+  "name": "葡语天天学 · 纯巴葡 pt-BR",
+  "short_name": "葡语天天学",
+  "description": "100% 纯巴西葡萄牙语（pt-BR）游戏化微学习：句子与高频词双轨、三档语速听辨、跟读评测与离线 PWA",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F2F5F3",
+  "theme_color": "#07C160",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+[
+  {
+    "id": "write_001",
+    "genre": "carta_do_leitor",
+    "title_zh": "读者来信（Carta do Leitor）",
+    "scenario_zh": "针对报纸或新闻网站的一篇关于城市交通/环保的报道，表达赞同并提出一条可行建议。",
+    "structure": [
+      { "part": "称呼与点题", "tip_zh": "说明你读了哪篇文章及写作目的", "example_pt": "Prezada redação, li com muito interesse a reportagem sobre a ampliação das ciclovias publicada ontem." },
+      { "part": "转述 + 观点", "tip_zh": "用自己的话总结要点并亮明态度", "example_pt": "Concordo com a iniciativa apresentada, porém acredito que a iluminação noturna precisa de mais atenção." },
+      { "part": "举例 / 建议", "tip_zh": "结合现实生活提一条具体建议", "example_pt": "No meu bairro, por exemplo, muitos trabalhadores desistem de pedalar à noite por falta de segurança. Seria muito importante que a prefeitura instalasse sinalização luminosa." },
+      { "part": "落款收尾", "tip_zh": "礼貌致意并署名", "example_pt": "Agradeço o espaço para reflexão. Atenciosamente, [Seu Nome]." }
+    ],
+    "model_essay_pt": "Prezada redação, li com muito interesse a reportagem sobre a ampliação das ciclovias publicada ontem. Como morador que utiliza o transporte alternativo diariamente, concordo que essa medida é essencial para reduzir o trânsito e melhorar o ar da cidade. Porém, acredito que ainda precisamos avançar na manutenção e na iluminação noturna. Aqui no meu bairro, muitos ciclistas evitam determinados trechos após as 19 horas por medo de acidentes. Por isso, sugiro que a prefeitura priorize a pintura das faixas e a instalação de lâmpadas LED nos pontos mais movimentados. Agradeço o espaço para esse diálogo. Atenciosamente, Lin.",
+    "model_essay_zh": "尊敬的编辑部：我饶有兴致地阅读了昨天关于扩建自行车道的报道。作为每天使用低碳出行的居民，我赞同这一举措对于缓解拥堵和改善空气至关重要。然而，我认为我们在维护和夜间照明方面仍需改进。在我居住的街区，许多骑行者因担心事故在晚上七点后不敢走某些路段。因此，我建议市政府优先翻新标线并在人流密集路段安装 LED 路灯。感谢提供交流平台。此致敬礼，Lin。"
+  },
+  {
+    "id": "write_002",
+    "genre": "email_formal",
+    "title_zh": "正式建议 / 投诉邮件（E-mail Formal）",
+    "scenario_zh": "以居民或顾客身份向物业/公司发邮件，礼貌反映问题（如噪声、漏水、订单错漏）并请求回复。",
+    "structure": [
+      { "part": "主题与称呼", "tip_zh": "简明扼要写明主题", "example_pt": "Assunto: Solicitação de manutenção no corredor do 5º andar | Prezado(a) responsável," },
+      { "part": "客观陈述事实", "tip_zh": "交代时间、地点与具体影响", "example_pt": "Escrevo para relatar que, desde segunda-feira, há um vazamento constante próximo ao elevador." },
+      { "part": "明确诉求", "tip_zh": "礼貌提出希望采取的措施和时限", "example_pt": "Gostaria de solicitar uma vistoria técnica assim que possível para evitar riscos aos moradores." },
+      { "part": "礼貌结语", "tip_zh": "期待反馈并附联系方式", "example_pt": "Fico no aguardo de um retorno. Muito obrigado pela atenção! Atenciosamente, [Seu Nome]." }
+    ],
+    "model_essay_pt": "Assunto: Solicitação de ajuste no horário de obra — Apto 502. Prezado síndico, espero que esteja bem. Escrevo para relatar, com todo respeito, que a reforma no apartamento acima tem iniciado antes das 8 horas da manhã, inclusive no último sábado. Como trabalho em formato remoto e preciso participar de reuniões cedo, o barulho contínuo tem prejudicado minhas atividades. Gostaria de solicitar que os responsáveis sejam orientados a respeitar o horário previsto no regulamento do condomínio. Agradeço desde já pela compreensão e fico no aguardo de um retorno. Atenciosamente, Lin.",
+    "model_essay_zh": "主题：关于调整装修时间申请——502 室。尊敬的物业负责人：祝您安好。我怀着尊重致信向您反映，楼上公寓的装修自上周六起在早上八点前便已开始。由于我远程办公需参加早会，持续噪音已影响正常工作。希望能提醒施工方遵守小区规章规定的施工时段。先致谢您的理解，期待您的回复。此致敬礼，Lin。"
+  },
+  {
+    "id": "write_003",
+    "genre": "artigo_opiniao",
+    "title_zh": "观点短文（Texto de Opinião）",
+    "scenario_zh": "在社区杂志或博客就某个社会议题（如数字支付、环保、终身学习）写出有条理的短评。",
+    "structure": [
+      { "part": "引人入胜的开头", "tip_zh": "直接提出核心现象和立场", "example_pt": "Hoje em dia, é impossível negar que a tecnologia transformou a maneira como aprendemos idiomas." },
+      { "part": "论据一（优势）", "tip_zh": "给出具体原因和日常例子", "example_pt": "Em primeiro lugar, aplicativos e áudios curtos permitem praticar vinte minutos por dia mesmo com uma rotina corrida." },
+      { "part": "转折与补充", "tip_zh": "展现辩证思考（Intermediário+ 加分！）", "example_pt": "Por outro lado, nenhuma ferramenta substitui o contato real com pessoas e a coragem de falar sem medo de errar." },
+      { "part": "有力总结", "tip_zh": "收束全文并呼应开头", "example_pt": "Em resumo, o melhor caminho é unir a praticidade digital à convivência humana." }
+    ],
+    "model_essay_pt": "Hoje em dia, a prática constante faz toda a diferença para quem busca se integrar em um novo país. No aprendizado do português, muitos desistem por tentar decorar listas enormes de regras de uma só vez. Na verdade, dedicar vinte minutos diários a palavras úteis e diálogos reais gera resultados muito mais duradouros. Por outro lado, é fundamental perder o medo de cometer erros em público. Cada conversa na padaria ou com o vizinho funciona como uma verdadeira sala de aula. Em resumo, constância e abertura cultural transformam o idioma em uma ponte para novas amizades.",
+    "model_essay_zh": "如今，持之以恒的练习对融入新国家至关重要。在学葡语时，许多人因试图一口气背完长串规则而放弃。其实，每天投入二十分钟学习实用词汇和真实对话效果要持久得多。另一方面，克服在公开场合犯错的恐惧也十分关键。每一次在面包店或与邻居的交谈都是一堂生动的实战课。总之，坚持与文化开放能让语言成为结交新朋友的桥梁。"
+  },
+  {
+    "id": "write_004",
+    "genre": "post_campanha",
+    "title_zh": "社交平台倡议帖（Post de Campanha）",
+    "scenario_zh": "受邀在社区群或社交平台发布轻松有号召力的环保/互助/活动倡议短帖。",
+    "structure": [
+      { "part": "吸睛标题", "tip_zh": "用问句或感叹号抓住注意力", "example_pt": "Que tal deixar o nosso bairro ainda mais limpo e agradável?" },
+      { "part": "背景与痛点", "tip_zh": "一两句话说明为何需要行动", "example_pt": "Nas últimas semanas, notamos bastante lixo reciclável misturado com orgânico na portaria." },
+      { "part": "行动号召（CTA）", "tip_zh": "清晰给出大家马上能做的小动作", "example_pt": "Neste sábado, vamos separar plástico, papel e vidro em sacolas diferentes e participar do nosso encontro às 9h!" },
+      { "part": "热情收尾", "tip_zh": "加标签和暖心互动", "example_pt": "Pequenas atitudes mudam tudo. Contamos com você! #BairroVerde #JuntosSomosMais" }
+    ],
+    "model_essay_pt": "Vizinhos, que tal deixar o nosso bairro ainda mais bonito neste fim de semana? Perceberam que muitas embalagens recicláveis ainda vão parar no lixo comum? A partir de agora, podemos fazer nossa parte com um gesto simples: lavar rapidinho e separar plástico, papel e vidro! Neste sábado, às 9h, teremos um café rápido na praça para tirar dúvidas sobre a coleta seletiva e trocar dicas práticas. Venha participar com a sua família! Pequenas atitudes criam grandes mudanças. Contamos com você!",
+    "model_essay_zh": "邻居们，这个周末要不要一起让我们的街区更美丽？大家注意到了吗，还有不少可回收包装被扔进了普通垃圾桶？从现在起，一个小动作就能出一份力：简单冲洗一下，把塑料、纸张和玻璃分开！本周六早上 9 点，我们在广场准备了一场简短咖啡会，一起答疑交流垃圾分类小妙招。欢迎带上家人一起来！小行动创造大改变，期待有你！"
+  }
+]

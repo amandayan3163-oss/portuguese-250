@@ -1,0 +1,11 @@
+# OS & editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+*.tmp
+
+# Optional local Node dependencies / generated audio drafts
+node_modules/
+.env
+.env.*

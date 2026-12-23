@@ -1,0 +1,142 @@
+{
+  "schema_version": "3.0.0",
+  "project": "葡语天天学 · 纯巴葡 pt-BR 完整版",
+  "locale": "pt-BR",
+  "updated_at": "2026-12-23",
+  "target_total": 13093,
+  "ready_total": 805,
+  "slot_matrix_total": 12288,
+  "three_year_days": 1095,
+  "daily_minutes": 20,
+  "lesson_sentences": 5,
+  "lesson_words": 10,
+  "audio_pack_enabled": false,
+  "audio_manifest": "data/audio_manifest.json",
+  "vocab_manifest": "data/vocab/manifest.json",
+  "tiers": [
+    {
+      "tier": "T1",
+      "name": "生存底盘",
+      "range": "1–250",
+      "target_count": 250,
+      "ready_count": 250,
+      "status": "ready",
+      "color": "#58CC02",
+      "deep": "#58A700",
+      "mascot": "bobo",
+      "description": "问候礼貌、问价数字、打车问路、点餐咖啡、住宿医疗"
+    },
+    {
+      "tier": "T2",
+      "name": "日常流转",
+      "range": "251–650",
+      "target_count": 400,
+      "ready_count": 400,
+      "status": "ready",
+      "color": "#1CB0F6",
+      "deep": "#1899D6",
+      "mascot": "sami",
+      "description": "租房维修、超市采买、外卖快递、预约办事、银行与社交"
+    },
+    {
+      "tier": "T3",
+      "name": "社交与情绪",
+      "range": "651–805+",
+      "target_count": 1850,
+      "ready_count": 155,
+      "status": "partial",
+      "color": "#CE82FF",
+      "deep": "#A568CC",
+      "mascot": "leo",
+      "description": "态度委婉、情绪共鸣、砍价幽默、职场探讨（31 节微课）"
+    },
+    {
+      "tier": "T4",
+      "name": "事务与规则",
+      "range": "24细场景万句",
+      "target_count": 4096,
+      "ready_count": 0,
+      "status": "matrix",
+      "color": "#FF9600",
+      "deep": "#E07B00",
+      "mascot": "mia",
+      "description": "银行合同、医疗就诊、客服交涉（12,288 句细粒度实战矩阵全解锁）"
+    },
+    {
+      "tier": "T5",
+      "name": "专业与深度",
+      "range": "24细场景万句",
+      "target_count": 4096,
+      "ready_count": 0,
+      "status": "matrix",
+      "color": "#FF4B4B",
+      "deep": "#EA2B2B",
+      "mascot": "bobo",
+      "description": "项目汇报、产品讨论、商务谈判、观点输出"
+    },
+    {
+      "tier": "T6",
+      "name": "原生与文化",
+      "range": "12,288+",
+      "target_count": 4096,
+      "ready_count": 0,
+      "status": "matrix",
+      "color": "#2B70C9",
+      "deep": "#1E5296",
+      "mascot": "leo",
+      "description": "巴西口语梗、地道表达、Celpe-Bras 入籍议题与 40 套语音对话"
+    }
+  ],
+  "shards": [
+    {
+      "id": "tier-t1-001",
+      "tier": "T1",
+      "title": "T1 生存高频全集",
+      "range": "t1_0001–t1_0250",
+      "file": "data/tiers/tier-t1-001.js",
+      "version": "3.0.0",
+      "hash": "t1-001-v3",
+      "count": 250
+    },
+    {
+      "id": "tier-t2-001",
+      "tier": "T2",
+      "title": "T2 日常流转（第一批）",
+      "range": "t2_0251–t2_0500",
+      "file": "data/tiers/tier-t2-001.js",
+      "version": "3.0.0",
+      "hash": "t2-001-v3",
+      "count": 250
+    },
+    {
+      "id": "tier-t2-002",
+      "tier": "T2",
+      "title": "T2 日常流转（第二批）",
+      "range": "t2_0501–t2_0650",
+      "file": "data/tiers/tier-t2-002.js",
+      "version": "3.0.0",
+      "hash": "t2-002-v3",
+      "count": 150
+    },
+    {
+      "id": "tier-t3-001",
+      "tier": "T3",
+      "title": "T3 社交与情绪（第一批）",
+      "range": "t3_0651–t3_0700",
+      "file": "data/tiers/tier-t3-001.js",
+      "version": "3.1.0",
+      "hash": "t3-001-v31",
+      "count": 50
+    },
+    {
+      "id": "tier-t3-002",
+      "tier": "T3",
+      "title": "T3 社交与情绪（第二批）",
+      "range": "t3_0701–t3_0805",
+      "file": "data/tiers/tier-t3-002.js",
+      "version": "3.1.0",
+      "hash": "t3-002-v31",
+      "count": 105
+    }
+  ]
+}

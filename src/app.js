@@ -1,0 +1,2046 @@
+import { db, todayStr, getJourneyDay } from './db/indexeddb.js';
+import {
+  MODALS,
+  MODAL_LABELS,
+  SPEED_PROFILES,
+  SCENE_LABELS,
+  createEmptyMeta,
+  getPassedModalCount,
+  applyReviewResult,
+  buildSessionQueue,
+  normalizeText
+} from './engine/srs-cross-modal.js';
+import {
+  configureAudio,
+  getAudioStatus,
+  setManualVoice,
+  listBrazilianVoices,
+  playSfx,
+  playTextOrSentence,
+  stopPlayback,
+  hasSpeechRecognition,
+  listenForSpeech,
+  stopRecognition,
+  scorePronunciation,
+  prefetchVoices
+} from './engine/audio-eval.js';
+import {
+  RARITY_CONFIG,
+  COLLECTIBLE_CARDS,
+  CARD_BACKS,
+  FURNACE_SHOP,
+  updateStreakOnStudy,
+  isIceBreakStreak,
+  openBlindBox
+} from './engine/gacha-streak.js';
+import {
+  getGameRank,
+  initMatchBoard,
+  attemptMatch,
+  initBubbleGame,
+  tapBubble
+} from './engine/mini-games.js';
+import { renderCharacter } from './ui/mascots.js';
+import { VOICE_CALLS } from '../data/calls/voice-calls.js';
+import {
+  THREE_YEAR_PLAN,
+  FINE_SCENES,
+  FINE_SCENE_MAP,
+  getMatrixTotalCount,
+  generateMatrixSentences,
+  getDayPlan
+} from '../data/curriculum/three-year-engine.js';
+
+const ORAL_CAT_LABELS = {
+  all: '全部',
+  self_intro: '自我介绍',
+  brazil_life: '巴西生活',
+  work: '工作职业',
+  family: '家庭日常',
+  city: '城市印象',
+  future: '未来规划'
+};
+
+function fineSceneLabel(id) {
+  const s = FINE_SCENE_MAP[id];
+  return s ? `${s.icon} ${s.label}` : (SCENE_LABELS[id] || id);
+}
+
+const appEl = document.getElementById('app');
+const WAVE_H = [32, 60, 86, 48, 96, 68, 40, 88, 72, 50, 92, 58, 36, 82, 64, 48];
+
+const state = {
+  manifest: null,
+  audioManifest: null,
+  vocabManifest: null,
+  tierData: new Map(),
+  allSentences: [],
+  vocabList: [],
+  vocabToSentences: new Map(),
+  profile: null,
+  items: null,
+  cards: null,
+  citizenshipProgress: { oral: [], topics: [], writing: [], listening: [] },
+  citizenshipData: { oral: [], topics: [], writing: [], listening: [] },
+  citSub: 'oral', // oral | topics | writing | listening
+  citOralCat: 'all',
+  citWriteGenre: 'carta_do_leitor',
+  citExpanded: new Set(),
+  citReveal: new Set(),
+  metaMap: new Map(),
+  vocabMetaMap: new Map(),
+  activeTab: 'learn', // learn | citizenship | calls | games | furnace | bank | profile
+  activeTier: 'T1',
+  callYearFilter: 'all', // all | 1 | 2 | 3
+  bankSub: 'sentences', // sentences | vocab | matrix | starred
+  bankQuery: '',
+  vocabCelpeOnly: false,
+  matrixScene: 'all',
+  matrixSeed: 1,
+  matrixPreview: [],
+  vocabExpanded: new Set(),
+  modalDialog: null,
+  deferredInstallPrompt: null,
+  // 练习会话
+  session: null,
+  // 电话语音对话
+  activeCall: null,
+  callTimerId: null,
+  // 小游戏
+  matchGame: null,
+  matchTimerId: null,
+  bubbleGame: null,
+  bubbleTimerId: null,
+  // 音频波形状态
+  playing: false,
+  playProgress: 0,
+  loopOn: false,
+  currentRate: 1.0
+};
+
+function esc(s = '') {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function toast(msg, ms = 2200) {
+  let el = document.querySelector('.toast');
+  if (!el) { el = document.createElement('div'); el.className = 'toast'; document.body.appendChild(el); }
+  el.textContent = msg;
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el?.remove(), ms);
+}
+
+async function init() {
+  await db.init();
+  await db.migrateLegacyLocalStorage();
+  await reloadDb();
+
+  const [mRes, aRes, vRes, oRes, tRes, wRes, lRes] = await Promise.all([
+    fetch('./data/manifest.json'),
+    fetch('./data/audio_manifest.json'),
+    fetch('./data/vocab/manifest.json'),
+    fetch('./data/citizenship/oral_qa.json').catch(() => null),
+    fetch('./data/citizenship/topic_cards.json').catch(() => null),
+    fetch('./data/citizenship/writing_templates.json').catch(() => null),
+    fetch('./data/citizenship/listening_briefs.json').catch(() => null)
+  ]);
+  state.manifest = await mRes.json();
+  state.audioManifest = await aRes.json();
+  state.vocabManifest = await vRes.json();
+  state.citizenshipData = {
+    oral: oRes && oRes.ok ? await oRes.json() : [],
+    topics: tRes && tRes.ok ? await tRes.json() : [],
+    writing: wRes && wRes.ok ? await wRes.json() : [],
+    listening: lRes && lRes.ok ? await lRes.json() : []
+  };
+
+  configureAudio({
+    enabled: state.manifest.audio_pack_enabled === true,
+    manifest: state.audioManifest,
+    preferredVoice: state.profile.preferred_voice || ''
+  });
+
+  state.activeTier = state.profile.active_tier || 'T1';
+  state.currentRate = state.profile.default_rate || 1.0;
+
+  // 先加载 T1 首屏即玩，其余后台加载
+  const shards = state.manifest.shards || [];
+  if (shards.length) {
+    await loadShard(shards[0]);
+    rebuildIndexes();
+    state.matrixPreview = generateMatrixSentences({ count: 16, seed: state.matrixSeed });
+    render();
+    prefetchRest(shards.slice(1));
+  }
+
+  prefetchVoices();
+  registerEvents();
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    state.deferredInstallPrompt = e;
+    if (state.activeTab === 'profile') render();
+  });
+}
+
+async function loadShard(shard) {
+  const mod = await import(`../${shard.file}`);
+  const rows = mod.default || [];
+  const prev = state.tierData.get(shard.tier) || [];
+  const merged = [...prev];
+  for (const r of rows) if (!merged.find(x => x.id === r.id)) merged.push(r);
+  state.tierData.set(shard.tier, merged);
+  await db.cachePackMeta(shard);
+}
+
+async function prefetchRest(shards) {
+  for (const s of shards) {
+    try { await loadShard(s); } catch (e) { console.warn('[Shard]', s.id, e); }
+  }
+  const allVocab = [];
+  for (const vs of (state.vocabManifest?.shards || [])) {
+    try {
+      const ver = encodeURIComponent(vs.version || '3.2.0');
+      const mod = await import(`../${vs.file}?v=${ver}`);
+      if (Array.isArray(mod.default)) allVocab.push(...mod.default);
+    } catch (e) { console.warn('[Vocab]', vs.id, e); }
+  }
+  state.vocabList = allVocab;
+  rebuildIndexes();
+  await reloadDb();
+  render();
+}
+
+function rebuildIndexes() {
+  const ordered = [];
+  for (const t of ['T1', 'T2', 'T3', 'T4', 'T5', 'T6']) {
+    const arr = state.tierData.get(t);
+    if (arr) ordered.push(...arr);
+  }
+  state.allSentences = ordered;
+  const map = new Map();
+  for (const s of ordered) {
+    for (const vid of (s.vocab_ids || [])) {
+      if (!map.has(vid)) map.set(vid, []);
+      map.get(vid).push(s);
+    }
+  }
+  state.vocabToSentences = map;
+}
+
+async function reloadDb() {
+  const snap = await db.getStateSnapshot();
+  state.profile = snap.profile;
+  state.items = snap.items;
+  state.cards = snap.cards;
+  state.citizenshipProgress = snap.citizenship || { oral: [], topics: [], writing: [], listening: [] };
+  state.metaMap = snap.metaMap;
+  state.vocabMetaMap = snap.vocabMetaMap;
+}
+
+function registerEvents() {
+  window.addEventListener('keydown', (e) => {
+    if (!state.session || state.session.done) return;
+    if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        state.session.feedback ? nextQuestion() : checkAnswer();
+      }
+      return;
+    }
+    const item = state.session.queue[state.session.index];
+    if (!item) return;
+    if ((item.modal === 'listen' || item.modal === 'read') && !state.session.feedback) {
+      const idx = ['1', '2', '3', '4'].indexOf(e.key);
+      if (idx >= 0 && item.options[idx]) { state.session.selectedOpt = idx; render(); }
+    }
+    if (e.key === 'Enter') state.session.feedback ? nextQuestion() : checkAnswer();
+  });
+}
+
+function getStats() {
+  const total = state.allSentences.length || 700;
+  let learning = 0, familiar = 0, master = 0, furnace = 0;
+  const modalPassed = { listen: 0, read: 0, write: 0, speak: 0 };
+  for (const s of state.allSentences) {
+    const m = state.metaMap.get(s.id);
+    if (!m) continue;
+    if (m.stage === 'learning') learning++;
+    if (m.stage === 'familiar') familiar++;
+    if (m.stage === 'master') master++;
+    if (m.in_furnace) furnace++;
+    for (const k of MODALS) if (m.modals?.[k]?.passed) modalPassed[k]++;
+  }
+  const vocabMastered = state.vocabList.filter(v => state.vocabMetaMap.get(v.id)?.status === 'mastered').length;
+  const totalNodeStars = Object.values(state.profile.node_stars || {}).reduce((a, b) => a + b, 0);
+  const starredCount = (state.profile.starred_ids || []).length;
+  const matrixCount = getMatrixTotalCount();
+  return {
+    total, learning, familiar, master, furnace, modalPassed,
+    vocabTotal: state.vocabList.length, vocabMastered,
+    totalNodeStars, starredCount, matrixCount,
+    grandTotalSentences: total + matrixCount
+  };
+}
+
+function getQuests() {
+  const p = state.profile;
+  const claimed = new Set(p.quest_claimed || []);
+  return [
+    { id: 'q_xp', icon: '⚡', label: `今日赚取 ${p.daily_goal_xp} XP`, cur: p.today_xp || 0, target: p.daily_goal_xp || 60, reward: '💎 20', claimed: claimed.has('q_xp') },
+    { id: 'q_call', icon: '📞', label: '完成 1 次语音通话', cur: p.today_calls || 0, target: 1, reward: '🎁 盲盒+1', claimed: claimed.has('q_call') },
+    { id: 'q_game', icon: '🎮', label: '玩 1 局互动小游戏', cur: p.today_games || 0, target: 1, reward: '✨ 词魂+15', claimed: claimed.has('q_game') }
+  ];
+}
+
+function getAchievements(stats) {
+  const p = state.profile;
+  return [
+    { icon: '🌱', title: '初次启程', desc: '完成 1 局练习', ok: (p.lessons_completed || 0) >= 1 },
+    { icon: '🔥', title: '连击新星', desc: '连续学习 3 天', ok: (p.best_streak || 0) >= 3 },
+    { icon: '📞', title: '开口破冰', desc: '完成 1 次通话对话', ok: (p.calls_completed || 0) >= 1 },
+    { icon: '☎️', title: '巴西话痨', desc: '累计完成 5 次通话', ok: (p.calls_completed || 0) >= 5 },
+    { icon: '⚡', title: '速配狂魔', desc: '连连看累计 200 分', ok: (p.match_total || 0) >= 200 },
+    { icon: '🫧', title: '泡泡射手', desc: '泡泡接龙累计 200 分', ok: (p.bubble_total || 0) >= 200 },
+    { icon: '⭐', title: '摘星达人', desc: '累计获得 10 颗星', ok: stats.totalNodeStars >= 10 },
+    { icon: '🔖', title: '笔记控', desc: '收藏 5 句星标重点', ok: stats.starredCount >= 5 },
+    { icon: '📚', title: '词海探险', desc: '掌握 20 个高频词', ok: stats.vocabMastered >= 20 },
+    { icon: '👑', title: '四维大师', desc: '晋升 10 句熟词/大师', ok: (stats.familiar + stats.master) >= 10 },
+    { icon: '🎁', title: '盲盒收藏家', desc: '集齐 4 张文化卡', ok: (state.cards?.collected?.length || 0) >= 4 },
+    { icon: '🗓️', title: '坚持月卡', desc: '累计 300 XP', ok: (p.xp || 0) >= 300 }
+  ];
+}
+
+// === 主渲染（全宽多邻国 3 栏布局）===
+function render() {
+  if (!state.profile || !state.manifest) return;
+  const stats = getStats();
+  const navItems = [
+    { id: 'learn', icon: '🗺️', label: '学习', badge: 0 },
+    { id: 'calls', icon: '📞', label: '通话', badge: 0 },
+    { id: 'games', icon: '🎮', label: '小游戏', badge: 0 },
+    { id: 'furnace', icon: '🔥', label: '回炉', badge: stats.furnace },
+    { id: 'bank', icon: '📚', label: '词库', badge: 0 },
+    { id: 'profile', icon: '🦜', label: '我的', badge: state.items.blind_boxes || 0 }
+  ];
+
+  const sidebar = `
+    <aside class="duo-sidebar">
+      <div class="brand-lockup">
+        ${renderCharacter('bobo', 'happy', 46)}
+        <div>
+          <strong>葡语天天学</strong>
+          <span>🇧🇷 pt-BR V3</span>
+        </div>
+      </div>
+      ${navItems.map(n => `
+        <button class="side-nav-btn ${state.activeTab === n.id ? 'active' : ''}" data-action="tab" data-val="${n.id}">
+          <span class="sn-ico">${n.icon}</span>
+          <span>${n.label}</span>
+          ${n.badge > 0 ? `<span class="nav-count-pill">${n.badge > 99 ? '99+' : n.badge}</span>` : ''}
+        </button>
+      `).join('')}
+      <button class="side-cit-btn ${state.activeTab === 'citizenship' ? 'active' : ''}" data-action="tab" data-val="citizenship">
+        <span style="font-size:20px">🇧🇷</span>
+        <span style="line-height:1.15;text-align:left">入籍专区<br/><small style="font-size:10px;opacity:.85">Celpe-Bras</small></span>
+      </button>
+      <div class="side-footer-tip">
+        ⏱ 每日 20 分钟微课制<br/>
+        每课 10 新词 + 5 句 · 共 ${Math.ceil(stats.total / 5)} 课
+      </div>
+    </aside>
+  `;
+
+  const mobileHud = `
+    <header class="mobile-hud">
+      <div style="display:flex;align-items:center;gap:6px;font-weight:900;color:var(--duo-green-dark);font-size:15px">
+        ${renderCharacter('bobo', 'happy', 30)}
+        <span>葡语 V3</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="st-chip fire">🔥${state.profile.streak_days || 0}</span>
+        <span class="st-chip star">⭐${stats.totalNodeStars}</span>
+        <span class="st-chip gem">💎${state.profile.gems || 0}</span>
+        <span class="st-chip heart">❤️${state.profile.hearts ?? 5}</span>
+      </div>
+    </header>
+  `;
+
+  const mobileNav = `
+    <nav class="mobile-bottom-nav">
+      ${navItems.map(n => `
+        <button class="mob-nav-btn ${state.activeTab === n.id ? 'active' : ''}" data-action="tab" data-val="${n.id}">
+          <span class="mn-ico">${n.icon}</span>
+          <span>${n.label}</span>
+          ${n.badge > 0 ? `<span class="mob-badge">${n.badge > 99 ? '99' : n.badge}</span>` : ''}
+        </button>
+      `).join('')}
+    </nav>
+  `;
+
+  let mainHtml = '';
+  if (state.activeTab === 'learn') mainHtml = renderLearnTab(stats);
+  else if (state.activeTab === 'citizenship') mainHtml = renderCitizenshipTab();
+  else if (state.activeTab === 'calls') mainHtml = renderCallsTab();
+  else if (state.activeTab === 'games') mainHtml = renderGamesTab();
+  else if (state.activeTab === 'furnace') mainHtml = renderFurnaceTab(stats);
+  else if (state.activeTab === 'bank') mainHtml = renderBankTab(stats);
+  else mainHtml = renderProfileTab(stats);
+
+  const widgets = renderRightWidgets(stats);
+
+  const overlay = state.session ? renderLessonOverlay()
+    : state.activeCall ? renderCallOverlay()
+    : state.matchGame ? renderMatchOverlay()
+    : state.bubbleGame ? renderBubbleOverlay()
+    : '';
+  const dialog = state.modalDialog ? renderModal() : '';
+
+  appEl.innerHTML = `
+    ${mobileHud}
+    <div class="duo-shell">
+      ${sidebar}
+      <main class="duo-main">${mainHtml}</main>
+      ${widgets}
+    </div>
+    ${mobileNav}
+    ${overlay}
+    ${dialog}
+  `;
+  bindEvents();
+}
+
+function renderRightWidgets(stats) {
+  const dayInfo = getDayPlan(getJourneyDay(state.profile));
+  const quests = getQuests();
+  const rank = getGameRank((state.profile.match_total || 0) + (state.profile.bubble_total || 0));
+
+  return `
+    <aside class="duo-widgets">
+      <div class="stats-strip">
+        <span class="st-chip fire" title="连续学习天数">🔥 ${state.profile.streak_days || 0}</span>
+        <span class="st-chip star" title="累计关卡星级">⭐ ${stats.totalNodeStars}</span>
+        <span class="st-chip gem" title="宝石">💎 ${state.profile.gems || 0}</span>
+        <span class="st-chip heart" title="护心血量（跟读低分不扣血）">❤️ ${state.profile.hearts ?? 5}</span>
+        <span class="st-chip box" title="盲盒">🎁 ${state.items.blind_boxes || 0}</span>
+      </div>
+
+      <div class="w-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <strong style="font-size:15px">🎯 每日三大任务</strong>
+          <span style="font-size:11px;font-weight:800;color:var(--duo-orange-dark)">点宝箱领奖</span>
+        </div>
+        ${quests.map(q => {
+          const pct = Math.min(100, Math.round((q.cur / q.target) * 100));
+          const ready = q.cur >= q.target && !q.claimed;
+          return `
+            <div class="quest-row">
+              <div class="quest-meta">
+                <span>${q.icon} ${esc(q.label)}</span>
+                <span>${Math.min(q.cur, q.target)}/${q.target}</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px">
+                <div class="p-rail" style="flex:1"><div class="p-fill" style="width:${pct}%;background:${pct >= 100 ? 'var(--duo-gold)' : 'var(--duo-green)'}"></div></div>
+                ${ready
+                  ? `<button class="d-btn d-btn-gold d-btn-sm" style="padding:3px 8px;min-height:26px;font-size:11px" data-action="claim-quest" data-id="${q.id}">领${q.reward}</button>`
+                  : `<span style="font-size:11px;font-weight:900;opacity:${q.claimed ? 0.5 : 0.9}">${q.claimed ? '✓' : q.reward}</span>`}
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+
+      <div class="w-card" style="background:linear-gradient(125deg,#E8FCEF,#FFF8D6);border-color:#86EFAC;border-bottom-color:#22A857">
+        <strong style="font-size:14.5px;display:block;color:#14532D;margin-bottom:3px">🇧🇷 巴西入籍专区 · Celpe-Bras</strong>
+        <div style="font-size:11.5px;font-weight:700;color:#166534;margin-bottom:8px">
+          口试 ${state.citizenshipProgress.oral.length}/${state.citizenshipData.oral.length || 20} · 议题 ${state.citizenshipProgress.topics.length}/${state.citizenshipData.topics.length || 10} · 模板 ${state.citizenshipProgress.writing.length}/${state.citizenshipData.writing.length || 4} · 听写 ${state.citizenshipProgress.listening.length}/${state.citizenshipData.listening.length || 5}
+        </div>
+        <button class="d-btn d-btn-sm" style="width:100%;background:#16A34A;color:#fff;border-bottom:4px solid #15803D" data-action="tab" data-val="citizenship">进入专项备考 →</button>
+      </div>
+
+      <div class="w-card" style="background:linear-gradient(135deg,#EFFCE3,#DDF4FF)">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+          ${renderCharacter('leo', 'talk', 48)}
+          <div>
+            <strong style="font-size:14.5px;display:block">📞 里奥树蛙陪你打电话</strong>
+            <span style="font-size:11.5px;font-weight:700;color:var(--ink-500)">${VOICE_CALLS.length} 套真实巴西生活对话</span>
+          </div>
+        </div>
+        <button class="d-btn d-btn-purple d-btn-sm" style="width:100%" data-action="start-call" data-id="call_cafe">立即接通：咖啡馆点单</button>
+      </div>
+
+      <div class="w-card">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+          ${renderCharacter('sami', 'cheer', 46)}
+          <div>
+            <strong style="font-size:14.5px;display:block">🎮 积累小游戏段位</strong>
+            <span style="font-size:12px;font-weight:900;color:${rank.color}">${rank.label} · ${(state.profile.match_total || 0) + (state.profile.bubble_total || 0)} 分</span>
+          </div>
+        </div>
+        <div class="grid-2">
+          <button class="d-btn d-btn-orange d-btn-sm" data-action="start-match">⚡ 连连看</button>
+          <button class="d-btn d-btn-blue d-btn-sm" data-action="start-bubble">🫧 泡泡词序</button>
+        </div>
+      </div>
+
+      <div class="w-card">
+        <strong style="font-size:14px;display:block;margin-bottom:4px">🗓️ 三年计划 · 第 ${dayInfo.day} / 1,095 天</strong>
+        <div style="font-size:12px;font-weight:700;color:var(--ink-500);margin-bottom:7px">第 ${dayInfo.year} 年 · 本月主题：${esc(dayInfo.monthTitle)}</div>
+        <div class="p-rail"><div class="p-fill" style="width:${Math.max(2, Math.round((dayInfo.day / 1095) * 100))}%;background:var(--duo-purple)"></div></div>
+      </div>
+    </aside>
+  `;
+}
+
+// === TAB 1: 学习（多邻国卡通蛇形关卡 + 星级复习）===
+function renderLearnTab(stats) {
+  const dayInfo = getDayPlan(getJourneyDay(state.profile));
+  const tierObj = state.manifest.tiers.find(t => t.tier === state.activeTier) || state.manifest.tiers[0];
+  const tierList = state.tierData.get(tierObj.tier) || [];
+
+  const tierPills = state.manifest.tiers.map(t => `
+    <button class="t-pill ${t.tier === tierObj.tier ? 'active' : ''}" data-action="switch-tier" data-tier="${t.tier}">
+      ${t.tier} · ${esc(t.name)}
+    </button>
+  `).join('');
+
+  let pathContent = '';
+  if (tierObj.status === 'matrix') {
+    const mx = generateMatrixSentences({ count: 8, seed: state.matrixSeed + (tierObj.tier.charCodeAt(1) * 17), scene: state.matrixScene });
+    const sceneChips = FINE_SCENES.map(sc => `
+      <button class="f-chip ${state.matrixScene === sc.id ? 'active' : ''}" data-action="matrix-scene" data-val="${sc.id}">${sc.icon} ${esc(sc.label)}</button>
+    `).join('');
+    pathContent = `
+      <div class="unit-card-bar" style="background:${tierObj.color}">
+        <div>
+          <div style="font-size:11px;font-weight:900;opacity:.9">${tierObj.tier} · 24 大细分类万句实战矩阵全解锁</div>
+          <h2>${esc(tierObj.name)}</h2>
+          <p>${esc(tierObj.description)}</p>
+        </div>
+        ${renderCharacter(tierObj.mascot || 'bobo', 'cheer', 64)}
+      </div>
+      <div class="w-card" style="margin-bottom:12px">
+        <strong style="font-size:15px">✨ 24 大多邻国细场景 · ${stats.matrixCount.toLocaleString()} 句拓展特训</strong>
+        <p style="font-size:12.5px;color:var(--ink-500);margin:4px 0 10px">点击任意细场景，实时从 <b>${stats.matrixCount.toLocaleString()}</b> 组地道巴葡语法骨架×词槽组合中抽取练习（总库 <b>${stats.grandTotalSentences.toLocaleString()}</b> 句）！</p>
+        <div class="chip-row" style="margin-bottom:10px">${sceneChips}</div>
+        <div class="hero-cta-row">
+          <button class="d-btn d-btn-green" style="flex:1" data-action="start-matrix">🚀 开始当前场景 6 题拓展</button>
+          <button class="d-btn d-btn-purple d-btn-sm" data-action="tab" data-val="calls">📞 去打电话</button>
+        </div>
+      </div>
+      <div class="grid-2">
+        ${mx.map(s => `
+          <div class="w-card">
+            <span class="c-tag" style="background:var(--duo-green-tint);color:var(--duo-green-dark)">${esc(fineSceneLabel(s.scene))} · ${s.register}</span>
+            <div style="font-size:14.5px;font-weight:900;margin:6px 0 3px">${esc(s.pt_br)}</div>
+            <div style="font-size:12.5px;font-weight:700;color:var(--ink-500)">${esc(s.zh)}</div>
+            <button class="d-btn d-btn-blue d-btn-sm" style="margin-top:8px" data-action="speak-text" data-text="${esc(s.pt_br)}">🔊 听发音</button>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  } else {
+    // 按用户黄金节奏拆分：每节课 = 5 句话 + 10 个新词（适合每天 20 分钟！）
+    // 每 10 节微课（50 句）归为一个主题单元，视觉井井有条、再也不会只有 1 个球！
+    const groupSize = 5;
+    const nodes = [];
+    const baseNo = tierObj.tier === 'T2' ? 251 : tierObj.tier === 'T3' ? 651 : 1;
+    for (let i = 0; i < tierList.length; i += groupSize) {
+      const slice = tierList.slice(i, i + groupSize);
+      const pct = getSlicePct(slice);
+      const key = `${tierObj.tier}_${i}`;
+      const stars = Math.max(state.profile.node_stars?.[key] || 0, pct >= 90 ? 3 : pct >= 55 ? 2 : pct >= 20 ? 1 : 0);
+      nodes.push({
+        idx: i, len: slice.length, pct, stars, key,
+        lessonNo: Math.floor(i / groupSize) + 1,
+        unitNo: Math.floor(i / 50) + 1,
+        startNo: baseNo + i,
+        scene: SCENE_LABELS[slice[0]?.scene] || '日常'
+      });
+    }
+    const offs = [0, 1, 2, 3, 4, 5, 4, 3];
+    const mascots = ['bobo', 'sami', 'leo', 'mia'];
+    let pulseDone = false;
+    const totalLessons = nodes.length;
+    const showLimit = state.expandAllNodes ? nodes.length : Math.min(nodes.length, 20);
+    const visibleNodes = nodes.slice(0, showLimit);
+
+    let lastUnit = 0;
+    const rowsHtml = visibleNodes.map((n, k) => {
+      const isCur = n.stars < 3 && !pulseDone;
+      if (isCur) pulseDone = true;
+      const r = 37;
+      const c = 2 * Math.PI * r;
+      const off = c * (1 - n.pct / 100);
+      const showChar = k % 3 === 1;
+      const charSide = (k / 3) % 2 === 0 ? 'right' : 'left';
+      const starStr = [1, 2, 3].map(s => s <= n.stars ? '⭐' : '<span style="opacity:.25">⭐</span>').join('');
+      const unitHeader = n.unitNo !== lastUnit ? `
+        <div class="w-card" style="width:100%;max-width:460px;margin:${k === 0 ? '0' : '12px'} auto 4px;padding:9px 14px;background:${tierObj.color}18;border-color:${tierObj.color}66;display:flex;justify-content:space-between;align-items:center">
+          <strong style="font-size:13.5px;color:${tierObj.deep}">第 ${n.unitNo} 单元 · ${esc(n.scene)}微课</strong>
+          <span style="font-size:11.5px;font-weight:800;color:var(--ink-500)">每课 10 词 + 5 句 · ~20分钟</span>
+        </div>
+      ` : '';
+      lastUnit = n.unitNo;
+      return `
+        ${unitHeader}
+        <div class="snake-row">
+          ${showChar ? `<div class="side-mascot ${charSide}">${renderCharacter(mascots[k % 4], 'cheer', 72)}</div>` : ''}
+          <div class="node-box off-${offs[k % offs.length]}">
+            ${isCur ? `<div class="start-bubble">今日微课!</div>` : ''}
+            <div class="ring-wrap ${isCur ? 'pulse' : ''}">
+              <svg width="88" height="88" viewBox="0 0 88 88">
+                <circle cx="44" cy="44" r="${r}" fill="none" stroke="#E5E5E5" stroke-width="6"/>
+                <circle cx="44" cy="44" r="${r}" fill="none" stroke="${n.stars === 3 ? '#FFC800' : tierObj.color}" stroke-width="6"
+                  stroke-linecap="round" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/>
+              </svg>
+              <button class="step-node" style="background:${n.stars === 3 ? '#FFC800' : tierObj.color};border-bottom-color:${n.stars === 3 ? '#D99B00' : tierObj.deep}"
+                data-action="start-slice" data-tier="${tierObj.tier}" data-start="${n.idx}" data-len="${n.len}" data-key="${n.key}" data-lno="${n.lessonNo}">
+                ${n.stars === 3 ? '👑' : n.lessonNo}
+              </button>
+            </div>
+            <div class="node-stars">${starStr}</div>
+            <div class="node-title">第${n.lessonNo}课 · 5句+10词</div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    const moreBtn = nodes.length > showLimit
+      ? `<button class="d-btn d-btn-ghost d-btn-sm" style="margin-top:6px" data-action="toggle-more-nodes">展开全部 ${totalLessons} 节微课（当前显示 ${showLimit} 节）</button>`
+      : (nodes.length > 20 ? `<button class="d-btn d-btn-ghost d-btn-sm" style="margin-top:6px" data-action="toggle-more-nodes">收起部分微课</button>` : '');
+
+    pathContent = `
+      <div class="unit-card-bar" style="background:${tierObj.color}">
+        <div>
+          <div style="font-size:11px;font-weight:900;opacity:.9">${tierObj.tier} · 纯巴葡 pt-BR · 共 ${totalLessons} 节 20 分钟微课</div>
+          <h2>${esc(tierObj.name)}</h2>
+          <p>${esc(tierObj.description)}（精学 ${tierList.length} 句）</p>
+        </div>
+        ${renderCharacter(tierObj.mascot || 'bobo', 'cheer', 68)}
+      </div>
+      <div class="snake-area">${rowsHtml}${moreBtn}</div>
+    `;
+  }
+
+  const citDoneTotal = state.citizenshipProgress.oral.length
+    + state.citizenshipProgress.topics.length
+    + state.citizenshipProgress.writing.length
+    + state.citizenshipProgress.listening.length;
+  const citTotal = (state.citizenshipData.oral.length || 20)
+    + (state.citizenshipData.topics.length || 10)
+    + (state.citizenshipData.writing.length || 4)
+    + (state.citizenshipData.listening.length || 5);
+
+  return `
+    <div class="hero-banner">
+      <div style="flex:1">
+        <h1>嗨！第 ${dayInfo.day} 天 · 每日 20 分钟微课</h1>
+        <p>每节课轻松学 <strong>10 个新词 + 5 句话</strong> · 核心 <strong>${stats.total}</strong> 句 (${Math.ceil(stats.total / 5)}课) + 24细场景拓展 <strong>${stats.matrixCount.toLocaleString()}</strong> 句（总计 <strong>${stats.grandTotalSentences.toLocaleString()}</strong> 句）+ <strong>${VOICE_CALLS.length}</strong> 套通话</p>
+        <div class="hero-cta-row">
+          <button class="d-btn d-btn-green d-btn-sm" style="min-height:42px;padding:8px 16px" data-action="start-quick">🚀 今日微课(5句+10词)</button>
+          <button class="d-btn d-btn-gold d-btn-sm" style="min-height:42px;padding:8px 14px" data-action="start-star-review">⭐ 星级复习(${stats.starredCount})</button>
+          <button class="d-btn d-btn-blue d-btn-sm" style="min-height:42px;padding:8px 14px" data-action="start-speed-listen">🎧 快语听辨</button>
+          <button class="d-btn d-btn-purple d-btn-sm" style="min-height:42px;padding:8px 14px" data-action="tab" data-val="calls">📞 ${VOICE_CALLS.length}套通话</button>
+        </div>
+      </div>
+      <div style="flex-shrink:0">${renderCharacter('bobo', 'cheer', 88)}</div>
+    </div>
+    <button class="cit-entry-card" data-action="tab" data-val="citizenship">
+      <div style="flex:1;min-width:0">
+        <span class="cit-entry-badge">🇧🇷 巴西入籍专区 · Celpe-Bras</span>
+        <div style="font-size:16px;font-weight:900;color:#14532D">口试破冰 · 看图讨论 · 写作模板 · 听转写</div>
+        <div style="font-size:12px;font-weight:700;color:#166534;margin-top:2px">独立专项数据 · 进度 ${citDoneTotal}/${citTotal}（含盲听模式与可复制写作模板）</div>
+      </div>
+      <span class="d-btn d-btn-sm" style="background:#16A34A;color:#fff;border-bottom:4px solid #15803D;white-space:nowrap">进入 →</span>
+    </button>
+    <div class="tier-strip">${tierPills}</div>
+    ${pathContent}
+  `;
+}
+
+// === DEDICATED TAB: 巴西入籍专区 · Celpe-Bras ===
+function renderCitizenshipTab() {
+  const prog = state.citizenshipProgress;
+  const data = state.citizenshipData;
+  const oralDone = prog.oral.length, oralTot = data.oral.length || 20;
+  const topicDone = prog.topics.length, topicTot = data.topics.length || 10;
+  const writeDone = prog.writing.length, writeTot = data.writing.length || 4;
+  const listenDone = prog.listening.length, listenTot = data.listening.length || 5;
+  const totalDone = oralDone + topicDone + writeDone + listenDone;
+  const totalAll = oralTot + topicTot + writeTot + listenTot;
+  const pct = Math.round((totalDone / Math.max(totalAll, 1)) * 100);
+
+  const ratePills = SPEED_PROFILES.map(sp =>
+    `<button class="sp-pill ${Math.abs(state.currentRate - sp.rate) < 0.02 ? 'active' : ''}" data-action="set-rate" data-rate="${sp.rate}">${sp.short} ${sp.label}</button>`
+  ).join('');
+
+  let content = '';
+  if (state.citSub === 'oral') {
+    const cats = ['all', 'self_intro', 'brazil_life', 'work', 'family', 'city', 'future'];
+    const items = state.citOralCat === 'all' ? data.oral : data.oral.filter(x => x.category === state.citOralCat);
+    content = `
+      <div class="chip-row">
+        ${cats.map(c => `<button class="f-chip ${state.citOralCat === c ? 'active' : ''}" data-action="cit-cat" data-val="${c}">${ORAL_CAT_LABELS[c] || c}</button>`).join('')}
+      </div>
+      ${items.map((it, idx) => {
+        const done = prog.oral.includes(it.id);
+        const open = state.citExpanded.has(it.id);
+        return `<div class="cit-card ${done ? 'mastered' : ''}">
+          <div class="cit-card-top">
+            <span class="c-tag" style="background:#DCFCE7;color:#166534">${ORAL_CAT_LABELS[it.category] || it.category} · #${esc(it.id.replace('oral_', ''))}</span>
+            <button class="cit-done-btn ${done ? 'done' : ''}" data-action="cit-toggle-done" data-bucket="oral" data-id="${it.id}">${done ? '✓ 已练熟' : '标记练熟'}</button>
+          </div>
+          <div style="font-size:15.5px;font-weight:900;margin-bottom:3px">${esc(it.question_pt)}</div>
+          <div style="font-size:12.5px;font-weight:700;color:var(--ink-500);margin-bottom:9px">${esc(it.question_zh)}</div>
+          <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center">
+            <button class="d-btn d-btn-blue d-btn-sm" data-action="speak-text" data-text="${esc(it.question_pt)}">🔊 听考官提问</button>
+            <button class="d-btn d-btn-ghost d-btn-sm" data-action="cit-toggle-expand" data-id="${it.id}">${open ? '收起参考回答 ▲' : '展开基础/加分回答 ▼'}</button>
+          </div>
+          ${open ? `<div class="cit-drawer">
+            <div style="margin-bottom:8px">
+              <strong style="color:#0369A1">🌱 基础稳妥版：</strong>
+              <div>${esc(it.answer_basic_pt)}</div>
+            </div>
+            <div style="margin-bottom:8px">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+                <strong style="color:#15803D">🚀 Intermediário+ 加分版：</strong>
+                <button class="sp-pill active" data-action="speak-text" data-text="${esc(it.answer_pro_pt)}">🔊 跟读范例</button>
+              </div>
+              <div style="font-weight:800;margin-top:3px">${esc(it.answer_pro_pt)}</div>
+              <div style="font-size:12px;color:var(--ink-500);margin-top:3px">${esc(it.answer_zh)}</div>
+            </div>
+            <div class="cit-chunk-row">${(it.key_chunks || []).map(k => `<span class="cit-chunk">✦ ${esc(k)}</span>`).join('')}</div>
+            ${it.follow_up_pt ? `<div style="margin-top:8px;padding-top:7px;border-top:1px dashed #A7F3D0;font-size:12px"><b>考官追问：</b>${esc(it.follow_up_pt)} <button class="sp-pill" data-action="speak-text" data-text="${esc(it.follow_up_pt)}">🔊</button></div>` : ''}
+          </div>` : ''}
+        </div>`;
+      }).join('')}
+    `;
+  } else if (state.citSub === 'topics') {
+    content = data.topics.map(it => {
+      const done = prog.topics.includes(it.id);
+      const open = state.citExpanded.has(it.id);
+      return `<div class="cit-card ${done ? 'mastered' : ''}">
+        <div class="cit-card-top">
+          <span class="c-tag" style="background:var(--duo-blue-soft);color:var(--duo-blue-dark)">议题 #${esc(it.id.replace('topic_', ''))}</span>
+          <button class="cit-done-btn ${done ? 'done' : ''}" data-action="cit-toggle-done" data-bucket="topics" data-id="${it.id}">${done ? '✓ 已练熟' : '标记练熟'}</button>
+        </div>
+        <h3 style="margin:0 0 6px;font-size:17px">${esc(it.title_zh)}</h3>
+        <div class="cit-prompt-box">
+          <div style="font-size:12.5px;font-weight:900;color:#1E40AF">🖼️ ${esc(it.prompt_pt)}</div>
+          <div style="font-size:12px;font-weight:700;color:var(--ink-500);margin-top:3px">${esc(it.prompt_zh)}</div>
+        </div>
+        <div style="margin:8px 0;font-size:13px">
+          <strong>考官三连问：</strong>
+          <ul style="margin:5px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:5px">
+            ${(it.questions_pt || []).map(q => `<li>${esc(q)} <button class="sp-pill" data-action="speak-text" data-text="${esc(q)}">🔊</button></li>`).join('')}
+          </ul>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+          <button class="d-btn d-btn-ghost d-btn-sm" data-action="cit-toggle-expand" data-id="${it.id}">${open ? '收起答题框架 ▲' : '展开 4 步答题框架 ▼'}</button>
+        </div>
+        ${open ? `<div class="cit-drawer">
+          <div><strong>① 观点：</strong>${esc(it.framework?.opinion)}</div>
+          <div style="margin-top:4px"><strong>② 原因：</strong>${esc(it.framework?.reason)}</div>
+          <div style="margin-top:4px"><strong>③ 例子：</strong>${esc(it.framework?.example)}</div>
+          <div style="margin-top:4px"><strong>④ 总结：</strong>${esc(it.framework?.conclusion)}</div>
+          <div class="cit-chunk-row">${(it.connectors || []).map(c => `<span class="cit-chunk">🔗 ${esc(c)}</span>`).join('')}</div>
+          <button class="d-btn d-btn-blue d-btn-sm" style="margin-top:9px" data-action="speak-text" data-text="${esc([it.framework?.opinion, it.framework?.reason, it.framework?.example, it.framework?.conclusion].filter(Boolean).join(' '))}">🔊 朗读完整口语框架</button>
+        </div>` : ''}
+      </div>`;
+    }).join('');
+  } else if (state.citSub === 'writing') {
+    const activeW = data.writing.find(x => x.genre === state.citWriteGenre) || data.writing[0];
+    if (activeW) {
+      const done = prog.writing.includes(activeW.id);
+      const open = state.citExpanded.has(activeW.id);
+      content = `
+        <div class="chip-row">
+          ${data.writing.map(w => `<button class="f-chip ${w.genre === activeW.genre ? 'active' : ''}" data-action="cit-genre" data-val="${w.genre}">${esc(w.title_zh.split('（')[0])}${prog.writing.includes(w.id) ? ' ✓' : ''}</button>`).join('')}
+        </div>
+        <div class="cit-card ${done ? 'mastered' : ''}">
+          <div class="cit-card-top">
+            <span class="c-tag" style="background:var(--duo-purple-soft);color:var(--duo-purple-dark)">笔试模板</span>
+            <button class="cit-done-btn ${done ? 'done' : ''}" data-action="cit-toggle-done" data-bucket="writing" data-id="${activeW.id}">${done ? '✓ 已练熟' : '标记练熟'}</button>
+          </div>
+          <h3 style="margin:0 0 4px;font-size:18px">${esc(activeW.title_zh)}</h3>
+          <p style="margin:0 0 10px;font-size:13px;font-weight:700;color:var(--ink-500)">${esc(activeW.scenario_zh)}</p>
+          <div style="font-size:12px;font-weight:900;color:#0369A1;margin-bottom:6px">📋 点击任意段落卡片一键复制套用句段：</div>
+          ${(activeW.structure || []).map(seg => `
+            <button class="cit-copy-seg" data-action="cit-copy" data-text="${esc(seg.example_pt)}">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+                <strong style="font-size:13px;color:#14532D">${esc(seg.part)} · <span style="font-weight:700;color:var(--ink-500)">${esc(seg.tip_zh)}</span></strong>
+                <span class="c-tag" style="background:#DBEAFE;color:#1E40AF">复制</span>
+              </div>
+              <div style="font-size:13.5px;font-weight:800;margin-top:4px;color:var(--ink-900)">${esc(seg.example_pt)}</div>
+            </button>
+          `).join('')}
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+            <button class="d-btn d-btn-ghost d-btn-sm" data-action="cit-toggle-expand" data-id="${activeW.id}">${open ? '收起高分范文 ▲' : '展开高分范文与译文 ▼'}</button>
+            <button class="d-btn d-btn-blue d-btn-sm" data-action="cit-copy" data-text="${esc(activeW.model_essay_pt)}">📋 复制整篇范文</button>
+          </div>
+          ${open ? `<div class="cit-drawer">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px">
+              <strong>高分范文（pt-BR）</strong>
+              <button class="sp-pill active" data-action="speak-text" data-text="${esc(activeW.model_essay_pt)}">🔊 朗读范文</button>
+            </div>
+            <div style="font-weight:800;white-space:pre-line">${esc(activeW.model_essay_pt)}</div>
+            <div style="margin-top:8px;padding-top:8px;border-top:1px dashed #A7F3D0;font-size:12.5px;color:var(--ink-700)"><b>中文对照：</b>${esc(activeW.model_essay_zh)}</div>
+          </div>` : ''}
+        </div>
+      `;
+    }
+  } else {
+    content = data.listening.map(it => {
+      const done = prog.listening.includes(it.id);
+      const revealed = state.citReveal.has(it.id);
+      return `<div class="cit-card ${done ? 'mastered' : ''}">
+        <div class="cit-card-top">
+          <span class="c-tag" style="background:var(--duo-orange-soft);color:#B45309">听转写 · ${esc(it.id.replace('listen_', '#'))}</span>
+          <button class="cit-done-btn ${done ? 'done' : ''}" data-action="cit-toggle-done" data-bucket="listening" data-id="${it.id}">${done ? '✓ 已练熟' : '标记练熟'}</button>
+        </div>
+        <h3 style="margin:0 0 8px;font-size:16.5px">${esc(it.title_zh)}</h3>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <button class="d-btn d-btn-blue d-btn-sm" data-action="speak-text" data-text="${esc(it.transcript_pt)}">🔊 ${revealed ? '再听一遍' : '开始盲听'}</button>
+          <button class="d-btn d-btn-ghost d-btn-sm" data-action="cit-toggle-reveal" data-id="${it.id}">${revealed ? '🙈 隐藏原文回到盲听' : '👁️ 显示文本与要点'}</button>
+        </div>
+        ${revealed ? `<div class="cit-drawer">
+          <div style="margin-bottom:7px"><strong>📝 内容摘要：</strong>${esc(it.summary_zh)}</div>
+          <div style="margin-bottom:7px"><strong>🎯 关键事实：</strong>
+            <ul style="margin:4px 0 0;padding-left:18px">${(it.key_facts || []).map(f => `<li>${esc(f)}</li>`).join('')}</ul>
+          </div>
+          <div style="margin-bottom:7px"><strong>💬 说话人立场：</strong>${esc(it.speaker_stance_zh)}</div>
+          <div style="padding-top:7px;border-top:1px dashed #A7F3D0"><strong>📜 葡语原文：</strong><div style="margin-top:3px;font-weight:700">${esc(it.transcript_pt)}</div></div>
+        </div>` : `<div class="cit-blind-box">🎧 盲听训练模式已开启：建议先用 0.78x / 1.0x 听 2 遍，试着记下 3 个关键事实后再点「显示文本与要点」对照！</div>`}
+      </div>`;
+    }).join('');
+  }
+
+  return `
+    <div class="cit-hero">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <span class="cit-entry-badge">🇧🇷 Naturalização · 目标 Intermediário+</span>
+        <button class="d-btn d-btn-ghost d-btn-sm" style="min-height:30px;padding:3px 10px" data-action="tab" data-val="learn">← 返回地图</button>
+      </div>
+      <h1>巴西入籍专区 · Celpe-Bras</h1>
+      <p>独立分片数据（不混入日常句库），复用纯 pt-BR 三档语速音频引擎，离线可用、自动纳入 JSON 备份。</p>
+      <div class="cit-prog-pills">
+        <span class="cit-prog-pill">口试 ${oralDone}/${oralTot}</span>
+        <span class="cit-prog-pill">议题 ${topicDone}/${topicTot}</span>
+        <span class="cit-prog-pill">模板 ${writeDone}/${writeTot}</span>
+        <span class="cit-prog-pill">听写 ${listenDone}/${listenTot}</span>
+        <span class="cit-prog-pill" style="background:#DCFCE7">总进度 ${pct}%</span>
+      </div>
+      <div class="p-rail" style="margin-bottom:9px"><div class="p-fill" style="width:${Math.max(2, pct)}%;background:#16A34A"></div></div>
+      <div class="speed-pills" style="margin-top:0"><span style="font-size:11.5px;font-weight:800;color:#166534;align-self:center">语速：</span>${ratePills}</div>
+    </div>
+    <div class="cit-sub-tabs">
+      <button class="cit-tab-btn ${state.citSub === 'oral' ? 'active' : ''}" data-action="cit-sub" data-val="oral">🗣️ 口试破冰 (${oralDone}/${oralTot})</button>
+      <button class="cit-tab-btn ${state.citSub === 'topics' ? 'active' : ''}" data-action="cit-sub" data-val="topics">🖼️ 看图讨论 (${topicDone}/${topicTot})</button>
+      <button class="cit-tab-btn ${state.citSub === 'writing' ? 'active' : ''}" data-action="cit-sub" data-val="writing">✍️ 写作模板 (${writeDone}/${writeTot})</button>
+      <button class="cit-tab-btn ${state.citSub === 'listening' ? 'active' : ''}" data-action="cit-sub" data-val="listening">🎧 听转写 (${listenDone}/${listenTot})</button>
+    </div>
+    ${content || `<div class="w-card" style="text-align:center;padding:24px;color:var(--ink-500);font-weight:800">入籍数据加载中，请稍候…</div>`}
+  `;
+}
+
+// === TAB 2: 通话（40 套多邻国风格打电话语音对话 · 三年分年筛选）===
+function renderCallsTab() {
+  const y1 = VOICE_CALLS.filter(c => c.year === 1).length;
+  const y2 = VOICE_CALLS.filter(c => c.year === 2).length;
+  const y3 = VOICE_CALLS.filter(c => c.year === 3).length;
+  const shown = state.callYearFilter === 'all'
+    ? VOICE_CALLS
+    : VOICE_CALLS.filter(c => String(c.year) === String(state.callYearFilter));
+
+  return `
+    <div class="hero-banner" style="background:linear-gradient(135deg,#F5E6FF 0%,#DDF4FF 100%);border-color:#DAB5FF;border-bottom-color:#B47CEB">
+      <div style="flex:1">
+        <h1>📞 语音通话实战屋（${VOICE_CALLS.length} 套全场景）</h1>
+        <p>覆盖 Y1 生存 / Y2 生活职场 / Y3 深度社交文化，三年不重样真实巴西对话！支持麦克风跟读与一键开口回复。</p>
+        <div style="font-size:12px;font-weight:900;color:var(--duo-purple-dark)">已完成通话：${state.profile.calls_completed || 0} 次 · 每通奖励 +35 XP</div>
+      </div>
+      ${renderCharacter('leo', 'talk', 84)}
+    </div>
+    <div class="chip-row">
+      <button class="f-chip ${state.callYearFilter === 'all' ? 'active' : ''}" data-action="call-year" data-val="all">全部 (${VOICE_CALLS.length})</button>
+      <button class="f-chip ${state.callYearFilter === '1' ? 'active' : ''}" data-action="call-year" data-val="1">第1年 生存 (${y1})</button>
+      <button class="f-chip ${state.callYearFilter === '2' ? 'active' : ''}" data-action="call-year" data-val="2">第2年 职场生活 (${y2})</button>
+      <button class="f-chip ${state.callYearFilter === '3' ? 'active' : ''}" data-action="call-year" data-val="3">第3年 社交文化 (${y3})</button>
+    </div>
+    <div class="calls-grid">
+      ${shown.map(call => `
+        <div class="call-card">
+          <div class="call-card-head">
+            ${renderCharacter(call.mascot, 'happy', 58)}
+            <div>
+              <div style="font-size:16px;font-weight:900">${call.icon} ${esc(call.title)}</div>
+              <div style="font-size:12px;font-weight:700;color:var(--ink-500)">${esc(call.partner)} · ${esc(call.sceneTag)}</div>
+            </div>
+          </div>
+          <div class="call-badge-row">
+            <span class="c-tag" style="background:var(--duo-purple-soft);color:var(--duo-purple-dark)">Y${call.year || 1}</span>
+            <span class="c-tag" style="background:var(--duo-green-tint);color:var(--duo-green-dark)">${call.level}</span>
+            <span class="c-tag">${call.turns.length} 轮对话</span>
+            <span class="c-tag">⏱ ${esc(call.duration)}</span>
+          </div>
+          <button class="d-btn d-btn-sm" style="width:100%;min-height:42px;background:${call.color};color:#fff;border-bottom:4px solid ${call.deep}" data-action="start-call" data-id="${call.id}">
+            📞 拨通对话
+          </button>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+// === TAB 3: 小游戏（两款积累互动制小游戏）===
+function renderGamesTab() {
+  const totalPts = (state.profile.match_total || 0) + (state.profile.bubble_total || 0);
+  const rank = getGameRank(totalPts);
+  const nextGap = rank.next ? rank.next.min - totalPts : 0;
+  return `
+    <div class="hero-banner" style="background:linear-gradient(135deg,#FFEFD6 0%,#FFF5CC 100%);border-color:#FFD28A;border-bottom-color:#F0A538">
+      <div style="flex:1">
+        <h1>🎮 萨米游乐场 · 积累互动制</h1>
+        <p>每玩一局积分永久累计、解锁段位徽章与 XP 宝石奖励！</p>
+        <div style="font-size:13px;font-weight:900;color:${rank.color}">${rank.label} · 总积分 ${totalPts} ${rank.next ? `（距下一段位差 ${nextGap} 分）` : '（已登顶！）'}</div>
+      </div>
+      ${renderCharacter('sami', 'cheer', 88)}
+    </div>
+
+    <div class="games-grid">
+      <div class="game-tile" style="background:linear-gradient(145deg,#FF9600,#F97316)">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-size:38px">⚡</span>
+          <span style="background:rgba(255,255,255,0.25);padding:3px 9px;border-radius:999px;font-size:11px;font-weight:900">积累制 · 75秒</span>
+        </div>
+        <h2 style="margin:0;font-size:21px;font-weight:900">葡语速配连连看</h2>
+        <p style="margin:0;font-size:13px;font-weight:700;opacity:.94">5 对 5 实时补位消消乐！连击触发 ×2 / ×3 / ×4 倍率加分与延时奖励！</p>
+        <div style="font-size:12px;font-weight:900;background:rgba(0,0,0,0.14);padding:7px 10px;border-radius:12px">
+          最高分：${state.profile.match_best || 0} &nbsp;|&nbsp; 累计分：${state.profile.match_total || 0}
+        </div>
+        <button class="d-btn d-btn-gold" data-action="start-match">▶ 开始连连看</button>
+      </div>
+
+      <div class="game-tile" style="background:linear-gradient(145deg,#1CB0F6,#0284C7)">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-size:38px">🫧</span>
+          <span style="background:rgba(255,255,255,0.25);padding:3px 9px;border-radius:999px;font-size:11px;font-weight:900">积累制 · 6关</span>
+        </div>
+        <h2 style="margin:0;font-size:21px;font-weight:900">泡泡词序冲刺</h2>
+        <p style="margin:0;font-size:13px;font-weight:700;opacity:.94">看中文意思，按正确语序戳破飘浮的彩色葡语泡泡，拼出完整地道句子！</p>
+        <div style="font-size:12px;font-weight:900;background:rgba(0,0,0,0.14);padding:7px 10px;border-radius:12px">
+          最高分：${state.profile.bubble_best || 0} &nbsp;|&nbsp; 累计分：${state.profile.bubble_total || 0}
+        </div>
+        <button class="d-btn d-btn-gold" data-action="start-bubble">▶ 开始泡泡冲刺</button>
+      </div>
+    </div>
+
+    <div class="w-card">
+      <strong style="font-size:15px;display:block;margin-bottom:8px">🏆 附加挑战入口</strong>
+      <div class="grid-2">
+        <button class="d-btn d-btn-green d-btn-sm" data-action="start-speed-listen">🎧 街头快语听辨战</button>
+        <button class="d-btn d-btn-purple d-btn-sm" data-action="start-speak-drill">🎙️ 跟读得分挑战</button>
+      </div>
+    </div>
+  `;
+}
+
+// === TAB 4: 回炉熔炼炉（完整保留！）===
+function renderFurnaceTab(stats) {
+  const furnaceList = state.allSentences.filter(s => state.metaMap.get(s.id)?.in_furnace);
+  const starredList = state.allSentences.filter(s => (state.profile.starred_ids || []).includes(s.id));
+  return `
+    <div class="hero-banner" style="background:linear-gradient(135deg,#FFE2E2 0%,#FFEFD6 100%);border-color:#FFC2B3;border-bottom-color:#F08C75">
+      <div style="flex:1">
+        <h1>🔥 米娅的回炉熔炼炉</h1>
+        <p>跟读低分与做错的句子都温和收在这里，<strong>绝不扣血</strong>！练熟出炉即可提炼词魂换保底盲盒和护盾。</p>
+        <div style="font-size:13px;font-weight:900;color:#B45309">✨ 词魂：${state.items.soul_shards || 0} &nbsp;|&nbsp; 待回炉：${furnaceList.length} 句 &nbsp;|&nbsp; ⭐ 星标：${starredList.length} 句</div>
+      </div>
+      ${renderCharacter('mia', 'cheer', 86)}
+    </div>
+
+    <div class="grid-2" style="margin-bottom:14px">
+      <button class="d-btn d-btn-orange" data-action="start-furnace" ${furnaceList.length ? '' : 'disabled'}>🔥 熔炼回炉 (${furnaceList.length})</button>
+      <button class="d-btn d-btn-gold" data-action="start-star-review" ${starredList.length ? '' : 'disabled'}>⭐ 星标复习 (${starredList.length})</button>
+    </div>
+
+    <div class="w-card" style="margin-bottom:14px">
+      <strong style="font-size:15px;display:block;margin-bottom:8px">🏪 词魂保底兑换铺</strong>
+      ${FURNACE_SHOP.map(item => `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1.5px solid #F1F5F9">
+          <div><strong>${item.icon} ${esc(item.title)}</strong><div style="font-size:11.5px;color:var(--ink-500);font-weight:700">${esc(item.desc)}</div></div>
+          <button class="d-btn d-btn-purple d-btn-sm" data-action="buy-furnace" data-id="${item.id}" ${(state.items.soul_shards || 0) >= item.cost ? '' : 'disabled'}>✨ ${item.cost}</button>
+        </div>
+      `).join('')}
+      <div style="display:flex;justify-content:space-between;align-items:center;padding-top:8px">
+        <div><strong>❤️ 补满护心血量</strong><div style="font-size:11.5px;color:var(--ink-500);font-weight:700">消耗 10 词魂恢复到 5 颗心</div></div>
+        <button class="d-btn d-btn-red d-btn-sm" data-action="refill-hearts" ${(state.items.soul_shards || 0) >= 10 && (state.profile.hearts ?? 5) < 5 ? '' : 'disabled'}>✨ 10</button>
+      </div>
+    </div>
+
+    <strong style="font-size:15px;display:block;margin-bottom:8px">待回炉句子（${furnaceList.length}）</strong>
+    ${furnaceList.length ? `<div class="grid-2">${furnaceList.map(s => `
+      <div class="w-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+          <span class="c-tag" style="background:var(--duo-orange-soft);color:#B45309">${esc(SCENE_LABELS[s.scene] || s.scene)}</span>
+          <button class="d-btn d-btn-blue d-btn-sm" style="min-height:28px;padding:2px 8px" data-action="speak-text" data-text="${esc(s.pt_br)}">🔊</button>
+        </div>
+        <div style="font-size:14.5px;font-weight:900">${esc(s.pt_br)}</div>
+        <div style="font-size:12.5px;font-weight:700;color:var(--ink-500)">${esc(s.zh)}</div>
+      </div>
+    `).join('')}</div>` : `<div class="w-card" style="text-align:center;padding:24px;color:var(--ink-500);font-weight:800">🎉 熔炼炉空空如也，去挑一局新关卡或电话对话吧！</div>`}
+  `;
+}
+
+// === TAB 5: 词库（核心 700 句 + 高频词 282 + 槽位万句拓展 + 星标收藏）===
+function renderBankTab(stats) {
+  const q = state.bankQuery.trim().toLowerCase();
+  let listHtml = '';
+
+  if (state.bankSub === 'vocab') {
+    const celpeCount = state.vocabList.filter(v => Array.isArray(v.tags) && v.tags.includes('celpe_bras')).length;
+    const filtered = state.vocabList.filter(v => {
+      if (state.vocabCelpeOnly && !(Array.isArray(v.tags) && v.tags.includes('celpe_bras'))) return false;
+      return !q || `${v.word} ${v.zh} ${v.root}`.toLowerCase().includes(q);
+    }).slice(0, 80);
+    listHtml = `
+      <div class="chip-row">
+        <button class="f-chip ${!state.vocabCelpeOnly ? 'active' : ''}" data-action="toggle-vocab-celpe" data-val="0">全部高频词 (${state.vocabList.length})</button>
+        <button class="f-chip ${state.vocabCelpeOnly ? 'active' : ''}" data-action="toggle-vocab-celpe" data-val="1">🇧🇷 Celpe-Bras 入籍高频 (${celpeCount})</button>
+      </div>
+      <div class="grid-2">${filtered.map(v => {
+        const mastered = state.vocabMetaMap.get(v.id)?.status === 'mastered';
+        const isCelpe = Array.isArray(v.tags) && v.tags.includes('celpe_bras');
+        const ex = state.vocabToSentences.get(v.id) || [];
+        return `<div class="w-card">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start">
+            <div><strong style="font-size:17px">${esc(v.word)}</strong> <span class="c-tag">${esc(v.pos)}</span> ${isCelpe ? '<span class="tag-celpe">🇧🇷 入籍</span>' : ''}<div style="font-size:12.5px;font-weight:700;color:var(--ink-500);margin-top:2px">${esc(v.zh)}</div></div>
+            <button class="d-btn d-btn-blue d-btn-sm" style="min-height:30px;padding:2px 9px" data-action="speak-text" data-text="${esc(v.word)}">🔊</button>
+          </div>
+          <div style="font-size:11.5px;color:var(--ink-500);margin-top:5px">词根：<b>${esc(v.root)}</b> · ${esc((v.collocations || []).slice(0, 2).join(' / '))}</div>
+          <div style="display:flex;gap:6px;margin-top:8px">
+            <button class="d-btn ${mastered ? 'd-btn-ghost' : 'd-btn-green'} d-btn-sm" data-action="toggle-vocab-master" data-id="${v.id}">${mastered ? '✓ 已掌握' : '掌握'}</button>
+            ${ex.length ? `<button class="d-btn d-btn-blue d-btn-sm" data-action="jump-vocab" data-id="${v.id}">练例句(${ex.length})</button>` : ''}
+          </div>
+        </div>`;
+      }).join('')}</div>`;
+  } else if (state.bankSub === 'matrix') {
+    const sceneChips = FINE_SCENES.map(sc => `
+      <button class="f-chip ${state.matrixScene === sc.id ? 'active' : ''}" data-action="matrix-scene" data-val="${sc.id}">${sc.icon} ${esc(sc.label)}</button>
+    `).join('');
+    listHtml = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+        <span style="font-size:12.5px;font-weight:800;color:var(--ink-500)">24 大多邻国细场景 · 总容量 <b>${stats.matrixCount.toLocaleString()}</b> 句（总句库 <b>${stats.grandTotalSentences.toLocaleString()}</b>）</span>
+        <div style="display:flex;gap:6px">
+          <button class="d-btn d-btn-green d-btn-sm" data-action="start-matrix">🚀 练这场景6题</button>
+          <button class="d-btn d-btn-purple d-btn-sm" data-action="shuffle-matrix">🎲 换一批</button>
+        </div>
+      </div>
+      <div class="chip-row">${sceneChips}</div>
+      <div class="grid-2">${state.matrixPreview.map(s => `
+        <div class="w-card">
+          <span class="c-tag" style="background:var(--duo-purple-soft);color:var(--duo-purple-dark)">${esc(fineSceneLabel(s.scene))} · ${s.register}</span>
+          <div style="font-size:14.5px;font-weight:900;margin:5px 0 2px">${esc(s.pt_br)}</div>
+          <div style="font-size:12.5px;font-weight:700;color:var(--ink-500)">${esc(s.zh)}</div>
+          <button class="d-btn d-btn-blue d-btn-sm" style="margin-top:8px" data-action="speak-text" data-text="${esc(s.pt_br)}">🔊 朗读</button>
+        </div>
+      `).join('')}</div>
+    `;
+  } else {
+    const src = state.bankSub === 'starred'
+      ? state.allSentences.filter(s => (state.profile.starred_ids || []).includes(s.id))
+      : state.allSentences;
+    const filtered = src.filter(s => !q || `${s.id} ${s.pt_br} ${s.zh}`.toLowerCase().includes(q)).slice(0, 60);
+    listHtml = filtered.length ? `<div class="grid-2">${filtered.map(s => {
+      const starred = (state.profile.starred_ids || []).includes(s.id);
+      return `<div class="w-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+          <span class="c-tag" style="background:var(--duo-green-tint);color:var(--duo-green-dark)">${s.tier} · ${SCENE_LABELS[s.scene] || s.scene}</span>
+          <div style="display:flex;gap:4px">
+            <button style="font-size:18px" data-action="toggle-star" data-id="${s.id}" title="星标收藏">${starred ? '⭐' : '☆'}</button>
+            <button class="d-btn d-btn-blue d-btn-sm" style="min-height:28px;padding:2px 8px" data-action="speak-text" data-text="${esc(s.pt_br)}">🔊</button>
+          </div>
+        </div>
+        <div style="font-size:14.5px;font-weight:900">${esc(s.pt_br)}</div>
+        <div style="font-size:12.5px;font-weight:700;color:var(--ink-500)">${esc(s.zh)}</div>
+      </div>`;
+    }).join('')}</div>` : `<div class="w-card" style="text-align:center;padding:24px;color:var(--ink-500);font-weight:800">还没有星标收藏句子，点任意句子右上角的 ☆ 即可加入！</div>`;
+  }
+
+  return `
+    <input class="search-in" id="bank-search" type="search" placeholder="搜索巴西葡语、中文或词根…" value="${esc(state.bankQuery)}" />
+    <div class="chip-row">
+      <button class="f-chip ${state.bankSub === 'sentences' ? 'active' : ''}" data-action="bank-sub" data-val="sentences">核心句库 (${stats.total})</button>
+      <button class="f-chip ${state.bankSub === 'vocab' ? 'active' : ''}" data-action="bank-sub" data-val="vocab">高频词 (${stats.vocabTotal})</button>
+      <button class="f-chip ${state.bankSub === 'matrix' ? 'active' : ''}" data-action="bank-sub" data-val="matrix">槽位拓展 (${stats.matrixCount.toLocaleString()})</button>
+      <button class="f-chip ${state.bankSub === 'starred' ? 'active' : ''}" data-action="bank-sub" data-val="starred">⭐ 星标收藏 (${stats.starredCount})</button>
+    </div>
+    ${listHtml}
+  `;
+}
+
+// === TAB 6: 我的（保留完整个人中心 + 3年计划 + 音色选择 + 盲盒 + 备份）===
+function renderProfileTab(stats) {
+  const achievements = getAchievements(stats);
+  const voices = listBrazilianVoices();
+  const audioStatus = getAudioStatus();
+  const dayInfo = getDayPlan(getJourneyDay(state.profile));
+
+  return `
+    <div class="hero-banner">
+      <div style="display:flex;align-items:center;gap:14px">
+        ${renderCharacter('bobo', 'cheer', 82)}
+        <div>
+          <h1 style="margin:0 0 3px">葡语探险家 · 第 ${dayInfo.day} 天</h1>
+          <p style="margin:0;font-size:13px">累计 <strong>${state.profile.xp || 0} XP</strong> · 最高连击 <strong>${state.profile.best_streak || 0} 天</strong> · 通话 <strong>${state.profile.calls_completed || 0} 次</strong></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-3" style="margin-bottom:14px">
+      <div class="w-card" style="text-align:center"><div style="font-size:24px;font-weight:900;color:var(--duo-green-dark)">${stats.familiar + stats.master}</div><div style="font-size:11.5px;font-weight:800;color:var(--ink-500)">熟词 + 大师句</div></div>
+      <div class="w-card" style="text-align:center"><div style="font-size:24px;font-weight:900;color:var(--duo-blue-dark)">${stats.vocabMastered}</div><div style="font-size:11.5px;font-weight:800;color:var(--ink-500)">已掌握高频词</div></div>
+      <div class="w-card" style="text-align:center"><div style="font-size:24px;font-weight:900;color:var(--duo-gold-dark)">${stats.totalNodeStars} ⭐</div><div style="font-size:11.5px;font-weight:800;color:var(--ink-500)">关卡总星级</div></div>
+    </div>
+
+    <div class="w-card" style="margin-bottom:14px">
+      <strong style="font-size:15px;display:block;margin-bottom:10px">🗓️ 三年（1,095 天）完整学习路线</strong>
+      ${THREE_YEAR_PLAN.map(y => `
+        <div style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1.5px solid #F1F5F9">
+          <span style="background:${y.color};color:#fff;font-weight:900;font-size:12px;padding:4px 9px;border-radius:10px;white-space:nowrap">Y${y.year}</span>
+          <div>
+            <strong style="font-size:13.5px">${esc(y.title)}（${y.days}）</strong>
+            <div style="font-size:12px;color:var(--ink-500);font-weight:700">${esc(y.focus)}</div>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+
+    <div class="w-card" style="margin-bottom:14px">
+      <strong style="font-size:15px;display:block;margin-bottom:10px">📊 四维掌握度（听 / 读 / 写 / 说）</strong>
+      ${MODALS.map(k => {
+        const info = MODAL_LABELS[k];
+        const cnt = stats.modalPassed[k];
+        const pct = Math.round((cnt / Math.max(stats.total, 1)) * 100);
+        return `<div class="quest-row">
+          <div class="quest-meta"><span>${info.icon} ${info.name}</span><span>${cnt}/${stats.total} (${pct}%)</span></div>
+          <div class="p-rail"><div class="p-fill" style="width:${pct}%;background:${info.color}"></div></div>
+        </div>`;
+      }).join('')}
+    </div>
+
+    <div class="w-card" style="margin-bottom:14px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <strong style="font-size:15px">🎁 街头盲盒 & 巴西文化图鉴</strong>
+        <button class="d-btn d-btn-purple d-btn-sm" data-action="open-box" ${state.items.blind_boxes > 0 ? '' : 'disabled'}>开盲盒 (${state.items.blind_boxes || 0})</button>
+      </div>
+      <div class="grid-3">
+        ${COLLECTIBLE_CARDS.slice(0, 6).map(c => {
+          const own = state.cards.collected.find(x => x.id === c.id);
+          const r = RARITY_CONFIG[c.rarity];
+          return `<div class="badge-tile ${own ? '' : 'locked'}" style="${own ? `background:${r.bg};border-color:${r.color}` : ''}">
+            <div style="font-size:24px">${own ? c.icon : '❓'}</div>
+            <div style="font-size:11.5px;font-weight:900">${own ? esc(c.name) : '未解锁'}</div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>
+
+    <div class="w-card" style="margin-bottom:14px">
+      <strong style="font-size:15px;display:block;margin-bottom:10px">🏅 成就徽章墙（${achievements.filter(a => a.ok).length}/${achievements.length}）</strong>
+      <div class="grid-3">
+        ${achievements.map(a => `
+          <div class="badge-tile ${a.ok ? '' : 'locked'}">
+            <div style="font-size:26px">${a.icon}</div>
+            <div style="font-size:12px;font-weight:900">${esc(a.title)}</div>
+            <div style="font-size:10.5px;color:var(--ink-500);font-weight:700">${esc(a.desc)}</div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+    <div class="w-card" style="margin-bottom:14px">
+      <strong style="font-size:15px;display:block;margin-bottom:8px">🔊 发音音色与偏好设置</strong>
+      <div style="background:var(--duo-blue-soft);border-radius:12px;padding:9px 11px;font-size:12px;font-weight:700;color:#0369A1;margin-bottom:10px">
+        💡 当前命中：<b>${esc(audioStatus.voiceName)}</b>（${esc(audioStatus.voiceLang)}）。Windows 电脑端建议用 <b>Microsoft Edge</b> 打开，自带免费神经女声 <i>Francisca Online (Natural)</i>，柔和度接近真人！
+      </div>
+      ${voices.length ? `
+        <div style="margin-bottom:10px">
+          <label style="font-size:12.5px;font-weight:800;display:block;margin-bottom:4px">手动选择葡语音色</label>
+          <select id="voice-select" class="search-in" style="margin-bottom:0">
+            <option value="">自动优选最佳 pt-BR 音色</option>
+            ${voices.map(v => `<option value="${esc(v.name)}" ${state.profile.preferred_voice === v.name ? 'selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}
+          </select>
+        </div>
+      ` : ''}
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1.5px solid #F1F5F9">
+        <div><strong>🎧 巴西街头快语混入</strong><div style="font-size:11.5px;color:var(--ink-500)">听辨题随机 1.12x 连读</div></div>
+        <button class="switch ${state.profile.speed_challenge ? 'on' : ''}" data-action="toggle-pref" data-key="speed_challenge"></button>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1.5px solid #F1F5F9">
+        <div><strong>🔤 显示音标提示 (IPA)</strong></div>
+        <button class="switch ${state.profile.show_ipa ? 'on' : ''}" data-action="toggle-pref" data-key="show_ipa"></button>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0">
+        <div><strong>🔔 游戏音效</strong></div>
+        <button class="switch ${state.profile.sound_fx ? 'on' : ''}" data-action="toggle-pref" data-key="sound_fx"></button>
+      </div>
+    </div>
+
+    <div class="w-card" style="display:flex;flex-direction:column;gap:8px">
+      <button class="d-btn d-btn-green" data-action="open-backup">📦 JSON 备份与恢复（兼容 v1/v2/v3）</button>
+      <button class="d-btn d-btn-ghost" data-action="migrate-legacy">🔄 检查旧版 localStorage 迁移</button>
+      ${state.deferredInstallPrompt ? `<button class="d-btn d-btn-blue" data-action="install-pwa">📲 安装到主屏幕（PWA）</button>` : ''}
+      <button class="d-btn d-btn-ghost" style="color:var(--duo-red)" data-action="reset-progress">🗑️ 重置本地进度</button>
+    </div>
+  `;
+}
+
+// === 打电话语音对话运行态 ===
+function startCall(callId) {
+  const call = VOICE_CALLS.find(c => c.id === callId) || VOICE_CALLS[0];
+  playSfx('tap', state.profile.sound_fx);
+  const firstTurn = call.turns[0];
+  state.activeCall = {
+    call,
+    turnIdx: 0,
+    seconds: 0,
+    history: [{ who: 'partner', pt: firstTurn.partner_pt, zh: firstTurn.partner_zh }],
+    recording: false,
+    finished: false,
+    spokenText: ''
+  };
+  clearInterval(state.callTimerId);
+  state.callTimerId = setInterval(() => {
+    if (!state.activeCall || state.activeCall.finished) return;
+    state.activeCall.seconds++;
+    const el = document.getElementById('call-clock');
+    if (el) el.textContent = formatClock(state.activeCall.seconds);
+  }, 1000);
+  render();
+  setTimeout(() => playTextOrSentence({ text: firstTurn.partner_pt, rate: state.currentRate }), 260);
+}
+
+function formatClock(sec) {
+  return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+}
+
+function renderCallOverlay() {
+  const ac = state.activeCall;
+  const turn = ac.call.turns[ac.turnIdx];
+  return `
+    <div class="call-overlay">
+      <div class="call-stage">
+        <div class="call-top">
+          <span class="call-live-pill">● 通话中 <span id="call-clock">${formatClock(ac.seconds)}</span></span>
+          <button class="d-btn d-btn-red d-btn-sm" data-action="end-call">挂断</button>
+        </div>
+        <div class="call-avatar-zone">
+          <div class="call-ring-pulse">${renderCharacter(ac.call.mascot, ac.finished ? 'cheer' : 'talk', 92)}</div>
+          <div style="font-size:18px;font-weight:900;margin-top:8px">${esc(ac.call.partner)}</div>
+          <div style="font-size:12.5px;opacity:.75;font-weight:700">${esc(ac.call.title)} · 第 ${Math.min(ac.turnIdx + 1, ac.call.turns.length)}/${ac.call.turns.length} 轮</div>
+        </div>
+        <div class="call-transcript" id="call-scroll">
+          ${ac.history.map(m => `<div class="msg-bubble ${m.who}">${esc(m.pt)}<small>${esc(m.zh)}</small></div>`).join('')}
+        </div>
+        ${ac.finished ? `
+          <div class="call-reply-zone" style="text-align:center">
+            <div style="font-size:19px;font-weight:900;color:#89E219">🎉 通话完成！+35 XP · +1 盲盒进度</div>
+            <button class="d-btn d-btn-green" data-action="end-call">返回通话列表</button>
+          </div>
+        ` : `
+          <div class="call-reply-zone">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <span style="font-size:12px;font-weight:900;opacity:.85">选一句开口回答（点击即播报）</span>
+              <button class="sp-pill" style="color:#111" data-action="replay-partner">🔊 重听对方</button>
+            </div>
+            ${turn.replies.map((r, i) => `
+              <button class="reply-chip" data-action="call-reply" data-idx="${i}">
+                ${esc(r.pt)}
+                <small>${esc(r.zh)} · 💡 ${esc(r.hint)}</small>
+              </button>
+            `).join('')}
+            ${hasSpeechRecognition() ? `
+              <button class="d-btn ${ac.recording ? 'd-btn-red' : 'd-btn-blue'} d-btn-sm" style="width:100%" data-action="call-mic">
+                ${ac.recording ? '⏹ 正在听你说… 点击结束' : '🎙️ 自己开口自由说（pt-BR）'}
+              </button>
+            ` : ''}
+          </div>
+        `}
+      </div>
+    </div>
+  `;
+}
+
+async function advanceCall(userPt, userZh = '你的语音回复') {
+  const ac = state.activeCall;
+  if (!ac) return;
+  ac.history.push({ who: 'user', pt: userPt, zh: userZh });
+  playSfx('correct', state.profile.sound_fx);
+
+  if (ac.turnIdx + 1 >= ac.call.turns.length) {
+    ac.finished = true;
+    clearInterval(state.callTimerId);
+    updateStreakOnStudy(state.profile, state.items);
+    state.profile.xp = (state.profile.xp || 0) + 35;
+    state.profile.today_xp = (state.profile.today_xp || 0) + 35;
+    state.profile.calls_completed = (state.profile.calls_completed || 0) + 1;
+    state.profile.today_calls = (state.profile.today_calls || 0) + 1;
+    state.profile.gems = (state.profile.gems || 0) + 12;
+    await Promise.all([db.saveProfile(state.profile), db.saveItems(state.items)]);
+    render();
+    return;
+  }
+
+  ac.turnIdx++;
+  const nextTurn = ac.call.turns[ac.turnIdx];
+  ac.history.push({ who: 'partner', pt: nextTurn.partner_pt, zh: nextTurn.partner_zh });
+  render();
+  const box = document.getElementById('call-scroll');
+  if (box) box.scrollTop = box.scrollHeight;
+  setTimeout(() => playTextOrSentence({ text: nextTurn.partner_pt, rate: state.currentRate }), 260);
+}
+
+// === 小游戏 1：速配连连看 ===
+function startMatchGame() {
+  if (!state.vocabList.length) { toast('词库加载中，请稍候 1 秒'); return; }
+  playSfx('tap', state.profile.sound_fx);
+  state.matchGame = initMatchBoard(state.vocabList, 5);
+  clearInterval(state.matchTimerId);
+  state.matchTimerId = setInterval(async () => {
+    const g = state.matchGame;
+    if (!g || g.finished) return;
+    g.timeLeft = Math.max(0, +(g.timeLeft - 1).toFixed(1));
+    const el = document.getElementById('match-time');
+    if (el) el.textContent = Math.ceil(g.timeLeft);
+    if (g.timeLeft <= 0) await finishMatchGame();
+  }, 1000);
+  render();
+}
+
+async function finishMatchGame() {
+  const g = state.matchGame;
+  if (!g || g.finished) return;
+  g.finished = true;
+  clearInterval(state.matchTimerId);
+  state.profile.match_best = Math.max(state.profile.match_best || 0, g.score);
+  state.profile.match_total = (state.profile.match_total || 0) + g.score;
+  state.profile.xp = (state.profile.xp || 0) + Math.min(40, Math.max(10, Math.round(g.score / 8)));
+  state.profile.today_xp = (state.profile.today_xp || 0) + Math.min(40, Math.max(10, Math.round(g.score / 8)));
+  state.profile.today_games = (state.profile.today_games || 0) + 1;
+  state.profile.gems = (state.profile.gems || 0) + Math.min(20, Math.floor(g.matches / 2) + 4);
+  await db.saveProfile(state.profile);
+  playSfx('finish', state.profile.sound_fx);
+  render();
+}
+
+function renderMatchOverlay() {
+  const g = state.matchGame;
+  return `
+    <div class="lesson-overlay" style="background:linear-gradient(180deg,#FFF5E6,#FFFFFF)">
+      <div class="lesson-frame" style="padding:16px">
+        <div class="lesson-top" style="padding:0 0 10px">
+          <button class="d-btn d-btn-ghost d-btn-sm" data-action="close-game">✕</button>
+          <div style="flex:1;text-align:center;font-size:18px;font-weight:900;color:var(--duo-orange-dark)">⚡ 速配连连看</div>
+          <span class="st-chip fire">⏱ <span id="match-time">${Math.ceil(g.timeLeft)}</span>s</span>
+        </div>
+        <div class="stats-strip" style="margin-bottom:10px">
+          <span class="st-chip star">得分 ${g.score}</span>
+          <span class="st-chip fire">🔥 连击 ${g.combo}</span>
+          <span class="st-chip gem">配对 ${g.matches}</span>
+        </div>
+        ${g.finished ? `
+          <div class="w-card" style="text-align:center;margin:auto 0;padding:28px 18px">
+            ${renderCharacter('sami', 'cheer', 96)}
+            <h2 style="margin:8px 0 4px">时间到！得分 ${g.score}</h2>
+            <p style="font-weight:700;color:var(--ink-500)">最高连击 ${g.maxCombo} · 已累计总分 ${state.profile.match_total}</p>
+            <div class="grid-2" style="margin-top:16px">
+              <button class="d-btn d-btn-orange" data-action="start-match">再来一局</button>
+              <button class="d-btn d-btn-ghost" data-action="close-game">返回</button>
+            </div>
+          </div>
+        ` : `
+          <div class="match-board">
+            <div class="match-col">
+              ${g.leftSlots.map((s, i) => `
+                <button class="match-card ${g.selectedLeft === i ? 'selected' : ''}" data-action="match-tap" data-side="L" data-idx="${i}">${esc(s.text)}</button>
+              `).join('')}
+            </div>
+            <div class="match-col">
+              ${g.rightSlots.map((s, i) => `
+                <button class="match-card ${g.selectedRight === i ? 'selected' : ''}" data-action="match-tap" data-side="R" data-idx="${i}">${esc(s.text)}</button>
+              `).join('')}
+            </div>
+          </div>
+          <div style="text-align:center;font-size:12.5px;font-weight:800;color:var(--ink-500)">配对成功立刻补位并加时 +1.5 秒，连击触发最高 ×4 倍率！</div>
+        `}
+      </div>
+    </div>
+  `;
+}
+
+// === 小游戏 2：泡泡词序冲刺 ===
+function startBubbleGame() {
+  playSfx('tap', state.profile.sound_fx);
+  state.bubbleGame = initBubbleGame(state.allSentences, 6);
+  clearInterval(state.bubbleTimerId);
+  state.bubbleTimerId = setInterval(async () => {
+    const g = state.bubbleGame;
+    if (!g || g.finished) return;
+    g.timeLeft = Math.max(0, g.timeLeft - 1);
+    const el = document.getElementById('bubble-time');
+    if (el) el.textContent = g.timeLeft;
+    if (g.timeLeft <= 0) await finishBubbleGame();
+  }, 1000);
+  render();
+}
+
+async function finishBubbleGame() {
+  const g = state.bubbleGame;
+  if (!g || g.finished) return;
+  g.finished = true;
+  clearInterval(state.bubbleTimerId);
+  state.profile.bubble_best = Math.max(state.profile.bubble_best || 0, g.score);
+  state.profile.bubble_total = (state.profile.bubble_total || 0) + g.score;
+  state.profile.xp = (state.profile.xp || 0) + Math.min(45, Math.max(12, Math.round(g.score / 8)));
+  state.profile.today_xp = (state.profile.today_xp || 0) + Math.min(45, Math.max(12, Math.round(g.score / 8)));
+  state.profile.today_games = (state.profile.today_games || 0) + 1;
+  state.profile.gems = (state.profile.gems || 0) + g.stars * 2 + 4;
+  await db.saveProfile(state.profile);
+  playSfx('finish', state.profile.sound_fx);
+  render();
+}
+
+function renderBubbleOverlay() {
+  const g = state.bubbleGame;
+  const round = g.rounds[g.roundIdx];
+  return `
+    <div class="lesson-overlay" style="background:linear-gradient(180deg,#EBF8FF,#FFFFFF)">
+      <div class="lesson-frame" style="padding:16px">
+        <div class="lesson-top" style="padding:0 0 10px">
+          <button class="d-btn d-btn-ghost d-btn-sm" data-action="close-game">✕</button>
+          <div style="flex:1;text-align:center;font-size:18px;font-weight:900;color:var(--duo-blue-dark)">🫧 泡泡词序冲刺</div>
+          <span class="st-chip fire">⏱ <span id="bubble-time">${g.timeLeft}</span>s</span>
+        </div>
+        <div class="stats-strip" style="margin-bottom:10px">
+          <span class="st-chip star">得分 ${g.score}</span>
+          <span class="st-chip fire">🔥 连击 ${g.combo}</span>
+          <span class="st-chip gem">关 ${Math.min(g.roundIdx + 1, g.rounds.length)}/${g.rounds.length}</span>
+        </div>
+        ${g.finished ? `
+          <div class="w-card" style="text-align:center;margin:auto 0;padding:28px 18px">
+            ${renderCharacter('sami', 'cheer', 96)}
+            <h2 style="margin:8px 0 4px">通关结算！得分 ${g.score}</h2>
+            <p style="font-weight:700;color:var(--ink-500)">集星 ${g.stars} 颗 · 累计总分 ${state.profile.bubble_total}</p>
+            <div class="grid-2" style="margin-top:16px">
+              <button class="d-btn d-btn-blue" data-action="start-bubble">再来一局</button>
+              <button class="d-btn d-btn-ghost" data-action="close-game">返回</button>
+            </div>
+          </div>
+        ` : `
+          <div class="w-card" style="text-align:center">
+            <div style="font-size:12px;font-weight:800;color:var(--ink-500)">按顺序戳破泡泡拼出这句葡语：</div>
+            <div style="font-size:20px;font-weight:900;margin:4px 0 8px">${esc(round.sentence.zh)}</div>
+            <div style="min-height:36px;display:flex;flex-wrap:wrap;justify-content:center;gap:6px">
+              ${round.targetTokens.map((t, i) => i < round.cursor
+                ? `<span class="c-tag" style="background:var(--duo-green-soft);color:var(--duo-green-dark);font-size:14px">${esc(t)}</span>`
+                : `<span class="c-tag" style="font-size:14px">___</span>`).join('')}
+            </div>
+          </div>
+          <div class="bubble-arena">
+            ${round.bubbles.map(b => `
+              <button class="game-bubble ${b.popped ? 'popped' : ''} ${round.wrongFlashUid === b.uid ? 'wrong' : ''}"
+                style="background:${b.color}" data-action="bubble-tap" data-uid="${b.uid}">${esc(b.text)}</button>
+            `).join('')}
+          </div>
+        `}
+      </div>
+    </div>
+  `;
+}
+
+// === 标准 20 分钟微课会话（10 个新词热身 + 5 句话精学）===
+function pickLessonVocab(sentences, count = 10) {
+  const chosen = [];
+  const used = new Set();
+  for (const s of sentences) {
+    for (const vid of (s.vocab_ids || [])) {
+      if (chosen.length >= count || used.has(vid)) continue;
+      const v = state.vocabList.find(x => x.id === vid);
+      if (v) { used.add(vid); chosen.push(v); }
+    }
+  }
+  for (const v of state.vocabList) {
+    if (chosen.length >= count) break;
+    if (!used.has(v.id)) { used.add(v.id); chosen.push(v); }
+  }
+  return chosen;
+}
+
+function startSession({ mode = 'quick', tier = null, startIdx = 0, len = 5, nodeKey = null, vocabId = null, size = 5 }) {
+  playSfx('tap', state.profile.sound_fx);
+  let subset = null;
+  if (mode === 'slice' && tier) subset = (state.tierData.get(tier) || []).slice(startIdx, startIdx + len);
+  else if (mode === 'starred') subset = state.allSentences.filter(s => (state.profile.starred_ids || []).includes(s.id));
+  else if (mode === 'vocab_jump' && vocabId) subset = state.vocabToSentences.get(vocabId) || [];
+  else if (mode === 'matrix') subset = generateMatrixSentences({ count: size, seed: state.matrixSeed++ * 13, scene: state.matrixScene });
+
+  if ((mode === 'starred' || mode === 'vocab_jump') && (!subset || !subset.length)) {
+    toast('先点右上角 ☆ 收藏几句重点句子再来星级复习吧！');
+    return;
+  }
+
+  const queue = buildSessionQueue({
+    sentences: mode === 'matrix' ? subset : state.allSentences,
+    metaMap: state.metaMap,
+    mode: (mode === 'starred' || mode === 'matrix') ? 'slice' : mode,
+    subset,
+    size,
+    speedChallenge: state.profile.speed_challenge,
+    defaultRate: state.currentRate
+  });
+
+  const vocabWarmup = (mode === 'slice' || mode === 'quick') ? pickLessonVocab(queue.map(q => q.sentence), 10) : [];
+
+  state.session = {
+    mode, nodeKey, queue, vocabWarmup, stage: vocabWarmup.length ? 'vocab_warmup' : 'practice',
+    index: 0, combo: 0, maxCombo: 0, xpEarned: 0, correctCount: 0,
+    startedAt: Date.now(), qStartedAt: Date.now(),
+    selectedOpt: null, placedTokens: [], typingMode: false, typedText: '',
+    isRecording: false, spokenTranscript: '', pronResult: null, feedback: null, done: false
+  };
+  render();
+  if (state.session.stage === 'practice') {
+    const first = queue[0];
+    if (first && (first.modal === 'listen' || first.modal === 'speak')) {
+      setTimeout(() => triggerWavePlay(first.sentence, first.rate || state.currentRate), 220);
+    }
+  }
+}
+
+function renderWaveBox(rate) {
+  const ai = Math.floor(state.playProgress * WAVE_H.length);
+  return `<div class="wave-box">
+    <div class="wave-row">
+      <button class="d-btn d-btn-blue d-btn-sm" style="width:42px;min-height:38px;padding:0;border-radius:50%" data-action="wave-play">${state.playing ? '⏸' : '▶'}</button>
+      <div class="wave-bars">${WAVE_H.map((h, i) => `<span class="wave-bar ${state.playProgress > 0 && i <= ai ? 'played' : ''} ${state.playing ? 'playing' : ''}" style="height:${h}%"></span>`).join('')}</div>
+    </div>
+    <div class="speed-pills">
+      ${SPEED_PROFILES.map(sp => `<button class="sp-pill ${Math.abs(rate - sp.rate) < 0.02 ? 'active' : ''}" data-action="set-rate" data-rate="${sp.rate}">${sp.short} ${sp.label}</button>`).join('')}
+      <button class="sp-pill ${state.loopOn ? 'active' : ''}" data-action="toggle-loop">🔁 循环</button>
+    </div>
+  </div>`;
+}
+
+function renderLessonOverlay() {
+  const ses = state.session;
+  if (ses.done) {
+    const acc = Math.round((ses.correctCount / ses.queue.length) * 100);
+    const starsEarned = acc >= 90 ? 3 : acc >= 60 ? 2 : 1;
+    return `<div class="lesson-overlay"><div class="lesson-frame" style="justify-content:center;padding:24px">
+      <div class="w-card" style="text-align:center;padding:26px 20px">
+        ${renderCharacter('bobo', 'cheer', 104)}
+        <h2 style="margin:8px 0 4px;font-size:25px;color:var(--duo-green-dark)">本局完成！${'⭐'.repeat(starsEarned)}</h2>
+        <p style="font-weight:700;color:var(--ink-500);margin:0 0 14px">准确度 ${acc}% · 获得 +${ses.xpEarned} XP · 盲盒 +1</p>
+        <div class="grid-2">
+          <button class="d-btn d-btn-green" data-action="close-lesson">返回地图</button>
+          <button class="d-btn d-btn-purple" data-action="finish-open-box">去开盲盒 🎁</button>
+        </div>
+      </div>
+    </div></div>`;
+  }
+
+  if (ses.stage === 'vocab_warmup') {
+    return `<div class="lesson-overlay"><div class="lesson-frame">
+      <div class="lesson-top">
+        <button class="d-btn d-btn-ghost d-btn-sm" data-action="close-lesson">✕</button>
+        <div class="p-rail" style="flex:1"><div class="p-fill" style="width:18%;background:var(--duo-blue)"></div></div>
+        <span class="c-tag" style="background:var(--duo-blue-soft);color:var(--duo-blue-dark)">第1步/2步</span>
+      </div>
+      <div class="lesson-body">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+          ${renderCharacter('sami', 'happy', 58)}
+          <div>
+            <h2 style="margin:0;font-size:19px">🔥 本课 ${ses.vocabWarmup.length} 个新词热身（~5分钟）</h2>
+            <p style="margin:2px 0 0;font-size:12.5px;font-weight:700;color:var(--ink-500)">先听一遍混个眼熟，待会练 5 句话记超牢！</p>
+          </div>
+        </div>
+        <div class="grid-2">
+          ${ses.vocabWarmup.map(v => `
+            <div class="w-card" style="padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px">
+              <div>
+                <div style="font-size:16px;font-weight:900">${esc(v.word)} <span style="font-size:10.5px;color:var(--ink-500)">${esc(v.pos)}</span></div>
+                <div style="font-size:12px;font-weight:700;color:var(--ink-700)">${esc(v.zh)}</div>
+                <div style="font-size:11px;color:var(--ink-500)">${esc(v.ipa_hint)}</div>
+              </div>
+              <button class="d-btn d-btn-blue d-btn-sm" style="min-height:32px;padding:3px 9px" data-action="speak-text" data-text="${esc(v.word)}">🔊</button>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+      <div class="lesson-foot">
+        <button class="d-btn d-btn-green" data-action="start-lesson-practice">记熟了！进入 5 句精练 →</button>
+      </div>
+    </div></div>`;
+  }
+
+  const item = ses.queue[ses.index];
+  const m = MODAL_LABELS[item.modal];
+  const pct = Math.round(((ses.index + (ses.feedback ? 1 : 0)) / ses.queue.length) * 100);
+  const starred = (state.profile.starred_ids || []).includes(item.sentence.id);
+  const rate = ses.overrideRate || item.rate || state.currentRate;
+
+  let body = '';
+  if (item.modal === 'listen') {
+    body = `
+      <h2 style="margin:6px 0 8px">听巴西葡语，选择正确中文意思</h2>
+      ${renderWaveBox(rate)}
+      ${ses.feedback ? `<div class="w-card" style="margin:8px 0;font-weight:900;font-size:17px">${esc(item.sentence.pt_br)}</div>` : ''}
+      <div class="opt-grid" style="margin-top:12px">
+        ${item.options.map((o, i) => {
+          const c = ses.feedback ? (o.correct ? 'correct' : ses.selectedOpt === i ? 'wrong' : '') : ses.selectedOpt === i ? 'selected' : '';
+          return `<button class="opt-card ${c}" data-action="sel-opt" data-idx="${i}" ${ses.feedback ? 'disabled' : ''}><span class="opt-k">${i + 1}</span><span>${esc(o.text)}</span></button>`;
+        }).join('')}
+      </div>`;
+  } else if (item.modal === 'read') {
+    body = `
+      <h2 style="margin:6px 0 8px">这句话是什么意思？</h2>
+      <div style="display:flex;gap:12px;align-items:center;margin-bottom:10px">
+        ${renderCharacter('bobo', ses.feedback ? (ses.feedback.kind === 'correct' ? 'cheer' : 'oops') : 'think', 68)}
+        <div class="w-card" style="flex:1">
+          <div style="font-size:19px;font-weight:900">${esc(item.sentence.pt_br)}</div>
+          ${state.profile.show_ipa ? `<div style="font-size:12px;color:var(--ink-500);margin-top:3px">${esc(item.sentence.ipa_hint)}</div>` : ''}
+        </div>
+      </div>
+      ${renderWaveBox(rate)}
+      <div class="opt-grid">
+        ${item.options.map((o, i) => {
+          const c = ses.feedback ? (o.correct ? 'correct' : ses.selectedOpt === i ? 'wrong' : '') : ses.selectedOpt === i ? 'selected' : '';
+          return `<button class="opt-card ${c}" data-action="sel-opt" data-idx="${i}" ${ses.feedback ? 'disabled' : ''}><span class="opt-k">${i + 1}</span><span>${esc(o.text)}</span></button>`;
+        }).join('')}
+      </div>`;
+  } else if (item.modal === 'write') {
+    const used = new Set(ses.placedTokens.map(t => t.uid));
+    body = `
+      <h2 style="margin:6px 0 8px">${esc(item.sentence.zh)}</h2>
+      ${renderWaveBox(rate)}
+      <div class="ans-tray">${ses.placedTokens.map((t, i) => `<button class="w-tile placed" data-action="rm-tok" data-idx="${i}">${esc(t.text)}</button>`).join('')}</div>
+      <div class="w-bank">${item.wordBank.map((t, i) => `<button class="w-tile ${used.has(t.uid) ? 'used' : ''}" data-action="add-tok" data-idx="${i}">${esc(t.text)}</button>`).join('')}</div>`;
+  } else {
+    body = `
+      <h2 style="margin:6px 0 8px">大声跟读这句话！</h2>
+      <div style="display:flex;gap:12px;align-items:center">
+        ${renderCharacter('leo', 'talk', 72)}
+        <div class="w-card" style="flex:1">
+          <div style="font-size:19px;font-weight:900">${esc(item.sentence.pt_br)}</div>
+          <div style="font-size:13px;font-weight:700;color:var(--ink-500)">${esc(item.sentence.zh)}</div>
+        </div>
+      </div>
+      ${renderWaveBox(rate)}
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">
+        ${hasSpeechRecognition() ? `<button class="d-btn ${ses.isRecording ? 'd-btn-red' : 'd-btn-blue'}" data-action="lesson-mic">${ses.isRecording ? '⏹ 正在听…点击结束' : '🎙️ 点击开始跟读评测'}</button>` : ''}
+        <div class="grid-2">
+          <button class="d-btn d-btn-green" data-action="self-speak" data-score="90">✓ 读顺畅了</button>
+          <button class="d-btn d-btn-orange" data-action="self-speak" data-score="55">🔁 入炉再练（不扣血）</button>
+        </div>
+      </div>`;
+  }
+
+  const foot = ses.feedback ? `
+    <div class="lesson-foot ${ses.feedback.kind}">
+      <div style="display:flex;justify-content:space-between;font-size:17px;font-weight:900;margin-bottom:4px">
+        <span>${ses.feedback.kind === 'correct' ? '✓ ' : ses.feedback.kind === 'soft' ? '🔥 ' : '✕ '}${esc(ses.feedback.title)}</span>
+        <span>+${ses.feedback.xp} XP</span>
+      </div>
+      <div style="font-size:13px;font-weight:700;margin-bottom:10px">${ses.feedback.detail}</div>
+      <button class="d-btn ${ses.feedback.kind === 'correct' ? 'd-btn-green' : ses.feedback.kind === 'soft' ? 'd-btn-orange' : 'd-btn-red'}" data-action="next-q">${ses.index + 1 >= ses.queue.length ? '查看结算' : '继续'}</button>
+    </div>` : `
+    <div class="lesson-foot">
+      ${item.modal === 'speak'
+        ? `<button class="d-btn d-btn-ghost" data-action="self-speak" data-score="50">跳过并收入回炉炉（不扣血）</button>`
+        : `<button class="d-btn d-btn-green" data-action="check" ${(item.modal === 'write' ? ses.placedTokens.length : ses.selectedOpt !== null) ? '' : 'disabled'}>检查答案</button>`}
+    </div>`;
+
+  return `<div class="lesson-overlay"><div class="lesson-frame">
+    <div class="lesson-top">
+      <button class="d-btn d-btn-ghost d-btn-sm" data-action="close-lesson">✕</button>
+      <div class="p-rail" style="flex:1"><div class="p-fill" style="width:${pct}%"></div></div>
+      ${!item.sentence.id.startsWith('mx_') ? `<button style="font-size:22px" data-action="toggle-star" data-id="${item.sentence.id}">${starred ? '⭐' : '☆'}</button>` : ''}
+    </div>
+    <div class="lesson-body">
+      <span class="c-tag" style="background:var(--duo-blue-soft);color:var(--duo-blue-dark)">${m.icon} ${m.name} · ${SCENE_LABELS[item.sentence.scene] || item.sentence.scene} · ${item.sentence.register}</span>
+      ${body}
+    </div>
+    ${foot}
+  </div></div>`;
+}
+
+async function checkAnswer() {
+  const ses = state.session;
+  const item = ses.queue[ses.index];
+  if (!item || ses.feedback) return;
+  let score = 0, kind = 'wrong', title = '差点就对了', detail = `正确答案：<b>${esc(item.sentence.zh)}</b>`;
+  if (item.modal === 'listen' || item.modal === 'read') {
+    const opt = item.options[ses.selectedOpt];
+    if (opt?.correct) { score = 100; kind = 'correct'; title = '回答正确！'; detail = esc(item.sentence.pt_br); }
+  } else if (item.modal === 'write') {
+    const raw = ses.placedTokens.map(t => t.text).join(' ');
+    if (normalizeText(raw) === normalizeText(item.sentence.pt_br)) { score = 100; kind = 'correct'; title = '完美拼句！'; detail = esc(item.sentence.pt_br); }
+    else { score = scorePronunciation(item.sentence.pt_br, raw).score; if (score >= 85) { kind = 'correct'; title = '几乎满分！'; } detail = `标准写法：<b>${esc(item.sentence.pt_br)}</b>`; }
+  }
+  await commitResult(item, score, kind, title, detail);
+}
+
+async function commitResult(item, score, kind, title, detail) {
+  const ses = state.session;
+  const isMatrix = item.sentence.id.startsWith('mx_');
+  const passed = score >= (item.modal === 'speak' ? 70 : 80);
+  let xp = passed ? 14 : (item.modal === 'speak' ? 8 : 4);
+
+  if (!isMatrix) {
+    const meta = state.metaMap.get(item.sentence.id) || createEmptyMeta(item.sentence.id);
+    const res = applyReviewResult(meta, { modal: item.modal, score, streakBrokenBonus: isIceBreakStreak(state.profile) });
+    state.metaMap.set(item.sentence.id, res.updatedMeta);
+    await db.put('sentences_meta', res.updatedMeta);
+    xp = res.xpBase;
+    if (res.smeltedOut) { state.items.soul_shards = (state.items.soul_shards || 0) + 10; await db.saveItems(state.items); }
+  }
+
+  if (passed) { ses.combo++; ses.maxCombo = Math.max(ses.maxCombo, ses.combo); ses.correctCount++; playSfx('correct', state.profile.sound_fx); }
+  else { ses.combo = 0; playSfx(kind === 'soft' ? 'soft_retry' : 'wrong', state.profile.sound_fx); }
+  ses.xpEarned += xp;
+  ses.feedback = { kind, title, detail, xp };
+  render();
+}
+
+async function nextQuestion() {
+  const ses = state.session;
+  stopPlayback(); stopRecognition(); state.playing = false; state.playProgress = 0;
+  if (ses.index + 1 >= ses.queue.length) {
+    updateStreakOnStudy(state.profile, state.items);
+    const acc = Math.round((ses.correctCount / ses.queue.length) * 100);
+    if (ses.nodeKey) {
+      const stars = acc >= 90 ? 3 : acc >= 60 ? 2 : 1;
+      state.profile.node_stars = state.profile.node_stars || {};
+      state.profile.node_stars[ses.nodeKey] = Math.max(state.profile.node_stars[ses.nodeKey] || 0, stars);
+    }
+    state.profile.xp = (state.profile.xp || 0) + ses.xpEarned;
+    state.profile.today_xp = (state.profile.today_xp || 0) + ses.xpEarned;
+    state.profile.gems = (state.profile.gems || 0) + 10;
+    state.profile.lessons_completed = (state.profile.lessons_completed || 0) + 1;
+    state.items.blind_boxes = (state.items.blind_boxes || 0) + 1;
+    state.items.soul_shards = (state.items.soul_shards || 0) + 5;
+    await Promise.all([db.saveProfile(state.profile), db.saveItems(state.items)]);
+    ses.done = true;
+    playSfx('finish', state.profile.sound_fx);
+    render();
+    return;
+  }
+  ses.index++; ses.selectedOpt = null; ses.placedTokens = []; ses.feedback = null; ses.overrideRate = null;
+  render();
+  const next = ses.queue[ses.index];
+  if (next && (next.modal === 'listen' || next.modal === 'speak')) setTimeout(() => triggerWavePlay(next.sentence, next.rate || state.currentRate), 200);
+}
+
+async function triggerWavePlay(sentence, rate) {
+  state.playing = true; state.playProgress = 0.06;
+  await playTextOrSentence({
+    text: sentence.pt_br, audioId: sentence.audio_id, tier: sentence.tier, rate, loop: state.loopOn,
+    onProgress: (p) => {
+      state.playProgress = p;
+      document.querySelectorAll('.wave-bar').forEach((b, i) => {
+        b.classList.toggle('played', p > 0 && i <= Math.floor(p * WAVE_H.length));
+        b.classList.toggle('playing', true);
+      });
+    },
+    onDone: () => {
+      state.playing = false; state.playProgress = 0;
+      document.querySelectorAll('.wave-bar').forEach(b => b.classList.remove('playing'));
+    }
+  });
+}
+
+function getSlicePct(arr) {
+  if (!arr.length) return 0;
+  let sum = 0;
+  for (const s of arr) sum += getPassedModalCount(state.metaMap.get(s.id)) / 4;
+  return Math.round((sum / arr.length) * 100);
+}
+
+function renderModal() {
+  const { type, payload } = state.modalDialog;
+  if (type === 'gacha_reveal') {
+    const { card, rarityMeta, isNew, bonusGems, bonusShards } = payload;
+    return `<div class="modal-bg" data-action="close-modal-bg"><div class="modal-card" style="text-align:center">
+      <span class="c-tag" style="background:${rarityMeta.color};color:#fff">${rarityMeta.label} · ${isNew ? '新收集!' : '重复转词魂'}</span>
+      <div style="font-size:66px;margin:8px 0">${card.icon}</div>
+      <h2 style="margin:0 0 4px">${esc(card.name)}</h2>
+      <div style="color:var(--duo-blue-dark);font-weight:900;margin-bottom:6px">${esc(card.pt)}</div>
+      <p style="font-size:13px;color:var(--ink-500);font-weight:700">${esc(card.desc)}</p>
+      <div style="font-weight:900;margin:10px 0 14px">💎 +${bonusGems} ${bonusShards ? `· ✨ +${bonusShards} 词魂` : ''}</div>
+      <button class="d-btn d-btn-green" data-action="close-modal">收入图鉴</button>
+    </div></div>`;
+  }
+  if (type === 'backup') {
+    return `<div class="modal-bg" data-action="close-modal-bg"><div class="modal-card">
+      <h3 style="margin:0 0 8px">📦 JSON 备份与恢复</h3>
+      <p style="font-size:12.5px;color:var(--ink-500);font-weight:700;margin:0 0 12px">兼容 v1 / v2 / v3 全部进度与星级收藏。</p>
+      <button class="d-btn d-btn-green" style="margin-bottom:9px" data-action="download-backup">⬇️ 导出备份文件 (.json)</button>
+      <label class="d-btn d-btn-blue" style="margin-bottom:9px;cursor:pointer">⬆️ 导入备份文件<input type="file" id="imp-file" accept=".json" style="display:none"/></label>
+      <button class="d-btn d-btn-ghost" data-action="close-modal">关闭</button>
+    </div></div>`;
+  }
+  return '';
+}
+
+function bindEvents() {
+  const bs = document.getElementById('bank-search');
+  if (bs) {
+    bs.oninput = (e) => {
+      const pos = e.target.selectionStart;
+      state.bankQuery = e.target.value;
+      render();
+      const el = document.getElementById('bank-search');
+      if (el) { el.focus(); el.setSelectionRange(pos, pos); }
+    };
+  }
+  const vs = document.getElementById('voice-select');
+  if (vs) {
+    vs.onchange = async (e) => {
+      state.profile.preferred_voice = e.target.value;
+      setManualVoice(e.target.value);
+      await db.saveProfile(state.profile);
+      toast(e.target.value ? `已切换音色：${e.target.value}` : '已恢复自动优选');
+      playTextOrSentence({ text: 'Oi, tudo bem com você? Vamos praticar!', rate: 1.0 });
+    };
+  }
+  const imp = document.getElementById('imp-file');
+  if (imp) {
+    imp.onchange = async (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      try { const info = await db.importBackup(await f.text()); await reloadDb(); state.modalDialog = null; render(); toast(`恢复 ${info.sentences} 句 / ${info.vocab} 词`); }
+      catch (err) { toast(err.message); }
+    };
+  }
+  appEl.querySelectorAll('[data-action]').forEach(el => {
+    el.onclick = async (e) => {
+      const act = el.dataset.action;
+      if (act === 'close-modal-bg' && e.target !== el) return;
+      await handleAction(act, el.dataset);
+    };
+  });
+}
+
+async function handleAction(act, ds) {
+  switch (act) {
+    case 'tab': playSfx('tap', state.profile.sound_fx); state.activeTab = ds.val; render(); window.scrollTo({ top: 0 }); break;
+    case 'switch-tier': state.activeTier = ds.tier; state.expandAllNodes = false; state.profile.active_tier = ds.tier; await db.saveProfile(state.profile); render(); break;
+    case 'toggle-more-nodes': state.expandAllNodes = !state.expandAllNodes; render(); break;
+    case 'call-year': state.callYearFilter = ds.val; render(); break;
+    case 'start-lesson-practice': {
+      state.session.stage = 'practice';
+      render();
+      const first = state.session.queue[0];
+      if (first && (first.modal === 'listen' || first.modal === 'speak')) {
+        setTimeout(() => triggerWavePlay(first.sentence, first.rate || state.currentRate), 220);
+      }
+      break;
+    }
+    case 'start-quick': startSession({ mode: 'quick', size: 5 }); break;
+    case 'start-star-review': startSession({ mode: 'starred', size: 5 }); break;
+    case 'start-speed-listen': startSession({ mode: 'speed_listen', size: 5 }); break;
+    case 'start-speak-drill': startSession({ mode: 'speak_drill', size: 5 }); break;
+    case 'start-furnace': startSession({ mode: 'furnace', size: 5 }); break;
+    case 'start-matrix': startSession({ mode: 'matrix', size: 6 }); break;
+    case 'start-slice': startSession({ mode: 'slice', tier: ds.tier, startIdx: Number(ds.start), len: Number(ds.len), nodeKey: ds.key, size: 5 }); break;
+    case 'jump-vocab': startSession({ mode: 'vocab_jump', vocabId: ds.id, size: 5 }); break;
+    case 'close-lesson': stopPlayback(); stopRecognition(); state.session = null; render(); break;
+    case 'finish-open-box': stopPlayback(); stopRecognition(); state.session = null; state.activeTab = 'profile'; render(); await doOpenBox(); break;
+    case 'sel-opt': state.session.selectedOpt = Number(ds.idx); playSfx('tap', state.profile.sound_fx); render(); break;
+    case 'add-tok': {
+      const tok = state.session.queue[state.session.index].wordBank[Number(ds.idx)];
+      if (tok && !state.session.placedTokens.find(x => x.uid === tok.uid)) { state.session.placedTokens.push(tok); playSfx('tap', state.profile.sound_fx); render(); }
+      break;
+    }
+    case 'rm-tok': state.session.placedTokens.splice(Number(ds.idx), 1); render(); break;
+    case 'check': await checkAnswer(); break;
+    case 'next-q': await nextQuestion(); break;
+    case 'self-speak': await commitResult(state.session.queue[state.session.index], Number(ds.score), Number(ds.score) >= 70 ? 'correct' : 'soft', Number(ds.score) >= 70 ? '发音顺畅！' : '已入回炉炉（不扣血）', esc(state.session.queue[state.session.index].sentence.pt_br)); break;
+    case 'lesson-mic': {
+      const item = state.session.queue[state.session.index];
+      state.session.isRecording = true; render();
+      const res = await listenForSpeech({});
+      state.session.isRecording = false;
+      const sc = res.transcript ? scorePronunciation(item.sentence.pt_br, res.transcript).score : 55;
+      await commitResult(item, sc, sc >= 70 ? 'correct' : 'soft', sc >= 70 ? `发音 ${sc} 分！` : '已入回炉炉（不扣血）', esc(res.transcript || item.sentence.pt_br));
+      break;
+    }
+    case 'wave-play': {
+      const item = state.session?.queue[state.session.index];
+      if (!item) break;
+      if (state.playing) { stopPlayback(); state.playing = false; render(); }
+      else triggerWavePlay(item.sentence, state.session.overrideRate || item.rate || state.currentRate);
+      break;
+    }
+    case 'set-rate': state.currentRate = Number(ds.rate); if (state.session) state.session.overrideRate = state.currentRate; state.profile.default_rate = state.currentRate; await db.saveProfile(state.profile); render(); break;
+    case 'toggle-loop': state.loopOn = !state.loopOn; if (!state.loopOn) stopPlayback(); render(); break;
+    case 'speak-text': playTextOrSentence({ text: ds.text, rate: state.currentRate }); break;
+    case 'toggle-star': {
+      state.profile.starred_ids = state.profile.starred_ids || [];
+      const i = state.profile.starred_ids.indexOf(ds.id);
+      if (i >= 0) { state.profile.starred_ids.splice(i, 1); toast('已取消星标'); }
+      else { state.profile.starred_ids.push(ds.id); toast('⭐ 已加入星标重点复习'); }
+      await db.saveProfile(state.profile); render(); break;
+    }
+    case 'start-call': startCall(ds.id); break;
+    case 'end-call': stopPlayback(); stopRecognition(); clearInterval(state.callTimerId); state.activeCall = null; render(); break;
+    case 'replay-partner': {
+      const ac = state.activeCall;
+      const t = ac?.call.turns[ac.turnIdx];
+      if (t) playTextOrSentence({ text: t.partner_pt, rate: state.currentRate });
+      break;
+    }
+    case 'call-reply': {
+      const r = state.activeCall.call.turns[state.activeCall.turnIdx].replies[Number(ds.idx)];
+      if (r) { await playTextOrSentence({ text: r.pt, rate: state.currentRate }); await advanceCall(r.pt, r.zh); }
+      break;
+    }
+    case 'call-mic': {
+      if (state.activeCall.recording) { stopRecognition(); break; }
+      state.activeCall.recording = true; render();
+      const res = await listenForSpeech({});
+      state.activeCall.recording = false;
+      if (res.transcript) await advanceCall(res.transcript, '你的麦克风口语回复');
+      else { toast('没听到声音，可直接点击上方回复气泡哦'); render(); }
+      break;
+    }
+    case 'start-match': startMatchGame(); break;
+    case 'start-bubble': startBubbleGame(); break;
+    case 'close-game': clearInterval(state.matchTimerId); clearInterval(state.bubbleTimerId); state.matchGame = null; state.bubbleGame = null; render(); break;
+    case 'match-tap': {
+      const res = attemptMatch(state.matchGame, ds.side, Number(ds.idx));
+      if (res.result === 'match') playSfx('correct', state.profile.sound_fx);
+      else if (res.result === 'miss') playSfx('wrong', state.profile.sound_fx);
+      else playSfx('tap', state.profile.sound_fx);
+      render();
+      break;
+    }
+    case 'bubble-tap': {
+      const res = tapBubble(state.bubbleGame, ds.uid);
+      if (res.result === 'pop') playSfx('tap', state.profile.sound_fx);
+      else if (res.result === 'wrong') playSfx('wrong', state.profile.sound_fx);
+      else if (res.result === 'round_clear') {
+        playSfx('combo', state.profile.sound_fx);
+        render();
+        setTimeout(async () => {
+          if (!state.bubbleGame) return;
+          if (state.bubbleGame.roundIdx + 1 >= state.bubbleGame.rounds.length) await finishBubbleGame();
+          else { state.bubbleGame.roundIdx++; render(); }
+        }, 420);
+        return;
+      }
+      render();
+      break;
+    }
+    case 'bank-sub': state.bankSub = ds.val; render(); break;
+    case 'toggle-vocab-celpe': state.vocabCelpeOnly = ds.val === '1'; render(); break;
+    case 'matrix-scene': state.matrixScene = ds.val; state.matrixSeed++; state.matrixPreview = generateMatrixSentences({ count: 16, seed: state.matrixSeed * 7, scene: state.matrixScene }); render(); break;
+    case 'shuffle-matrix': state.matrixSeed++; state.matrixPreview = generateMatrixSentences({ count: 16, seed: state.matrixSeed * 7, scene: state.matrixScene }); render(); break;
+    case 'cit-sub': state.citSub = ds.val; render(); window.scrollTo({ top: 0 }); break;
+    case 'cit-cat': state.citOralCat = ds.val; render(); break;
+    case 'cit-genre': state.citWriteGenre = ds.val; render(); break;
+    case 'cit-toggle-expand':
+      if (state.citExpanded.has(ds.id)) state.citExpanded.delete(ds.id);
+      else state.citExpanded.add(ds.id);
+      render(); break;
+    case 'cit-toggle-reveal':
+      if (state.citReveal.has(ds.id)) state.citReveal.delete(ds.id);
+      else state.citReveal.add(ds.id);
+      render(); break;
+    case 'cit-toggle-done': {
+      const b = ds.bucket;
+      const arr = Array.isArray(state.citizenshipProgress[b]) ? [...state.citizenshipProgress[b]] : [];
+      const i = arr.indexOf(ds.id);
+      if (i >= 0) { arr.splice(i, 1); toast('已取消练熟标记'); }
+      else { arr.push(ds.id); playSfx('correct', state.profile.sound_fx); toast('✅ 已标记练熟！进度已保存'); }
+      state.citizenshipProgress = { ...state.citizenshipProgress, [b]: arr };
+      await db.saveCitizenship(state.citizenshipProgress);
+      render(); break;
+    }
+    case 'cit-copy': {
+      try {
+        if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(ds.text);
+        else {
+          const ta = document.createElement('textarea'); ta.value = ds.text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+        }
+        toast('📋 已复制到剪贴板，可直接改写套用！');
+      } catch (_) {
+        toast('请长按选中句段手动复制');
+      }
+      break;
+    }
+    case 'toggle-vocab-master': {
+      const prev = state.vocabMetaMap.get(ds.id);
+      const next = { id: ds.id, status: prev?.status === 'mastered' ? 'learning' : 'mastered', reps: (prev?.reps || 0) + 1 };
+      state.vocabMetaMap.set(ds.id, next); await db.saveVocabMeta(next); playSfx('correct', state.profile.sound_fx); render(); break;
+    }
+    case 'claim-quest': {
+      state.profile.quest_claimed = Array.from(new Set([...(state.profile.quest_claimed || []), ds.id]));
+      if (ds.id === 'q_xp') state.profile.gems = (state.profile.gems || 0) + 20;
+      else if (ds.id === 'q_call') state.items.blind_boxes = (state.items.blind_boxes || 0) + 1;
+      else if (ds.id === 'q_game') state.items.soul_shards = (state.items.soul_shards || 0) + 15;
+      await Promise.all([db.saveProfile(state.profile), db.saveItems(state.items)]);
+      playSfx('combo', state.profile.sound_fx); toast('🎉 任务奖励已发放！'); render(); break;
+    }
+    case 'buy-furnace': {
+      const it = FURNACE_SHOP.find(x => x.id === ds.id);
+      if (!it || (state.items.soul_shards || 0) < it.cost) break;
+      state.items.soul_shards -= it.cost;
+      if (it.reward === 'blind_box') state.items.blind_boxes++;
+      else if (it.reward === 'shield') state.items.streak_shields++;
+      else state.profile.gems += 25;
+      await Promise.all([db.saveItems(state.items), db.saveProfile(state.profile)]);
+      toast(`已兑换「${it.title}」`); render(); break;
+    }
+    case 'refill-hearts':
+      if ((state.items.soul_shards || 0) >= 10) { state.items.soul_shards -= 10; state.profile.hearts = 5; await Promise.all([db.saveItems(state.items), db.saveProfile(state.profile)]); toast('❤️ 已补满 5 颗心！'); render(); }
+      break;
+    case 'open-box': await doOpenBox(); break;
+    case 'toggle-pref': state.profile[ds.key] = !state.profile[ds.key]; await db.saveProfile(state.profile); render(); break;
+    case 'open-backup': state.modalDialog = { type: 'backup' }; render(); break;
+    case 'close-modal':
+    case 'close-modal-bg': state.modalDialog = null; render(); break;
+    case 'download-backup': {
+      const bk = await db.exportBackup();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(bk, null, 2)], { type: 'application/json' }));
+      a.download = `ptbr-v3-backup-${todayStr()}.json`; a.click();
+      toast('已导出 V3 备份文件'); break;
+    }
+    case 'migrate-legacy': {
+      const r = await db.migrateLegacyLocalStorage(true);
+      await reloadDb(); render(); toast(r.found ? `迁移 ${r.migrated} 句旧进度` : '未发现旧版 localStorage 进度'); break;
+    }
+    case 'install-pwa': if (state.deferredInstallPrompt) { state.deferredInstallPrompt.prompt(); state.deferredInstallPrompt = null; render(); } break;
+    case 'reset-progress': if (confirm('确定清空本地所有进度吗？建议先导出 JSON 备份。')) { await db.resetAllProgress(); await reloadDb(); render(); toast('已重置'); } break;
+  }
+}
+
+async function doOpenBox() {
+  const res = openBlindBox(state.items, state.cards);
+  if (!res.ok) { toast('盲盒不足，完成一局练习或每日任务即可获得！'); return; }
+  state.profile.gems = (state.profile.gems || 0) + res.bonusGems;
+  await Promise.all([db.saveItems(state.items), db.saveCards(state.cards), db.saveProfile(state.profile)]);
+  playSfx('box_open', state.profile.sound_fx);
+  state.modalDialog = { type: 'gacha_reveal', payload: res };
+  render();
+}
+
+init().catch(err => {
+  console.error('[V3 Init Error]', err);
+  appEl.innerHTML = `<div class="w-card" style="margin:24px;text-align:center"><h2>加载出错</h2><p>${esc(err.message)}</p></div>`;
+});
