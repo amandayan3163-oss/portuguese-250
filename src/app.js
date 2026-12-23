@@ -345,7 +345,7 @@ function render() {
   const stats = getStats();
   const navItems = [
     { id: 'learn', icon: '🗺️', label: '学习', badge: 0 },
-    { id: 'calls', icon: '📞', label: '通话', badge: 0 },
+    { id: 'calls', icon: `<img src="./assets/ui/emblem_call.png" alt="通话" class="ui-emblem" width="24" height="24"/>`, label: '通话', badge: 0 },
     { id: 'games', icon: '🎮', label: '小游戏', badge: 0 },
     { id: 'furnace', icon: '🔥', label: '回炉', badge: stats.furnace },
     { id: 'bank', icon: '📚', label: '词库', badge: 0 },
@@ -372,7 +372,7 @@ function render() {
         </button>
       `).join('')}
       <button class="side-cit-btn ${state.activeTab === 'citizenship' ? 'active' : ''}" data-action="tab" data-val="citizenship">
-        <span style="font-size:20px">🇧🇷</span>
+        <img src="./assets/ui/emblem_celpe.png" alt="入籍" class="ui-emblem" width="28" height="28"/>
         <span style="line-height:1.15;text-align:left">入籍专区<br/><small style="font-size:10px;opacity:.85">Celpe-Bras</small></span>
       </button>
       <button class="side-pwa-btn ${isStandalonePwa() ? 'installed' : ''}" data-action="pwa-install">
@@ -460,7 +460,7 @@ function renderRightWidgets(stats) {
 
       <div class="w-card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-          <strong style="font-size:15px">🎯 每日三大任务</strong>
+          <strong style="font-size:15px;display:inline-flex;align-items:center;gap:6px"><img src="./assets/ui/emblem_box.png" alt="" class="ui-emblem" width="26" height="26"/>每日三大任务</strong>
           <span style="font-size:11px;font-weight:800;color:var(--duo-orange-dark)">点宝箱领奖</span>
         </div>
         ${quests.map(q => {
@@ -484,9 +484,12 @@ function renderRightWidgets(stats) {
       </div>
 
       <div class="w-card" style="background:linear-gradient(125deg,#0D7A3B 0%,#16A34A 65%,#EAB308 135%);border-color:#FFCB05;border-bottom-color:#084C24;color:#fff">
-        <strong style="font-size:14.5px;display:block;color:#FFE873;margin-bottom:3px">🇧🇷 巴西入籍专区 · Celpe-Bras</strong>
-        <div style="font-size:11.5px;font-weight:800;color:rgba(255,255,255,0.92);margin-bottom:9px">
-          口试 ${state.citizenshipProgress.oral.length}/${state.citizenshipData.oral.length || 20} · 议题 ${state.citizenshipProgress.topics.length}/${state.citizenshipData.topics.length || 10} · 模板 ${state.citizenshipProgress.writing.length}/${state.citizenshipData.writing.length || 4} · 听写 ${state.citizenshipProgress.listening.length}/${state.citizenshipData.listening.length || 5}
+        <div style="display:flex;align-items:center;gap:9px;margin-bottom:8px">
+          <img src="./assets/ui/emblem_celpe.png" alt="Celpe-Bras" class="ui-emblem float" width="44" height="44"/>
+          <div style="min-width:0">
+            <strong style="font-size:14px;display:block;color:#FEF08A">巴西入籍 · Celpe-Bras</strong>
+            <div style="font-size:11px;font-weight:800;color:rgba(255,255,255,0.92)">口试 ${state.citizenshipProgress.oral.length}/${state.citizenshipData.oral.length || 20} · 议题 ${state.citizenshipProgress.topics.length}/${state.citizenshipData.topics.length || 10} · 模板 ${state.citizenshipProgress.writing.length}/${state.citizenshipData.writing.length || 4} · 听写 ${state.citizenshipProgress.listening.length}/${state.citizenshipData.listening.length || 5}</div>
+          </div>
         </div>
         <button class="d-btn d-btn-gold d-btn-sm" style="width:100%" data-action="tab" data-val="citizenship">进入专项备考 →</button>
       </div>
@@ -495,7 +498,7 @@ function renderRightWidgets(stats) {
         <div style="display:flex;align-items:center;gap:11px;margin-bottom:9px">
           ${renderCharacter('leo', 'talk', 54)}
           <div>
-            <strong style="font-size:14.5px;display:block;color:#3B0764">📞 里奥树蛙陪你打电话</strong>
+            <strong style="font-size:14.5px;display:flex;align-items:center;gap:5px;color:#3B0764"><img src="./assets/ui/emblem_call.png" alt="" class="ui-emblem" width="24" height="24"/>里奥树蛙陪你打电话</strong>
             <span style="font-size:11.5px;font-weight:800;color:#6B21A8">${VOICE_CALLS.length} 套真实巴西生活对话</span>
           </div>
         </div>
@@ -630,9 +633,10 @@ function renderLearnTab(stats) {
       lastUnit = n.unitNo;
       const sideCardHtml = showBlitz ? `
         <button class="side-blitz-card ${sideClass}" data-action="start-blitz" data-tier="${tierObj.tier}" data-unit="${n.unitNo}">
-          <div class="bz-top"><span>🔥 章节强化</span><span>50题</span></div>
+          <img src="./assets/ui/emblem_blitz.png" alt="强化50题" class="ui-emblem bz-emblem" width="46" height="46"/>
+          <div class="bz-top"><span>章节强化</span><span>· 50题</span></div>
           <div class="bz-title">第 ${n.unitNo} 单元冲刺</div>
-          <div class="bz-sub">高强度连答看最终得分</div>
+          <div class="bz-sub">高强度连答看得分</div>
           <span class="bz-score">${bestBlitz ? `最高 ${bestBlitz}/50` : '点击开刷 →'}</span>
         </button>
       ` : showChar ? `
@@ -715,6 +719,7 @@ function renderLearnTab(stats) {
       <div style="flex-shrink:0">${renderCharacter('bobo', 'cheer', 108)}</div>
     </div>
     <button class="cit-entry-card" data-action="tab" data-val="citizenship">
+      <img src="./assets/ui/emblem_celpe.png" alt="Celpe-Bras" class="ui-emblem float" width="58" height="58"/>
       <div style="flex:1;min-width:0">
         <span class="cit-entry-badge">🇧🇷 特别活动 · Celpe-Bras</span>
         <div style="font-size:16px;font-weight:900;color:#FFFFFF;text-shadow:0 1px 3px rgba(0,0,0,0.28)">巴西入籍专区 · 口试 / 议题 / 写作 / 听写</div>
@@ -885,13 +890,18 @@ function renderCitizenshipTab() {
   }
 
   return `
-    <div class="cit-hero">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-        <span class="cit-entry-badge">🇧🇷 Naturalização · 目标 Intermediário+</span>
-        <button class="d-btn d-btn-ghost d-btn-sm" style="min-height:30px;padding:3px 10px" data-action="tab" data-val="learn">← 返回地图</button>
+    <div class="cit-hero" style="display:flex;flex-direction:column;gap:8px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+        <div style="flex:1;min-width:0">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <span class="cit-entry-badge">🇧🇷 Naturalização · 目标 Intermediário+</span>
+            <button class="d-btn d-btn-ghost d-btn-sm" style="min-height:30px;padding:3px 10px" data-action="tab" data-val="learn">← 返回地图</button>
+          </div>
+          <h1>巴西入籍专区 · Celpe-Bras</h1>
+          <p style="margin-bottom:4px">独立分片数据（不混入日常句库），复用纯 pt-BR 三档语速音频引擎，离线可用、自动纳入 JSON 备份。</p>
+        </div>
+        <img src="./assets/ui/emblem_celpe.png" alt="Celpe-Bras" class="ui-emblem float" width="74" height="74" style="display:block"/>
       </div>
-      <h1>巴西入籍专区 · Celpe-Bras</h1>
-      <p>独立分片数据（不混入日常句库），复用纯 pt-BR 三档语速音频引擎，离线可用、自动纳入 JSON 备份。</p>
       <div class="cit-prog-pills">
         <span class="cit-prog-pill">口试 ${oralDone}/${oralTot}</span>
         <span class="cit-prog-pill">议题 ${topicDone}/${topicTot}</span>
@@ -1204,7 +1214,7 @@ function renderProfileTab(stats) {
 
     <div class="w-card" style="margin-bottom:14px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-        <strong style="font-size:15px">🎁 街头盲盒 & 巴西文化图鉴</strong>
+        <strong style="font-size:15px;display:inline-flex;align-items:center;gap:7px"><img src="./assets/ui/emblem_box.png" alt="盲盒" class="ui-emblem" width="32" height="32"/>街头盲盒 & 巴西文化图鉴</strong>
         <button class="d-btn d-btn-purple d-btn-sm" data-action="open-box" ${state.items.blind_boxes > 0 ? '' : 'disabled'}>开盲盒 (${state.items.blind_boxes || 0})</button>
       </div>
       <div class="grid-3">
