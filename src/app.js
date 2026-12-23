@@ -617,7 +617,8 @@ function renderLearnTab(stats) {
       const rowInUnit = k % 10;
       const showBlitz = rowInUnit === 2 || rowInUnit === 7;
       const showChar = !showBlitz && (rowInUnit === 4 || rowInUnit === 9);
-      const sideClass = (rowInUnit <= 4) ? 'right' : 'left';
+      const rowOffset = offs[k % offs.length];
+      const sideClass = (rowOffset === 4 || rowOffset === 5) ? 'left' : 'right';
       const sideMascotKey = mascots[(n.unitNo + k) % 4];
       const mascotQuotes = ['Bora! 冲!', '每天20分钟稳!', '听准鼻化音~', '摘满三颗星!'];
       const starStr = [1, 2, 3].map(s => s <= n.stars ? '⭐' : '<span style="opacity:.25">⭐</span>').join('');
