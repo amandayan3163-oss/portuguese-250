@@ -1030,6 +1030,58 @@ button:hover .ui-emblem, .side-blitz-card:hover .ui-emblem { transform: scale(1.
 .dict-expand-hint { margin-top: 6px; font-size: 11.5px; font-weight: 800; color: #5BB8E8; padding: 0; text-align: left; }
 .w-card.lang-done { background: #F4FEF7; border-color: #B4DFC2; }
 
+/* === V6.0 顶部全局多语言课程切换栏（仿多邻国顶部课程槽） === */
+.course-top-wrap {
+  position: sticky;
+  top: 0;
+  z-index: 39;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(12px);
+  border-bottom: 1.5px solid #EFEFEF;
+  padding: 7px 14px;
+  display: flex;
+  justify-content: center;
+}
+.course-switcher-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 720px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.course-switcher-bar::-webkit-scrollbar { display: none; }
+.cs-pill {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink-500);
+  background: #F5F6F5;
+  border: 1.5px solid transparent;
+  transition: transform 0.14s var(--ease-spring), background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.cs-pill:hover { background: #ECEFEC; color: var(--ink-900); }
+.cs-pill.active.cs-pt-br { background: #EDF8EE; border-color: #BFE3C3; color: #1F5E2B; font-weight: 900; }
+.cs-pill.active.cs-en-us { background: #EDF6FF; border-color: #BDDDF9; color: #1B4E7A; font-weight: 900; }
+.cs-pill.active.cs-pt-pt { background: #FDF4F4; border-color: #F0C9C9; color: #7C2B2B; font-weight: 900; }
+.cs-pill.cs-add { flex: 0 0 auto; background: #FFFFFF; border: 1.5px dashed #D4D4D4; color: var(--ink-500); }
+.cs-short { display: none; }
+@media (max-width: 920px) {
+  .course-top-wrap { top: 48px; padding: 6px 10px; z-index: 38; }
+  .cs-pill { padding: 6px 9px; font-size: 12.5px; }
+  .cs-full { display: none; }
+  .cs-short { display: inline; }
+}
+
 /* === KEYFRAMES === */
 @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
 @keyframes avatarBounce { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-5px) scale(1.03); } }

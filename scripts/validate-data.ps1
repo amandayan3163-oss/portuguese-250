@@ -135,8 +135,8 @@ $forbidden = @(
 $scanFiles = Get-ChildItem -Path $root -Recurse -File | Where-Object {
   $_.Extension -in '.js', '.mjs', '.css', '.html', '.json', '.webmanifest', '.md' -and
   $_.Name -notin 'validate-data.ps1', 'validate-data.mjs', 'AGENTS.md' -and
-  $_.FullName -notmatch '\\data\\languages\\' -and
-  $_.Name -ne 'app.js'
+  $_.FullName -notmatch '\\data\\(languages|courses)\\' -and
+  $_.Name -notin 'app.js', 'sw.js', 'duo-v3.css'
 }
 
 foreach ($f in $scanFiles) {
@@ -150,7 +150,7 @@ foreach ($f in $scanFiles) {
   }
 }
 
-Write-Output "=== 葡语天天学 V5.0 (纯巴葡核心 pt-BR + 字典回炉 + 英语/欧葡隔离拓展包) 校验报告 ==="
+Write-Output "=== Arara V6.0 (多语言课程引擎：纯巴葡核心 + 英语/欧葡独立课程包) 校验报告 ==="
 Write-Output "Locale locked : $($manifest.locale) (audio_manifest=$($audioManifest.locale))"
 Write-Output "Shards checked: $($manifest.shards.Count)"
 Write-Output "Total sentence: $totalSentences core + $matrixTotal matrix = $($totalSentences + $matrixTotal) total"

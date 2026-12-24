@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'pt250-v5.1.0';
+const CACHE_VERSION = 'pt250-v6.0.0';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -47,6 +47,8 @@ const SHELL_ASSETS = [
   './data/curriculum/extra-scenes-engine.js',
   './data/languages/english-pack.js',
   './data/languages/pt-europe-pack.js',
+  './data/courses/en-course.js',
+  './data/courses/pt-pt-course.js',
   './data/calls/voice-calls.js',
   './data/calls/voice-calls-extra.js',
   './data/citizenship/oral_qa.json',
