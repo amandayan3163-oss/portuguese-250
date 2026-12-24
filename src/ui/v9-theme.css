@@ -1952,7 +1952,7 @@ body {
 .vl-sun-motes .m4 { left: 26%; top: 30%; width: 5px; height: 5px; animation-delay: -3.1s; }
 
 .vl-char-wrap {
-  position: absolute; left: 50%; bottom: 21%;
+  position: absolute; left: 50%; bottom: 26%;
   transform: translateX(-50%);
   width: 84%; max-width: 385px;
   z-index: 3; pointer-events: none;
