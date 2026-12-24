@@ -553,6 +553,10 @@ export function renderV13CallsHub({ course, calls, yearFilter, searchQuery, visi
   const limit = visibleLimit || 24;
   const shown = filtered.slice(0, limit);
 
+  const PHONE_W_SVG = `<svg viewBox="0 0 24 24" width="17" height="17" fill="#FFFFFF" aria-hidden="true"><path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.02-.24c1.12.37 2.33.57 3.57.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.61 21 3 13.39 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1.02l-2.2 2.2z"/></svg>`;
+  const BOOK_SVG = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#64748B" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H11v17H4.5A2.5 2.5 0 0 1 2 17.5v-12z"/><path d="M22 5.5A2.5 2.5 0 0 0 19.5 3H13v17h6.5a2.5 2.5 0 0 0 2.5-2.5v-12z"/></svg>`;
+  const STAR_SVG = (on) => `<svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M12 2.5l2.82 5.72 6.31.92-4.57 4.45 1.08 6.29L12 16.9l-5.64 2.98 1.08-6.29L2.87 9.14l6.31-.92L12 2.5z" fill="${on ? '#FBBF24' : '#E2E8F0'}" stroke="${on ? '#D97706' : '#94A3B8'}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+
   return `
     <!-- 1:1 复刻蓝天球场绿鹦鹉实战横幅 -->
     <div class="v13-call-hero">
@@ -560,7 +564,7 @@ export function renderV13CallsHub({ course, calls, yearFilter, searchQuery, visi
       <div class="v13-call-hero-body">
         <div class="v13-call-hero-pill">${course.flag}<span>语音通话 · ${calls.length} 套实景 · ${calls.length * 3} 段剧情</span></div>
         <h1>${esc(course.fullLabel)} · 语音通话实战</h1>
-        <p>覆盖 Y1 生存 / Y2 职场 / Y3 深度社交 · 每通 3 段点亮 3 颗星</p>
+        <p>覆盖 Y1 生存 / Y2 职场 / Y3 深度社交</p>
       </div>
       <div class="v13-call-hero-bar">
         <span>已完成 ${fullyClearedCalls} / ${calls.length} 通 · ⭐ ${totalStars} / ${calls.length * 3} 星</span>
@@ -568,14 +572,14 @@ export function renderV13CallsHub({ course, calls, yearFilter, searchQuery, visi
       </div>
     </div>
 
-    <!-- Y1 / Y2 / Y3 筛选胶囊 + 快速搜索 -->
-    <div class="v9-stage-strip" style="margin-bottom:8px">
-      <button class="v9-stage-pill ${yearFilter === 'all' ? 'active' : ''}" style="--st-col:#1CB0F6;--st-deep:#1899D6" data-action="call-year" data-val="all">全部 (${calls.length})</button>
-      <button class="v9-stage-pill ${yearFilter === '1' ? 'active' : ''}" style="--st-col:#58CC02;--st-deep:#46A302" data-action="call-year" data-val="1">Y1 生存 (${y1})</button>
-      <button class="v9-stage-pill ${yearFilter === '2' ? 'active' : ''}" style="--st-col:#0284C7;--st-deep:#0369A1" data-action="call-year" data-val="2">Y2 职场生活 (${y2})</button>
-      <button class="v9-stage-pill ${yearFilter === '3' ? 'active' : ''}" style="--st-col:#FF9600;--st-deep:#DB7E00" data-action="call-year" data-val="3">Y3 深度社交 (${y3})</button>
+    <!-- Y1 / Y2 / Y3 筛选胶囊（4 颗完整一排不裁切）+ 快速搜索 -->
+    <div class="v13-year-strip">
+      <button class="v13-yr-pill ${yearFilter === 'all' ? 'active' : ''}" data-action="call-year" data-val="all">全部 (${calls.length})</button>
+      <button class="v13-yr-pill ${yearFilter === '1' ? 'active' : ''}" data-action="call-year" data-val="1">Y1 生存 (${y1})</button>
+      <button class="v13-yr-pill ${yearFilter === '2' ? 'active' : ''}" data-action="call-year" data-val="2">Y2 职场 (${y2})</button>
+      <button class="v13-yr-pill ${yearFilter === '3' ? 'active' : ''}" data-action="call-year" data-val="3">Y3 社交 (${y3})</button>
     </div>
-    <input class="search-in" id="call-search" type="search" placeholder="搜索 ${calls.length} 套通话主题、职业或城市（支持全部 11 门语言）…" value="${esc(searchQuery || '')}" style="margin-bottom:12px"/>
+    <input class="search-in" id="call-search" type="search" placeholder="搜索 ${calls.length} 套通话主题、职业或城市…" value="${esc(searchQuery || '')}" style="margin-bottom:12px"/>
 
     <!-- 1:1 复刻三段三星通话卡片列表 -->
     <div class="v13-call-list">
@@ -604,7 +608,7 @@ export function renderV13CallsHub({ course, calls, yearFilter, searchQuery, visi
                   <div class="v13-card-title-row">
                     <div class="v13-card-title">${call.icon} ${esc(call.title)}</div>
                     <div class="v13-stars" title="完成 3 段不同剧情点亮 3 颗星（已点亮 ${starCnt}/3）">
-                      ${[0, 1, 2].map(si => `<span class="${eps.includes(si) ? 's-on' : 's-off'}">${eps.includes(si) ? '★' : '☆'}</span>`).join('')}
+                      ${[0, 1, 2].map(si => STAR_SVG(eps.includes(si))).join('')}
                     </div>
                   </div>
                   <div class="v13-card-sub">${esc(call.partner)} · ${esc(call.sceneTag)}</div>
@@ -629,8 +633,8 @@ export function renderV13CallsHub({ course, calls, yearFilter, searchQuery, visi
               </div>
 
               <div class="v13-card-actions">
-                <button class="v13-dial-btn" data-action="start-call" data-id="${esc(call.id)}" data-ep="${nextEp}">📞 ${dialTxt}</button>
-                <button class="v13-story-btn" data-action="v8-call-story" data-id="${esc(call.id)}" data-ep="${nextEp}">📖 预习故事</button>
+                <button class="v13-dial-btn" data-action="start-call" data-id="${esc(call.id)}" data-ep="${nextEp}">${PHONE_W_SVG}<span>${dialTxt}</span></button>
+                <button class="v13-story-btn" data-action="v8-call-story" data-id="${esc(call.id)}" data-ep="${nextEp}">${BOOK_SVG}<span>预习故事</span></button>
               </div>
             </div>
           </div>
