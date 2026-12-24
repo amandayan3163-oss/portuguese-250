@@ -7,6 +7,9 @@ import { renderCharacter } from './mascots.js';
 import { POLYGLOT_SCENES, COURSE_NAV_LIST, FLAGS_SVG } from '../../data/courses/registry.js';
 import { getGroqConfig, GROQ_MODELS, canUseMediaRecorder, toIso6391 } from '../engine/groq-whisper.js';
 import { renderClickableWords, renderV8StreakChainCard } from './v8-views.js';
+import { CALL_EPISODE_META } from '../../data/calls/call-300-engine.js';
+import { COUNTRY_HERO_META, renderCountryHeroMedia } from './country-heroes.js';
+import { renderErrorReviewCard } from '../engine/error-review.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -152,11 +155,12 @@ export function renderV9StageMap({ course, year, monthIdx, expandMonth, profile,
     const scIdx = mObj.scenes[wkIdx % mObj.scenes.length];
     const sc = POLYGLOT_SCENES[scIdx] || POLYGLOT_SCENES[0];
     const key = dayKey(dayNo);
-    const stars = starsMap[key] || 0;
-    const isDone = stars >= 2;
+    const stars = Math.min(3, starsMap[key] || 0);
+    const isDone = stars >= 3;
     let stateKind = 'pending';
     if (isDone) stateKind = 'done';
     else if (!firstCurrentSet) { stateKind = 'current'; firstCurrentSet = true; }
+    else if (stars >= 1) { stateKind = 'current'; }
     allDays.push({
       dayNo, wkIdx, posInWk, scIdx, sc, key, stars, stateKind,
       spec: daySpecs[posInWk],
@@ -195,10 +199,11 @@ export function renderV9StageMap({ course, year, monthIdx, expandMonth, profile,
       const isCur = d.stateKind === 'current';
       const isDone = d.stateKind === 'done';
       const isPend = d.stateKind === 'pending';
+      const nextPassNum = Math.min(3, d.stars + 1);
       const pill = isDone
-        ? `<div class="v9-status-pill done">✓ 已完成 ${'⭐'.repeat(Math.min(3, d.stars))}</div>`
+        ? `<div class="v9-status-pill done">✓ 3星通关 ★★★</div>`
         : isCur
-        ? `<div class="v9-status-pill">Day ${d.dayNo} · 5句+10词<span class="v9-xp-float">+${d.xp} XP</span></div>`
+        ? `<div class="v9-status-pill">${d.stars > 0 ? `冲第${nextPassNum}星 · 变式升级` : `Day ${d.dayNo} · 3遍拿3星`}<span class="v9-xp-float">+${d.xp} XP</span></div>`
         : '';
 
       const extraLeft = p === 1
@@ -230,6 +235,9 @@ export function renderV9StageMap({ course, year, monthIdx, expandMonth, profile,
               ${isPend ? `<span class="v9-node-corner top-r">🔒</span>` : ''}
             </button>
             <div class="v9-node-zh">${d.sc.icon} ${esc(d.spec.tag)}</div>
+            <div class="v14-node-stars" aria-label="微课星级 ${d.stars}/3">
+              ${[1, 2, 3].map(si => `<span class="${d.stars >= si ? 'on' : 'off'}">${d.stars >= si ? '★' : '☆'}</span>`).join('')}
+            </div>
             <span class="v11-day-tag ${isCur ? 'cur' : isDone ? 'done' : ''}">Day ${d.dayNo} · ${esc(d.sc.label)}</span>
           </div>
           ${extraRight}
@@ -431,15 +439,21 @@ export function renderV9FurnaceHub({ course, isBr, subTab, wrongLog, errFilterSc
         ${scenes.map(sc => `<button class="f-chip ${errFilterScene === sc ? 'active' : ''}" data-action="v8-err-scene" data-val="${esc(sc)}">${esc(sceneLabels[sc] || sc)} (${langErrs.filter(x => x.scene === sc).length})</button>`).join('')}
       </div>` : ''}
       ${shownErrs.length ? `<div style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px">${shownErrs.map(e => `
-        <div class="w-card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px">
-          <div style="min-width:0;flex:1">
-            <div style="font-size:15px;font-weight:900;color:#0F172A">${esc(e.pt_br)}</div>
-            <div style="font-size:12.5px;font-weight:700;color:#64748B;margin-top:2px">${esc(e.zh)}</div>
-            <span class="err-note">⚠️ ${esc(e.reason || '待巩固')} · 上次得分 ${e.score ?? 55}分</span>
+        <div class="w-card" style="padding:12px 14px">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+            <div style="min-width:0;flex:1">
+              <div style="font-size:15px;font-weight:900;color:#0F172A">${esc(e.pt_br)}</div>
+              <div style="font-size:12.5px;font-weight:700;color:#64748B;margin-top:2px">${esc(e.zh)}</div>
+              <span class="err-note">⚠️ ${esc(e.reason || '待巩固')} · 上次得分 ${e.score ?? 55}分</span>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:5px;flex-shrink:0">
+              <button class="d-btn d-btn-orange d-btn-sm" style="white-space:nowrap;min-height:34px" data-action="v8-retry-wrong" data-id="${esc(e.id)}">练习 🎤</button>
+              <button class="f-chip" style="padding:3px 8px;font-size:11px" data-action="v14-toggle-err-rev" data-id="${esc(e.id)}">🔍 深度复盘</button>
+            </div>
           </div>
-          <button class="d-btn d-btn-orange d-btn-sm" style="white-space:nowrap" data-action="v8-retry-wrong" data-id="${esc(e.id)}">练习 🎤</button>
+          ${e.expanded && e.review ? renderErrorReviewCard(e.review, course.ttsLang) : ''}
         </div>
-      `).join('')}</div>` : `<div class="w-card" style="text-align:center;padding:24px;color:#64748B;font-weight:800">✨ 错题本很干净！练习中失误或跟读低分的句子会自动归档到这里。</div>`}
+      `).join('')}</div>` : `<div class="w-card" style="text-align:center;padding:24px;color:#64748B;font-weight:800">✨ 错题本很干净！练习或小游戏中答错的句子会自动带着 4 维复盘归档到这里。</div>`}
       ${isBr ? `<button class="d-btn d-btn-red" style="width:100%" data-action="start-furnace" ${furnaceList.length ? '' : 'disabled'}>开启错题专项强化练习 ⚡<span class="cta-sub">复习完毕可得双倍 XP 奖励</span></button>` : ''}
     `;
   } else if (sub === 'dict') {
@@ -516,10 +530,133 @@ export function renderV9FurnaceHub({ course, isBr, subTab, wrongLog, errFilterSc
   `;
 }
 
-export function renderV9CallOverlay(ac, hasRec, formatClockFn, profile = {}) {
+export function renderV13CallsHub({ course, calls, yearFilter, searchQuery, visibleLimit, starsByCall }) {
+  const y1 = calls.filter(c => c.year === 1).length;
+  const y2 = calls.filter(c => c.year === 2).length;
+  const y3 = calls.filter(c => c.year === 3).length;
+  const q = String(searchQuery || '').trim().toLowerCase();
+
+  let totalStars = 0;
+  let fullyClearedCalls = 0;
+  for (const c of calls) {
+    const eps = starsByCall[c.id] || [];
+    const cnt = eps.length;
+    totalStars += cnt;
+    if (cnt >= 3) fullyClearedCalls++;
+  }
+
+  const filtered = calls.filter(c => {
+    if (yearFilter !== 'all' && String(c.year) !== String(yearFilter)) return false;
+    if (q && !`${c.title} ${c.partner} ${c.sceneTag} ${c.role}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+  const limit = visibleLimit || 24;
+  const shown = filtered.slice(0, limit);
+
+  return `
+    <!-- 1:1 复刻蓝天球场绿鹦鹉实战横幅 -->
+    <div class="v13-call-hero">
+      <img src="./assets/ui/call_hero_stadium.png" alt="Arara 语音通话" class="v13-call-hero-art" width="245" height="175"/>
+      <div class="v13-call-hero-body">
+        <div class="v13-call-hero-pill">${course.flag}<span>语音通话 · ${calls.length} 套实景 · ${calls.length * 3} 段剧情</span></div>
+        <h1>${esc(course.fullLabel)} · 语音通话实战</h1>
+        <p>覆盖 Y1 生存 / Y2 职场 / Y3 深度社交 · 每通 3 段点亮 3 颗星</p>
+      </div>
+      <div class="v13-call-hero-bar">
+        <span>已完成 ${fullyClearedCalls} / ${calls.length} 通 · ⭐ ${totalStars} / ${calls.length * 3} 星</span>
+        <button class="v13-random-btn" data-action="call-random">🎲 随机挑战</button>
+      </div>
+    </div>
+
+    <!-- Y1 / Y2 / Y3 筛选胶囊 + 快速搜索 -->
+    <div class="v9-stage-strip" style="margin-bottom:8px">
+      <button class="v9-stage-pill ${yearFilter === 'all' ? 'active' : ''}" style="--st-col:#1CB0F6;--st-deep:#1899D6" data-action="call-year" data-val="all">全部 (${calls.length})</button>
+      <button class="v9-stage-pill ${yearFilter === '1' ? 'active' : ''}" style="--st-col:#58CC02;--st-deep:#46A302" data-action="call-year" data-val="1">Y1 生存 (${y1})</button>
+      <button class="v9-stage-pill ${yearFilter === '2' ? 'active' : ''}" style="--st-col:#0284C7;--st-deep:#0369A1" data-action="call-year" data-val="2">Y2 职场生活 (${y2})</button>
+      <button class="v9-stage-pill ${yearFilter === '3' ? 'active' : ''}" style="--st-col:#FF9600;--st-deep:#DB7E00" data-action="call-year" data-val="3">Y3 深度社交 (${y3})</button>
+    </div>
+    <input class="search-in" id="call-search" type="search" placeholder="搜索 ${calls.length} 套通话主题、职业或城市（支持全部 11 门语言）…" value="${esc(searchQuery || '')}" style="margin-bottom:12px"/>
+
+    <!-- 1:1 复刻三段三星通话卡片列表 -->
+    <div class="v13-call-list">
+      ${shown.map(call => {
+        const eps = starsByCall[call.id] || [];
+        const starCnt = eps.length;
+        const nextEp = [0, 1, 2].find(e => !eps.includes(e)) ?? 0;
+        const topCol = call.year === 3 ? '#FBBF24' : call.year === 2 ? '#60C5F8' : '#74E06B';
+        const avaBg = call.year === 3 ? '#FFFBEB' : call.year === 2 ? '#EFF8FF' : '#ECFDF5';
+        const yCls = call.year === 3 ? 'y3' : call.year === 2 ? 'y2' : 'y1';
+        const dialTxt = starCnt >= 3
+          ? '重温 3 星对话'
+          : starCnt > 0
+          ? `继续第 ${nextEp + 1} 段 ★`
+          : (call.incoming ? '接听来电' : '拨通对话');
+        return `
+          <div class="v13-call-card">
+            <div class="v13-card-stripe" style="--c-top:${topCol}"></div>
+            <div class="v13-card-inner">
+              <div class="v13-card-top">
+                <div class="v13-ava-wrap" style="--ava-bg:${avaBg}">
+                  <img src="${call.avatarImg || './assets/avatars/parrot_call_barista.png'}" alt="${esc(call.partner)}" width="72" height="64"/>
+                  <span class="v13-online-pill">● 在线</span>
+                </div>
+                <div class="v13-card-info">
+                  <div class="v13-card-title-row">
+                    <div class="v13-card-title">${call.icon} ${esc(call.title)}</div>
+                    <div class="v13-stars" title="完成 3 段不同剧情点亮 3 颗星（已点亮 ${starCnt}/3）">
+                      ${[0, 1, 2].map(si => `<span class="${eps.includes(si) ? 's-on' : 's-off'}">${eps.includes(si) ? '★' : '☆'}</span>`).join('')}
+                    </div>
+                  </div>
+                  <div class="v13-card-sub">${esc(call.partner)} · ${esc(call.sceneTag)}</div>
+                  <div class="v13-meta-row">
+                    <span class="v13-meta-pill ${yCls}">Y${call.year} · ${esc(call.level)}</span>
+                    <span class="v13-meta-pill">3 段剧情</span>
+                    <span class="v13-meta-pill">⏱ ${esc(call.duration)}</span>
+                    <span class="v13-meta-pill xp">+${call.xp} XP</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 3 段独立剧情任务条（点任意段直接拨通点亮对应星星！）-->
+              <div class="v13-ep-row">
+                ${CALL_EPISODE_META.map((em, ei) => {
+                  const isDone = eps.includes(ei);
+                  const isNext = !isDone && ei === nextEp;
+                  return `<button class="v13-ep-pill ${isDone ? 'done' : isNext ? 'next' : ''}" data-action="start-call" data-id="${esc(call.id)}" data-ep="${ei}" title="拨通第 ${em.ep} 段：${em.label}">
+                    ${isDone ? '★✓' : '☆'} 第${em.ep}段·${em.short}
+                  </button>`;
+                }).join('')}
+              </div>
+
+              <div class="v13-card-actions">
+                <button class="v13-dial-btn" data-action="start-call" data-id="${esc(call.id)}" data-ep="${nextEp}">📞 ${dialTxt}</button>
+                <button class="v13-story-btn" data-action="v8-call-story" data-id="${esc(call.id)}" data-ep="${nextEp}">📖 预习故事</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+
+    ${filtered.length > shown.length ? `
+      <div style="display:flex;gap:8px;margin-bottom:20px">
+        <button class="d-btn d-btn-blue d-btn-sm" style="flex:2" data-action="call-load-more">展开更多通话（已显示 ${shown.length} / ${filtered.length} 套 · 共 ${filtered.length * 3} 段剧情）▾</button>
+        <button class="d-btn d-btn-ghost d-btn-sm" style="flex:1" data-action="call-load-all">展开本组全部</button>
+      </div>
+    ` : `<div style="text-align:center;font-size:12px;font-weight:800;color:#64748B;margin-bottom:18px">已全部显示 ${filtered.length} 套实景通话（共 ${filtered.length * 3} 段独立剧情）</div>`}
+  `;
+}
+
+export function renderV9CallOverlay(ac, hasRec, formatClockFn, profile = {}, doneEps = []) {
   const turn = ac.call.turns[ac.turnIdx];
   const gq = getGroqConfig();
   const pct = Math.min(100, Math.round(((ac.turnIdx + (ac.finished ? 1 : 0)) / Math.max(1, ac.call.turns.length)) * 100));
+  const epIdx = ac.call.epIdx ?? 0;
+  const epNum = epIdx + 1;
+  const hasNextEp = epIdx < 2;
+  const partnerAva = ac.call.avatarImg
+    ? `<img src="${ac.call.avatarImg}" alt="${esc(ac.call.partner)}" width="44" height="44" style="width:44px;height:44px;object-fit:contain;border-radius:12px;background:#F0F9FF;padding:2px;flex-shrink:0"/>`
+    : renderCharacter(ac.call.mascot, 'talk', 42);
   return `
     <div class="lesson-overlay" style="background:#FFFFFF">
       <div class="v9-call-sheet">
@@ -530,16 +667,15 @@ export function renderV9CallOverlay(ac, hasRec, formatClockFn, profile = {}) {
             <span class="v10-prog-pill">${Math.min(ac.turnIdx + 1, ac.call.turns.length)}/${ac.call.turns.length}</span>
           </div>
           <div class="v10-mini-hud">
-            <span style="color:#F97316">🔥 ${profile.streak_days || 0}</span>
-            <span style="color:#0EA5E9">💎 ${profile.gems || 0}</span>
+            <span style="color:#F59E0B">${[0, 1, 2].map(i => (doneEps.includes(i) || (ac.finished && i === epIdx)) ? '★' : '☆').join('')}</span>
             <span id="call-clock" style="color:#64748B;font-size:11.5px">${formatClockFn(ac.seconds)}</span>
           </div>
         </div>
 
         <div class="v9-ctx-strip">
           <div style="min-width:0">
-            <div style="font-size:13.5px;font-weight:900;color:#0F172A">${ac.call.icon} ${esc(ac.call.title)}</div>
-            <div style="font-size:11.5px;font-weight:700;color:#475569">🤖 ${esc(ac.call.partner)} &nbsp;|&nbsp; 🧑 你 · 第 ${Math.min(ac.turnIdx + 1, ac.call.turns.length)}/${ac.call.turns.length} 轮</div>
+            <div style="font-size:13.5px;font-weight:900;color:#0F172A">${ac.call.icon} ${esc(ac.call.title)} · <span style="color:#0284C7">第 ${epNum}/3 段 (${esc(ac.call.epLabel || '实景')})</span></div>
+            <div style="font-size:11.5px;font-weight:700;color:#475569">🤖 ${esc(ac.call.partner)} &nbsp;|&nbsp; ${esc(ac.call.sceneTag || '')} · 第 ${Math.min(ac.turnIdx + 1, ac.call.turns.length)}/${ac.call.turns.length} 轮</div>
           </div>
           <span class="c-tag" style="background:#FEF3C7;color:#92400E">${gq.enabled ? '⚡ Whisper' : '语音模式'}</span>
         </div>
@@ -547,9 +683,9 @@ export function renderV9CallOverlay(ac, hasRec, formatClockFn, profile = {}) {
         <div style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:4px 0 10px" id="call-scroll">
           ${ac.history.map(m => m.who === 'partner' ? `
             <div style="display:flex;align-items:flex-start;gap:8px">
-              ${renderCharacter(ac.call.mascot, 'talk', 42)}
+              ${partnerAva}
               <div class="v9-chat-partner">
-                <div style="font-size:15px;font-weight:900;color:#0F172A">${esc(m.pt)}</div>
+                <div style="font-size:15px;font-weight:900;color:#0F172A">${renderClickableWords(m.pt, ac.lang)}</div>
                 <div style="font-size:12px;color:#64748B;font-weight:700;margin-top:3px">${esc(m.zh)}</div>
               </div>
             </div>
@@ -565,9 +701,13 @@ export function renderV9CallOverlay(ac, hasRec, formatClockFn, profile = {}) {
         </div>
 
         ${ac.finished ? `
-          <div class="w-card" style="text-align:center;background:#EDF9E7;border-color:#A7F3D0">
-            <div style="font-size:18px;font-weight:900;color:#15803D;margin-bottom:8px">🎉 角色对话通关！+35 XP · +12 💎</div>
-            <button class="d-btn d-btn-green" style="width:100%" data-action="end-call">收下奖励并返回</button>
+          <div class="w-card" style="text-align:center;background:#EDF9E7;border:2px solid #86EFAC;padding:14px">
+            <div style="font-size:24px;margin-bottom:4px">${[0, 1, 2].map(i => (doneEps.includes(i) || i === epIdx) ? '⭐' : '☆').join(' ')}</div>
+            <div style="font-size:17px;font-weight:900;color:#15803D;margin-bottom:6px">🎉 第 ${epNum} 段剧情通关！点亮第 ${epNum} 颗星 · +${ac.call.epXp || 25} XP</div>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              ${hasNextEp ? `<button class="d-btn d-btn-green" style="width:100%" data-action="start-call" data-id="${esc(ac.call.id)}" data-ep="${epIdx + 1}">📞 继续第 ${epNum + 1} 段（点亮第 ${epNum + 1} 颗星）→</button>` : ''}
+              <button class="d-btn ${hasNextEp ? 'd-btn-ghost d-btn-sm' : 'd-btn-green'}" style="width:100%" data-action="end-call">${hasNextEp ? '先返回通话大厅' : '🏆 3 星全满！收下奖励返回'}</button>
+            </div>
           </div>
         ` : `
           <div style="border-top:2px solid #F1F5F9;padding-top:10px;display:flex;flex-direction:column;gap:8px">
@@ -595,38 +735,148 @@ export function renderV9CallOverlay(ac, hasRec, formatClockFn, profile = {}) {
 
 export function renderV9ProfileView({ course, profile, items, cards, stats, achievements, voices, audioStatus, threeYearPlan, collectibleCards, rarityConfig, modals, modalLabels, isStandalone, weekCheckins, freezes, groqShowKey }) {
   const lv = Math.floor((profile.xp || 0) / 100) + 1;
-  const rankTitle = lv >= 10 ? '👑 动词大师' : lv >= 5 ? '🌟 进阶达人' : '⭐ A1 萌新';
-  const todayPct = Math.min(100, Math.round(((profile.today_xp || 0) / Math.max(1, profile.daily_goal_xp || 60)) * 100));
+  const leagueTitle = lv >= 10 ? '👑 黄金联赛 · 大师组' : lv >= 5 ? '🥈 白银联赛 · 进阶组' : '🏆 青铜联赛 · 新秀组';
+  const todayXp = profile.today_xp || 0;
+  const goalXp = Math.max(1, profile.daily_goal_xp || 60);
+  const todayPct = Math.min(100, Math.round((todayXp / goalXp) * 100));
   const gq = getGroqConfig();
+  const heroMeta = COUNTRY_HERO_META[course.id] || COUNTRY_HERO_META['pt-BR'];
+
+  const days = ['一', '二', '三', '四', '五', '六', '日'];
+  const dow = (new Date().getDay() + 6) % 7;
+  const wkSet = new Set(weekCheckins || []);
 
   const tieredBadges = [
-    { ico: '🔥', name: '野火连胜 (III)', cur: profile.best_streak || 0, target: 30, unit: '天', bg: '#FFF7E3', bd: '#F5DFAA' },
-    { ico: '📚', name: '词汇达人 (II)', cur: stats.vocabMastered, target: 50, unit: '词', bg: '#EDF9E7', bd: '#C4E8B6' },
-    { ico: '📞', name: '对话能手 (II)', cur: profile.calls_completed || 0, target: 10, unit: '次', bg: '#E8F6FE', bd: '#BCE2FA' },
-    { ico: '⭐', name: '摘星达人 (II)', cur: stats.totalNodeStars, target: 30, unit: '星', bg: '#F4EFFD', bd: '#DDD0F6' }
+    { ico: '🔥', name: '野火连胜 (III)', cur: profile.best_streak || profile.streak_days || 0, target: 30, unit: '天', hx: 'linear-gradient(180deg,#58CC02,#2F9E00)', bar: '#58CC02' },
+    { ico: '📖', name: '词汇达人 (II)', cur: stats.vocabMastered, target: 50, unit: '词', hx: 'linear-gradient(180deg,#C27D4B,#8C4F23)', bar: '#C27D4B' },
+    { ico: '📣', name: '对话能手 (II)', cur: profile.calls_completed || 0, target: 10, unit: '次', hx: 'linear-gradient(180deg,#38BDF8,#0284C7)', bar: '#0EA5E9' },
+    { ico: '🏆', name: '摘星达人 (II)', cur: stats.totalNodeStars, target: 30, unit: '星', hx: 'linear-gradient(180deg,#FDE047,#D97706)', bar: '#F59E0B' }
   ];
 
   return `
-    <!-- Sky Header Profile Card -->
-    <div class="v9-profile-card">
-      <div class="v9-profile-banner"></div>
-      <div class="v9-profile-inner">
-        <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:10px">
-          <button class="v9-avatar-circle" style="padding:0" data-action="v9-pet-arara" data-cheer="继续加油，冲向 Lv.10 毕业学士态！" data-lang="${course.id}">${renderAraraPose(getLevelAraraImg(lv), 70, 'Arara')}</button>
-          <div style="display:flex;gap:6px">
-            <button class="d-btn d-btn-ghost d-btn-sm" style="min-height:36px;padding:5px 11px" data-action="v8-open-poster">📸 战报海报</button>
-            <button class="d-btn d-btn-blue d-btn-sm" style="min-height:36px;padding:5px 11px" data-action="open-add-course">🌐 11语言</button>
-          </div>
+    <!-- 1:1 复刻国风全景个人中心头图（切换 11 门语言实时变身对应国家风景！）-->
+    <div class="v14-prof-hero">
+      ${renderCountryHeroMedia(course.id)}
+      <div class="v14-hero-scrim"></div>
+      <div class="v14-hero-top">
+        <div>
+          <button class="v14-hero-lang-pill" data-action="open-add-course" title="切换 11 门语言与对应国家风情">
+            ${course.flag}<span>${esc(course.shortLabel)}</span><span style="opacity:0.6;font-size:11px">▾</span>
+          </button>
+          <div><span class="v14-hero-league-pill">${leagueTitle}</span></div>
         </div>
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px">
-          <strong style="font-size:20px;font-weight:900">${esc(course.fullLabel)}探险家 · Lv.${lv}</strong>
-          <span class="c-tag" style="background:#FEF3C7;color:#92400E">${rankTitle}</span>
+        <button class="v14-hero-gear" data-action="v8-open-voice" title="语速与发音设置">⚙️</button>
+      </div>
+      <div class="v14-hero-bottom">
+        <div class="v14-hero-title-row">
+          <span class="v14-hero-title">${esc(heroMeta.titlePrefix)} · ${esc(heroMeta.honorTitle)}</span>
+          <span class="v14-hero-lv-badge">★ ${lv}级</span>
         </div>
-        <div style="font-size:12px;font-weight:700;color:#64748B;margin-top:3px">累计 ${profile.xp || 0} XP · 最高连胜 ${profile.best_streak || 0} 天 · 通话 ${profile.calls_completed || 0} 次</div>
+        <div>
+          <span class="v14-hero-stats-pill">
+            <span>🔥 ${profile.streak_days || 0} 连胜</span>
+            <span style="opacity:0.35">·</span>
+            <span>💎 ${profile.gems || 0} 宝石</span>
+            <span style="opacity:0.35">·</span>
+            <span>❤️ ${profile.hearts ?? 5} 生命</span>
+          </span>
+        </div>
       </div>
     </div>
 
-    <!-- 10-Costume Arara Showcase Wardrobe (Tap to Jump to Any Stage!) -->
+    <!-- 学习概览（1:1 复刻 2x2 亮彩 3D 渐变数据卡）-->
+    <div class="v14-sec-head">
+      <strong>学习概览</strong>
+      <button class="f-chip" style="padding:3px 10px;font-size:11.5px" data-action="v8-open-poster">📸 生成战报</button>
+    </div>
+    <div class="v14-kpi-grid">
+      <div class="v14-kpi-box" style="--k-grad:linear-gradient(135deg,#FF9B26,#FF6B1A);--k-deep:#D64E00;--k-sh:rgba(255,107,26,0.45)">
+        <span class="v14-kpi-ico">🔥</span>
+        <div><span class="v14-kpi-val">${profile.streak_days || 0} 天</span><span class="v14-kpi-lbl">连胜天数</span></div>
+      </div>
+      <div class="v14-kpi-box dark-txt" style="--k-grad:linear-gradient(135deg,#FFE047,#F8B916);--k-deep:#D49300;--k-sh:rgba(245,158,11,0.42)">
+        <span class="v14-kpi-ico">⚡</span>
+        <div><span class="v14-kpi-val">${(profile.xp || 0).toLocaleString()} XP</span><span class="v14-kpi-lbl">总经验值</span></div>
+      </div>
+      <div class="v14-kpi-box" style="--k-grad:linear-gradient(135deg,#42B8F8,#1689DB);--k-deep:#0E6AB3;--k-sh:rgba(28,176,246,0.42)">
+        <span class="v14-kpi-ico">📖</span>
+        <div><span class="v14-kpi-val">${stats.familiar + stats.master} 句</span><span class="v14-kpi-lbl">熟词+大师句</span></div>
+      </div>
+      <div class="v14-kpi-box" style="--k-grad:linear-gradient(135deg,#FF746B,#EE4444);--k-deep:#C62828;--k-sh:rgba(239,68,68,0.42)">
+        <span class="v14-kpi-ico">⭐</span>
+        <div><span class="v14-kpi-val">${stats.totalNodeStars} 星</span><span class="v14-kpi-lbl">关卡总星级</span></div>
+      </div>
+    </div>
+
+    <!-- 今日学习目标卡（带国风球标 + 宝箱奖励）-->
+    <div class="v14-goal-card">
+      <span style="font-size:30px;line-height:1;flex-shrink:0">🎯</span>
+      <div style="flex:1;min-width:0">
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:900;color:#0F172A">
+          <span>今日学习目标 · ${todayXp} / ${goalXp} XP</span>
+          <span style="color:#64748B;font-size:12.5px">${todayPct}%</span>
+        </div>
+        <div class="v14-goal-bar-wrap">
+          <div class="v14-goal-bar-fill" style="width:${Math.max(4, todayPct)}%"></div>
+          <span class="v14-goal-ball" style="left:${Math.max(6, Math.min(94, todayPct))}%">${heroMeta.ballIcon}</span>
+        </div>
+      </div>
+      <button class="v14-goal-chest" data-action="open-box" title="每日达标开启盲盒/宝箱">
+        <img src="./assets/avatars/parrot_chest_gold.png" alt="目标宝箱" width="38" height="38" style="width:38px;height:38px;object-fit:contain"/>
+        <span>+10 💎</span>
+      </button>
+    </div>
+
+    <!-- 本周连胜打卡卡（带国风主题草坪/主题条 + 火焰今日节点 + 守护卡）-->
+    <div class="v14-streak-card">
+      <div class="v14-streak-top">
+        <strong style="font-size:15px;color:#0F172A">🔥 本周连胜打卡 · ${profile.streak_days || 0} 天</strong>
+        <button class="v14-shield-pill" data-action="v8-buy-freeze">🛡️ 守护卡 (${freezes}) · 💎 200</button>
+      </div>
+      <div class="v14-streak-turf" style="--turf-grad:${heroMeta.turfGrad};--turf-line:${heroMeta.turfLine}">
+        ${days.map((d, i) => {
+          const isLit = wkSet.has(i) || ((profile.streak_days || 0) > 0 && i === dow);
+          const isToday = i === dow;
+          return `<div class="v14-st-day">
+            <span class="wk">${d}</span>
+            <div class="v14-st-orb ${isLit ? 'lit' : ''}">🔥</div>
+            <span class="st">${isToday ? '今日' : (isLit ? '已签' : '待签')}</span>
+          </div>`;
+        }).join('')}
+      </div>
+      <div style="font-size:11.5px;color:#64748B;font-weight:700;margin-top:8px">守护卡可在漏签 1 天时自动保住连胜 · 当前宝石：💎 ${profile.gems || 0}</div>
+    </div>
+
+    <!-- 分级成就勋章库（1:1 复刻六角徽章 2x2 卡片）-->
+    <div class="v14-sec-head">
+      <strong>分级成就勋章库 (${achievements.filter(a => a.ok).length}/${achievements.length})</strong>
+      <span style="font-size:12px;font-weight:800;color:#0284C7">阶段成长 ›</span>
+    </div>
+    <div class="v14-ach-grid">
+      ${tieredBadges.map(b => {
+        const pct = Math.min(100, Math.round((b.cur / b.target) * 100));
+        return `<div class="v14-ach-card">
+          <div class="v14-hex-shield" style="--hx-grad:${b.hx}">${b.ico}</div>
+          <div style="flex:1;min-width:0">
+            <div style="font-size:13px;font-weight:900;color:#0F172A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${b.name}</div>
+            <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:800;color:#64748B;margin:3px 0 4px">
+              <span style="color:${b.bar}">${pct}%</span><span>${b.cur} / ${b.target}${b.unit}</span>
+            </div>
+            <div class="p-rail" style="height:7px"><div class="p-fill" style="width:${Math.max(4, pct)}%;background:${b.bar}"></div></div>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+
+    <!-- iOS Grouped Tools & Settings -->
+    <div class="v9-ios-group">
+      <button class="v9-ios-row" data-action="v8-open-mic"><span>🎙️ 麦克风测试与环境噪声自检</span><span style="color:#64748B">检测 dB ›</span></button>
+      <button class="v9-ios-row" data-action="v8-open-voice"><span>🎚️ 5 档发音语速 & 男女声偏好</span><span style="color:#64748B">${profile.default_rate || 1.0}x ›</span></button>
+      <button class="v9-ios-row" data-action="v8-open-storage"><span>💾 离线语音包与存储空间管理</span><span style="color:#64748B">查看/清理 ›</span></button>
+      <button class="v9-ios-row" data-action="v8-open-pron"><span>📘 ${esc(course.fullLabel)}发音核心指南</span><span style="color:#64748B">速查 ›</span></button>
+    </div>
+
+    <!-- 10-Costume Arara Showcase Wardrobe (Preserved!) -->
     <div class="w-card" style="margin-bottom:14px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:9px">
         <strong style="font-size:15px">🦜 Arara 10 大阶段主题装扮图鉴</strong>
@@ -640,52 +890,6 @@ export function renderV9ProfileView({ course, profile, items, cards, stats, achi
           </button>
         `).join('')}
       </div>
-    </div>
-
-    <!-- 2x2 Tactile KPIs -->
-    <div class="profile-kpi-grid">
-      <div class="kpi-card"><span style="font-size:26px">🔥</span><div><strong>${profile.streak_days || 0} 天</strong><span>连胜天数</span></div></div>
-      <div class="kpi-card"><span style="font-size:26px">⚡</span><div><strong>${(profile.xp || 0).toLocaleString()}</strong><span>总经验值 XP</span></div></div>
-      <div class="kpi-card"><span style="font-size:26px">📖</span><div><strong>${stats.familiar + stats.master} 句</strong><span>熟词+大师句</span></div></div>
-      <div class="kpi-card"><span style="font-size:26px">⭐</span><div><strong>${stats.totalNodeStars} 星</strong><span>关卡总星级</span></div></div>
-    </div>
-
-    <!-- Daily Goal Progress -->
-    <div class="w-card" style="margin-bottom:14px">
-      <div style="display:flex;justify-content:space-between;font-size:13.5px;font-weight:900;margin-bottom:6px">
-        <span>🎯 今日学习目标</span>
-        <span style="color:#16A34A">${profile.today_xp || 0} / ${profile.daily_goal_xp || 60} XP (${todayPct}%)</span>
-      </div>
-      <div class="p-rail"><div class="p-fill" style="width:${Math.max(4, todayPct)}%;background:#58CC02"></div></div>
-    </div>
-
-    <!-- 7-Day Flame Chain -->
-    ${renderV8StreakChainCard({ streak: profile.streak_days || 0, freezes, gems: profile.gems || 0, weekCheckins })}
-
-    <!-- Tiered Achievement Badges -->
-    <div class="w-card" style="margin-bottom:14px">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-        <strong style="font-size:15px">🏅 分级成就勋章库（${achievements.filter(a => a.ok).length}/${achievements.length}）</strong>
-        <span class="c-tag" style="background:#FEF3C7;color:#92400E">阶段成长</span>
-      </div>
-      <div class="grid-2" style="margin-bottom:10px">
-        ${tieredBadges.map(b => {
-          const pct = Math.min(100, Math.round((b.cur / b.target) * 100));
-          return `<div class="w-card" style="padding:10px 11px;background:${b.bg};border:1.5px solid ${b.bd}">
-            <div style="font-size:13px;font-weight:900">${b.ico} ${b.name}</div>
-            <div class="p-rail" style="margin:6px 0 4px;height:8px"><div class="p-fill" style="width:${pct}%;background:#F59E0B"></div></div>
-            <div style="font-size:11px;font-weight:800;color:#475569">${pct}% · ${b.cur}/${b.target}${b.unit}</div>
-          </div>`;
-        }).join('')}
-      </div>
-    </div>
-
-    <!-- iOS Grouped Tools & Settings -->
-    <div class="v9-ios-group">
-      <button class="v9-ios-row" data-action="v8-open-mic"><span>🎙️ 麦克风测试与环境噪声自检</span><span style="color:#64748B">检测 dB ›</span></button>
-      <button class="v9-ios-row" data-action="v8-open-voice"><span>🎚️ 5 档发音语速 & 男女声偏好</span><span style="color:#64748B">${profile.default_rate || 1.0}x ›</span></button>
-      <button class="v9-ios-row" data-action="v8-open-storage"><span>💾 离线语音包与存储空间管理</span><span style="color:#64748B">查看/清理 ›</span></button>
-      <button class="v9-ios-row" data-action="v8-open-pron"><span>📘 ${esc(course.fullLabel)}发音核心指南</span><span style="color:#64748B">速查 ›</span></button>
     </div>
 
     <!-- Groq Whisper Free Speech Recognition Card -->
@@ -784,10 +988,16 @@ export function renderV9ProfileView({ course, profile, items, cards, stats, achi
 }
 
 export function renderV9VictoryCard({ ses, acc, isBlitz, prevBest }) {
-  const stars = acc >= 90 ? 3 : acc >= 60 ? 2 : 1;
+  const starPass = ses.starPass || 1;
+  const stars = ses.nodeKey ? Math.min(3, ses.earnedStars || starPass) : (acc >= 90 ? 3 : acc >= 60 ? 2 : 1);
+  const canUpgradeNext = Boolean(ses.nodeKey && ses.dayMeta && stars < 3);
+  const nextPass = Math.min(3, stars + 1);
   const wrongCnt = (ses.wrongs || []).length;
   const comboBonus = (ses.maxCombo || 0) * 2;
-  const ribbonText = acc >= 95 ? 'PERFEITO! 完美过关' : acc >= 75 ? 'EXCELENTE! 干得漂亮' : 'BOM TRABALHO! 继续加油';
+  const passNames = ['', '第 1 遍 · 理解入门 ★', '第 2 遍 · 语境变式升级 ★★', '第 3 遍 · 母语盲听实战 ★★★'];
+  const ribbonText = ses.nodeKey
+    ? `${passNames[starPass] || '微课通关'} · 达成！`
+    : (acc >= 95 ? 'PERFEITO! 完美过关' : acc >= 75 ? 'EXCELENTE! 干得漂亮' : 'BOM TRABALHO! 继续加油');
   const mascot = isBlitz ? './assets/avatars/parrot_party.png'
     : stars === 3 ? './assets/avatars/parrot_victory.png'
     : './assets/avatars/parrot_trophy.png';
@@ -808,22 +1018,27 @@ export function renderV9VictoryCard({ ses, acc, isBlitz, prevBest }) {
       <div style="position:relative;z-index:2;margin:10px 0 4px">
         ${renderAraraPose(mascot, 124, 'Arara 庆祝')}
       </div>
-      <h2 style="position:relative;z-index:2;margin:2px 0 4px;font-size:24px;font-weight:900;color:#0F172A">
-        ${isBlitz ? `50题冲刺：${ses.correctCount} / ${ses.queue.length} 分` : '恭喜通关！太棒啦！'}
+      <h2 style="position:relative;z-index:2;margin:2px 0 4px;font-size:23px;font-weight:900;color:#0F172A">
+        ${isBlitz ? `50题冲刺：${ses.correctCount} / ${ses.queue.length} 分` : stars >= 3 ? '🏆 3 星全满！彻底掌握！' : `点亮第 ${stars} 颗星！太棒啦！`}
       </h2>
       <div style="position:relative;z-index:2;font-size:12.5px;font-weight:800;color:#64748B;margin-bottom:12px">
-        ${isBlitz ? `历史最高 ${prevBest}/50 · 正确率 ${acc}%` : 'Parabéns! 你的口语流利度又进了一大步！'}
+        ${isBlitz ? `历史最高 ${prevBest}/50 · 正确率 ${acc}%` : canUpgradeNext ? `下一遍将略有变化并升级难度：${nextPass === 2 ? '自然语速 + 地道语境变式' : '快语盲听 + 拼句与开口输出'}` : '三遍螺旋巩固完成，记忆牢固度翻倍！'}
       </div>
       <div class="profile-kpi-grid" style="position:relative;z-index:2;margin:0 0 10px">
         <div class="kpi-card" style="background:#EFF8FF;border-color:#BAE6FD;justify-content:center"><div><strong style="color:#0284C7">⚡ +${ses.xpEarned} XP</strong><span>经验值</span></div></div>
         <div class="kpi-card" style="background:#ECFDF5;border-color:#A7F3D0;justify-content:center"><div><strong style="color:#15803D">🎯 ${acc}%</strong><span>准确率</span></div></div>
       </div>
-      <div style="position:relative;z-index:2;background:#FEF9C3;border:1.5px solid #FDE047;border-radius:14px;padding:7px 10px;font-size:12px;font-weight:900;color:#854D0E;margin-bottom:14px">
-        🎁 基础 ${Math.max(0, ses.xpEarned - comboBonus)} XP · 连击加成 +${comboBonus} XP · 宝石 +10 💎 · 盲盒 +1
+      <div style="position:relative;z-index:2;background:#FEF9C3;border:1.5px solid #FDE047;border-radius:14px;padding:7px 10px;font-size:12px;font-weight:900;color:#854D0E;margin-bottom:12px">
+        🎁 基础 ${Math.max(0, ses.xpEarned - comboBonus)} XP · 连击 +${comboBonus} XP · 宝石 +${stars >= 3 ? 15 : 10} 💎 · 盲盒 +1
       </div>
+      ${canUpgradeNext ? `
+        <button class="d-btn d-btn-green" style="position:relative;z-index:2;width:100%;margin-bottom:8px" data-action="v11-launch-day" data-lang="${esc(ses.dayMeta.lang)}" data-day="${ses.dayMeta.dayNo}" data-scidx="${ses.dayMeta.scIdx}" data-key="${esc(ses.nodeKey)}" data-pass="${nextPass}">
+          ${nextPass === 2 ? '🚀 继续第 2 遍 · 变式升级（点亮 ★★）→' : '🔥 冲击第 3 遍 · 母语实战（点亮 ★★★）→'}
+        </button>
+      ` : ''}
       <div class="grid-2" style="position:relative;z-index:2">
-        <button class="d-btn d-btn-green" data-action="close-lesson">继续前进 →</button>
-        ${wrongCnt > 0 ? `<button class="d-btn d-btn-orange" data-action="v8-review-wrong">回顾错题 (${wrongCnt})</button>` : `<button class="d-btn d-btn-gold" data-action="finish-open-box">去开盲盒 🎁</button>`}
+        <button class="d-btn ${canUpgradeNext ? 'd-btn-ghost' : 'd-btn-green'}" data-action="close-lesson">返回学习地图</button>
+        ${wrongCnt > 0 ? `<button class="d-btn d-btn-orange" data-action="v8-review-wrong">复盘错题 (${wrongCnt})</button>` : `<button class="d-btn d-btn-gold" data-action="finish-open-box">去开盲盒 🎁</button>`}
       </div>
     </div>
   `;

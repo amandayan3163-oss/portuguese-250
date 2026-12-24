@@ -7,6 +7,19 @@
 
 import { shuffle, tokenizePt } from './srs-cross-modal.js';
 
+function smartTokens(text = '') {
+  const spaced = tokenizePt(text);
+  if (spaced.length >= 3) return spaced;
+  const raw = String(text || '').replace(/[。？！?!.,、\s]+/g, '');
+  if (raw.length < 4) return spaced;
+  const chunks = [];
+  const step = raw.length >= 10 ? 3 : 2;
+  for (let i = 0; i < raw.length; i += step) {
+    chunks.push(raw.slice(i, i + step));
+  }
+  return chunks.slice(0, 6);
+}
+
 export const GAME_RANKS = [
   { min: 0, label: '🌱 新芽学徒', color: '#58CC02' },
   { min: 150, label: '🥉 青铜速手', color: '#CD7F32' },
@@ -103,7 +116,7 @@ export function attemptMatch(board, side, idx) {
  */
 export function initBubbleGame(sentences, roundCount = 6) {
   const candidates = shuffle(sentences.filter(s => {
-    const toks = tokenizePt(s.pt_br);
+    const toks = smartTokens(s.pt_br);
     return toks.length >= 3 && toks.length <= 7;
   }));
   const rounds = candidates.slice(0, roundCount).map(s => makeBubbleRound(s, candidates));
@@ -120,12 +133,12 @@ export function initBubbleGame(sentences, roundCount = 6) {
 }
 
 function makeBubbleRound(sentence, pool) {
-  const targetTokens = tokenizePt(sentence.pt_br);
+  const targetTokens = smartTokens(sentence.pt_br);
   const colors = ['#58CC02', '#1CB0F6', '#FF9600', '#CE82FF', '#FF4B4B', '#00CD9C'];
   const distractors = [];
   const used = new Set(targetTokens.map(t => t.toLowerCase()));
   for (const s of shuffle(pool).slice(0, 10)) {
-    for (const w of tokenizePt(s.pt_br)) {
+    for (const w of smartTokens(s.pt_br)) {
       if (distractors.length >= 2) break;
       if (!used.has(w.toLowerCase()) && w.length >= 2) {
         used.add(w.toLowerCase());
@@ -286,19 +299,21 @@ export function flipMemoryCard(game, uid) {
  */
 export function initClozeGame(sentences, roundCount = 10) {
   const candidates = shuffle(sentences.filter(s => {
-    const toks = tokenizePt(s.pt_br);
-    return toks.length >= 4 && toks.some(t => t.length >= 4);
+    const toks = smartTokens(s.pt_br);
+    return toks.length >= 3 && toks.some(t => t.length >= 2);
   }));
   const wordPool = Array.from(new Set(
-    sentences.flatMap(s => tokenizePt(s.pt_br)).filter(w => w.length >= 4)
+    sentences.flatMap(s => smartTokens(s.pt_br)).filter(w => w.length >= 2)
   ));
   const picked = candidates.slice(0, roundCount);
   const rounds = picked.map((s) => {
-    const toks = tokenizePt(s.pt_br);
+    const toks = smartTokens(s.pt_br);
     const eligible = toks.filter(w => w.length >= 4);
-    const answer = eligible[Math.floor(Math.random() * eligible.length)] || toks[0];
-    const escaped = answer.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const promptPt = s.pt_br.replace(new RegExp(`\\b${escaped}\\b`, 'i'), '_____');
+    const pickFrom = eligible.length ? eligible : toks.filter(w => w.length >= 2);
+    const answer = pickFrom[Math.floor(Math.random() * pickFrom.length)] || toks[0];
+    const promptPt = s.pt_br.includes(answer)
+      ? s.pt_br.replace(answer, '_____')
+      : s.pt_br.replace(new RegExp(answer.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), '_____');
     const distractors = shuffle(wordPool.filter(w => w.toLowerCase() !== answer.toLowerCase())).slice(0, 3);
     const options = shuffle([
       { text: answer, correct: true },

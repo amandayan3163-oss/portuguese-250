@@ -3,6 +3,7 @@
  * 全部使用纯静态 HTML/CSS/SVG + 本地真实 Web API（零后端 / 零虚假数据）
  */
 import { renderCharacter } from './mascots.js';
+import { renderErrorReviewCard } from '../engine/error-review.js';
 import {
   PRON_GUIDES,
   GRAMMAR_FLIP_CARDS,
@@ -194,12 +195,33 @@ export function renderV8Modal(modal, ctx) {
   const { type, payload } = modal;
 
   if (type === 'v8_scene_preview') {
-    const { title, kicker, sentences, starsMap, courseLang, launchAttrs, theme } = payload;
+    const { title, kicker, sentences, starsMap, courseLang, launchAttrs, theme, curStars = 0 } = payload;
+    const safeStars = Math.max(0, Math.min(3, Number(curStars) || 0));
+    const nextPass = safeStars < 3 ? safeStars + 1 : 3;
+    const passDefs = [
+      { p: 1, star: '★', name: '第1遍·入门', sub: '慢速精听+认读' },
+      { p: 2, star: '★★', name: '第2遍·变式', sub: '自然语速+句型变化' },
+      { p: 3, star: '★★★', name: '第3遍·实战', sub: '快语盲听+开口输出' }
+    ];
     return `<div class="modal-bg" data-action="close-modal-bg"><div class="modal-card" style="max-width:480px">
-      <div style="background:${theme.bg};border:1.5px solid ${theme.bd};border-radius:18px;padding:13px 15px;margin-bottom:12px;color:${theme.ink}">
-        <span style="font-size:11px;font-weight:900;opacity:0.85">${esc(kicker)}</span>
+      <div style="background:${theme.bg};border:1.5px solid ${theme.bd};border-radius:18px;padding:13px 15px;margin-bottom:10px;color:${theme.ink}">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+          <span style="font-size:11px;font-weight:900;opacity:0.85">${esc(kicker)}</span>
+          <span style="font-size:16px;letter-spacing:2px;color:#F59E0B">${'★'.repeat(safeStars)}${'☆'.repeat(3 - safeStars)}</span>
+        </div>
         <h3 style="margin:3px 0 2px;font-size:19px">${esc(title)}</h3>
-        <div style="font-size:12px;font-weight:700">共 ${sentences.length} 句核心闯关 · 达成 80%+ 即可点亮星星</div>
+        <div style="font-size:12px;font-weight:700">每节微课 3 遍螺旋升级（略作变化渐进）· 集齐 3 颗星彻底掌握！</div>
+      </div>
+      <div class="v14-spiral-grid">
+        ${passDefs.map(pd => {
+          const isDone = safeStars >= pd.p;
+          const isNext = !isDone && pd.p === nextPass;
+          return `<button class="v14-spiral-btn ${isDone ? 'done' : isNext ? 'next' : ''}" ${launchAttrs} data-pass="${pd.p}">
+            <span style="font-size:13px;color:${isDone ? '#16A34A' : '#F59E0B'}">${isDone ? '✓ ' + pd.star : pd.star}</span>
+            <strong>${pd.name}</strong>
+            <small>${pd.sub}</small>
+          </button>`;
+        }).join('')}
       </div>
       <div style="margin-bottom:12px">
         ${sentences.map((s, i) => `
@@ -209,16 +231,13 @@ export function renderV8Modal(modal, ctx) {
               <div style="font-size:11.5px;color:#64748B;font-weight:700">${esc(s.zh)}</div>
             </div>
             <button class="spk-flat-btn" data-action="speak-text" data-lang="${esc(courseLang)}" data-text="${esc(s.pt_br)}" title="朗读">🔊</button>
-            <span class="c-tag" style="background:${starsMap[s.id] ? '#DCFCE7' : '#FEF3C7'};color:${starsMap[s.id] ? '#166534' : '#92400E'}">${starsMap[s.id] ? '✓ 已练' : '待解锁'}</span>
+            <span class="c-tag" style="background:${starsMap[s.id] ? '#DCFCE7' : '#FEF3C7'};color:${starsMap[s.id] ? '#166534' : '#92400E'}">${starsMap[s.id] ? '✓ 已练' : '核心句'}</span>
           </div>
         `).join('')}
       </div>
-      <div class="w-card" style="background:#F8FAFC;padding:10px 12px;margin-bottom:12px;font-size:12px;font-weight:800;color:#475569">
-        🏆 通关奖励：<b>+${theme.xp || 15} XP</b> &nbsp;|&nbsp; 🔥 连胜 +1 天 &nbsp;|&nbsp; 🎁 满 2 课解锁单元宝箱
-      </div>
-      <button class="d-btn d-btn-green" style="width:100%" ${launchAttrs}>
-        开始挑战 · 闯关第 1 句 🚀
-        <span class="cta-sub">即将学习「${esc((sentences[0]?.pt_br || '').slice(0, 26))}」</span>
+      <button class="d-btn d-btn-green" style="width:100%" ${launchAttrs} data-pass="${nextPass}">
+        ${safeStars >= 3 ? '🏆 重温第 3 遍 · 母语级巩固 🚀' : `开始第 ${nextPass} 遍 · 点亮第 ${nextPass} 颗星 ★ 🚀`}
+        <span class="cta-sub">${nextPass === 1 ? '0.88x 清晰听读 + 核心词热身' : nextPass === 2 ? '1.0x 自然语速 + 地道语境变式升级' : '1.08x 快语盲听 + 拼句与开口输出'}</span>
       </button>
       <button class="d-btn d-btn-ghost d-btn-sm" style="width:100%;margin-top:8px" data-action="close-modal">先逛逛</button>
     </div></div>`;
@@ -1178,7 +1197,12 @@ export function renderV8LabOverlay(lab, course, profile = {}) {
             </span>
           `}
         </div>
-        <div class="lesson-body" style="padding:14px 16px 28px">${body}</div>
+        <div class="lesson-body" style="padding:14px 16px 28px">
+          ${body}
+          ${(!lab.done && ((lab.feedback && !lab.feedback.ok && lab.feedback.review) || lab.wrongReview))
+            ? renderErrorReviewCard(lab.feedback?.review || lab.wrongReview, course.ttsLang)
+            : ''}
+        </div>
       </div>
     </div>
   `;

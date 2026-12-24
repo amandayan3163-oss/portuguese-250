@@ -13,6 +13,7 @@ import {
   POLYGLOT_SCENES,
   POLYGLOT_TOTAL_PER_LANG,
   getPolyglotLessonSlice,
+  getPolyglotProgressiveDaySlice,
   getPolyglotBatch,
   getPolyglotSentenceAt
 } from './polyglot-engine.js';
@@ -22,6 +23,7 @@ export {
   POLYGLOT_SCENES,
   POLYGLOT_TOTAL_PER_LANG,
   getPolyglotLessonSlice,
+  getPolyglotProgressiveDaySlice,
   getPolyglotBatch,
   getPolyglotSentenceAt,
   PTPT_VOCAB_PAIRS,
