@@ -2309,6 +2309,7 @@ body {
   display: flex; align-items: stretch; justify-content: center;
   overflow-y: auto;
 }
+.modal-bg { z-index: 1200 !important; }
 .auth-phone-frame {
   position: relative; width: 100%; max-width: 460px; min-height: 100dvh;
   background: linear-gradient(155deg, #D9EFFB 0%, #EEF8FD 46%, #FBF5E4 100%);

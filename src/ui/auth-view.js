@@ -77,7 +77,7 @@ export function renderAuthLoginPage(authState, { reason = 'manual', loading = fa
             <p>和全球学习者一起轻松掌握多国语言 · Learn Any Language</p>
             ${isUpgradeHint ? `
               <div class="auth-upgrade-badge">
-                🔒 绑定后保留当前游客（<code>${esc(shortGuest)}</code>）全部进度、连胜与宝石
+                🔒 绑定后无损保留游客 <code>${esc(shortGuest)}</code> 全部进度与宝石
               </div>
             ` : ''}
           </div>
