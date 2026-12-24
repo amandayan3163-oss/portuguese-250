@@ -66,21 +66,21 @@ import {
 } from '../data/curriculum/three-year-engine.js';
 
 const UNIT_THEMES = [
-  { name: '翠绿', color: '#16A34A', deep: '#0E7033' },
-  { name: '暖金', color: '#F59E0B', deep: '#B45309' },
-  { name: '珊瑚', color: '#F97316', deep: '#C2410C' },
-  { name: '莓果', color: '#8B5CF6', deep: '#6D28D9' },
-  { name: '青玉', color: '#0D9488', deep: '#0F766E' },
-  { name: '玫瑰', color: '#E11D48', deep: '#9F1239' }
+  { name: '羽绿', color: '#58CC02', deep: '#46A302' },
+  { name: '天蓝', color: '#1CB0F6', deep: '#1899D6' },
+  { name: '狐橙', color: '#FF9600', deep: '#E08600' },
+  { name: '甲紫', color: '#CE82FF', deep: '#A568CC' },
+  { name: '薄荷', color: '#00CD9C', deep: '#00A37B' },
+  { name: '莓粉', color: '#FF86D0', deep: '#E05BB0' }
 ];
 
 const TIER_PILL_COLORS = {
-  T1: ['#16A34A', '#0E7033'],
-  T2: ['#0284C7', '#075985'],
-  T3: ['#8B5CF6', '#6D28D9'],
-  T4: ['#F59E0B', '#B45309'],
-  T5: ['#EA580C', '#9A3412'],
-  T6: ['#E11D48', '#9F1239']
+  T1: ['#58CC02', '#46A302'],
+  T2: ['#1CB0F6', '#1899D6'],
+  T3: ['#CE82FF', '#A568CC'],
+  T4: ['#FF9600', '#E08600'],
+  T5: ['#FF4B4B', '#EA2B2B'],
+  T6: ['#00CD9C', '#00A37B']
 };
 
 function isStandalonePwa() {
@@ -505,33 +505,33 @@ function renderRightWidgets(stats) {
         }).join('')}
       </div>
 
-      <div class="w-card" style="background:linear-gradient(125deg,#0D7A3B 0%,#16A34A 65%,#EAB308 135%);border-color:#FFCB05;border-bottom-color:#084C24;color:#fff">
+      <div class="w-card" style="background:linear-gradient(125deg,#58CC02 0%,#39B948 100%);border:none;border-bottom:5px solid #46A302;color:#fff">
         <div style="display:flex;align-items:center;gap:9px;margin-bottom:8px">
           <img src="./assets/ui/emblem_celpe.png" alt="Celpe-Bras" class="ui-emblem float" width="44" height="44"/>
           <div style="min-width:0">
-            <strong style="font-size:14px;display:block;color:#FEF08A">巴西入籍 · Celpe-Bras</strong>
-            <div style="font-size:11px;font-weight:800;color:rgba(255,255,255,0.92)">口试 ${state.citizenshipProgress.oral.length}/${state.citizenshipData.oral.length || 20} · 议题 ${state.citizenshipProgress.topics.length}/${state.citizenshipData.topics.length || 10} · 模板 ${state.citizenshipProgress.writing.length}/${state.citizenshipData.writing.length || 4} · 听写 ${state.citizenshipProgress.listening.length}/${state.citizenshipData.listening.length || 5}</div>
+            <strong style="font-size:14px;display:block;color:#FFFFFF">巴西入籍 · Celpe-Bras</strong>
+            <div style="font-size:11px;font-weight:700;color:rgba(255,255,255,0.92)">口试 ${state.citizenshipProgress.oral.length}/${state.citizenshipData.oral.length || 20} · 议题 ${state.citizenshipProgress.topics.length}/${state.citizenshipData.topics.length || 10} · 模板 ${state.citizenshipProgress.writing.length}/${state.citizenshipData.writing.length || 4} · 听写 ${state.citizenshipProgress.listening.length}/${state.citizenshipData.listening.length || 5}</div>
           </div>
         </div>
         <button class="d-btn d-btn-gold d-btn-sm" style="width:100%" data-action="tab" data-val="citizenship">进入专项备考 →</button>
       </div>
 
-      <div class="w-card" style="background:linear-gradient(135deg,#F3E8FF,#E0F2FE);border-color:#A855F7;border-bottom-color:#6B32B8">
+      <div class="w-card" style="background:#FFFFFF;border-color:#E5E5E5">
         <div style="display:flex;align-items:center;gap:11px;margin-bottom:9px">
           ${renderCharacter('leo', 'talk', 54)}
           <div>
-            <strong style="font-size:14.5px;display:flex;align-items:center;gap:5px;color:#3B0764"><img src="./assets/ui/emblem_call.png" alt="" class="ui-emblem" width="24" height="24"/>里奥树蛙陪你打电话</strong>
-            <span style="font-size:11.5px;font-weight:800;color:#6B21A8">${VOICE_CALLS.length} 套真实巴西生活对话</span>
+            <strong style="font-size:14.5px;display:flex;align-items:center;gap:5px;color:#A568CC"><img src="./assets/ui/emblem_call.png" alt="" class="ui-emblem" width="24" height="24"/>里奥树蛙陪你打电话</strong>
+            <span style="font-size:11.5px;font-weight:700;color:var(--ink-500)">${VOICE_CALLS.length} 套真实巴西生活对话</span>
           </div>
         </div>
         <button class="d-btn d-btn-purple d-btn-sm" style="width:100%" data-action="start-call" data-id="call_cafe">立即接通：咖啡馆点单</button>
       </div>
 
-      <div class="w-card" style="background:linear-gradient(135deg,#FFFBEB,#E0F2FE);border-color:#F59E0B;border-bottom-color:#B45309">
+      <div class="w-card" style="background:#FFFFFF;border-color:#E5E5E5">
         <div style="display:flex;align-items:center;gap:11px;margin-bottom:9px">
           ${renderCharacter('sami', 'cheer', 54)}
           <div>
-            <strong style="font-size:14.5px;display:flex;align-items:center;gap:5px;color:#78350F"><img src="./assets/ui/emblem_games.png" alt="" class="ui-emblem" width="24" height="24"/>积累小游戏段位</strong>
+            <strong style="font-size:14.5px;display:flex;align-items:center;gap:5px;color:#E08600"><img src="./assets/ui/emblem_games.png" alt="" class="ui-emblem" width="24" height="24"/>积累小游戏段位</strong>
             <span style="font-size:12px;font-weight:900;color:${rank.color}">${rank.label} · ${getAllGamePoints(state.profile)} 分</span>
           </div>
         </div>
@@ -558,7 +558,7 @@ function renderLearnTab(stats) {
 
   const tierPills = state.manifest.tiers.map(t => {
     const [tc, td] = TIER_PILL_COLORS[t.tier] || ['#16A34A', '#0E7033'];
-    const activeStyle = t.tier === tierObj.tier ? `style="background:linear-gradient(180deg,${tc},${td});border-color:${td};border-bottom-color:#2C1A10"` : '';
+    const activeStyle = t.tier === tierObj.tier ? `style="background:${tc};border-bottom:4px solid ${td}"` : '';
     return `<button class="t-pill ${t.tier === tierObj.tier ? 'active' : ''}" ${activeStyle} data-action="switch-tier" data-tier="${t.tier}">
       ${t.tier} · ${esc(t.name)}
     </button>`;
@@ -645,7 +645,7 @@ function renderLearnTab(stats) {
       const mascotQuotes = ['Bora! 冲!', '每天20分钟稳!', '听准鼻化音~', '摘满三颗星!'];
       const starStr = [1, 2, 3].map(s => s <= n.stars ? '⭐' : '<span style="opacity:.25">⭐</span>').join('');
       const unitHeader = n.unitNo !== lastUnit ? `
-        <div class="unit-header-bar" style="background:linear-gradient(115deg,${uTheme.color},${uTheme.deep})">
+        <div class="unit-header-bar" style="background:${uTheme.color};border-bottom-color:${uTheme.deep}">
           <div>
             <strong style="font-size:14.5px;display:block">第 ${n.unitNo} 单元 · ${esc(n.scene)}微课</strong>
             <span style="font-size:11.5px;font-weight:800;opacity:.92">每课 10 词 + 5 句 · ~20 分钟</span>
@@ -665,9 +665,9 @@ function renderLearnTab(stats) {
       ` : showChar ? `
         <div class="side-mascot ${sideClass}">${renderCharacter(sideMascotKey, 'cheer', 68)}<span class="mascot-bubble">${mascotQuotes[k % 4]}</span></div>
       ` : '';
-      const ringColor = n.stars === 3 ? '#FACC15' : uTheme.color;
-      const btnBg = n.stars === 3 ? 'linear-gradient(180deg,#FDE047,#EAB308)' : `linear-gradient(180deg,${uTheme.color},${uTheme.deep})`;
-      const btnLip = n.stars === 3 ? '#A16207' : '#2C1A10';
+      const ringColor = n.stars === 3 ? '#FFC800' : uTheme.color;
+      const btnBg = n.stars === 3 ? '#FFC800' : uTheme.color;
+      const btnLip = n.stars === 3 ? '#E5B400' : uTheme.deep;
       return `
         ${unitHeader}
         <div class="snake-row">
@@ -676,7 +676,7 @@ function renderLearnTab(stats) {
             ${isCur ? `<div class="start-bubble">今日微课!</div>` : ''}
             <div class="ring-wrap ${isCur ? 'pulse' : ''}">
               <svg width="92" height="92" viewBox="0 0 92 92">
-                <circle cx="46" cy="46" r="${r}" fill="none" stroke="#E8D7C0" stroke-width="6.5"/>
+                <circle cx="46" cy="46" r="${r}" fill="none" stroke="#E5E5E5" stroke-width="6.5"/>
                 <circle cx="46" cy="46" r="${r}" fill="none" stroke="${ringColor}" stroke-width="6.5"
                   stroke-linecap="round" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/>
               </svg>
@@ -730,7 +730,7 @@ function renderLearnTab(stats) {
         <p>每课轻松学 <strong>10 新词 + 5 句话</strong> · 核心 <strong>${stats.total}</strong> 句 (${Math.ceil(stats.total / 5)}课) + 24细场景 <strong>${stats.matrixCount.toLocaleString()}</strong> 句（总计 <strong>${stats.grandTotalSentences.toLocaleString()}</strong> 句）+ <strong>${VOICE_CALLS.length}</strong> 套通话</p>
         <div class="hero-xp-row">
           <span>XP ${lvPct}/100</span>
-          <div class="p-rail" style="flex:1;max-width:220px"><div class="p-fill" style="width:${Math.max(4, lvPct)}%;background:linear-gradient(90deg,#FFCB05,#FFF176)"></div></div>
+          <div class="p-rail" style="flex:1;max-width:220px"><div class="p-fill" style="width:${Math.max(4, lvPct)}%;background:#FFC800"></div></div>
         </div>
         <div class="hero-cta-row">
           <button class="d-btn d-btn-green d-btn-sm" style="min-height:40px;padding:8px 15px" data-action="start-quick">🚀 今日微课(5句+10词)</button>
@@ -930,10 +930,10 @@ function renderCitizenshipTab() {
         <span class="cit-prog-pill">议题 ${topicDone}/${topicTot}</span>
         <span class="cit-prog-pill">模板 ${writeDone}/${writeTot}</span>
         <span class="cit-prog-pill">听写 ${listenDone}/${listenTot}</span>
-        <span class="cit-prog-pill" style="background:#FFCB05;color:#091734;border-color:#091734">总进度 ${pct}%</span>
+        <span class="cit-prog-pill" style="background:#FFC800;color:#5C4300">总进度 ${pct}%</span>
       </div>
-      <div class="p-rail" style="margin-bottom:9px"><div class="p-fill" style="width:${Math.max(2, pct)}%;background:linear-gradient(90deg,#FFCB05,#6FF58F)"></div></div>
-      <div class="speed-pills" style="margin-top:0"><span style="font-size:11.5px;font-weight:900;color:#FEF9C3;align-self:center">语速：</span>${ratePills}</div>
+      <div class="p-rail" style="margin-bottom:9px;background:rgba(255,255,255,0.32)"><div class="p-fill" style="width:${Math.max(2, pct)}%;background:#FFC800"></div></div>
+      <div class="speed-pills" style="margin-top:0"><span style="font-size:11.5px;font-weight:900;color:#FFFFFF;align-self:center">语速：</span>${ratePills}</div>
     </div>
     <div class="cit-sub-tabs">
       <button class="cit-tab-btn ${state.citSub === 'oral' ? 'active' : ''}" data-action="cit-sub" data-val="oral">🗣️ 口试破冰 (${oralDone}/${oralTot})</button>
@@ -955,7 +955,7 @@ function renderCallsTab() {
     : VOICE_CALLS.filter(c => String(c.year) === String(state.callYearFilter));
 
   return `
-    <div class="hero-banner" style="background:linear-gradient(125deg,#5B21B6 0%,#7C3AED 58%,#A855F7 100%);border-color:#FDE047;border-bottom-color:#3B0764">
+    <div class="hero-banner" style="background:linear-gradient(125deg,#CE82FF 0%,#9B5DE5 100%);border-bottom-color:#A568CC">
       <div style="flex:1">
         <div class="hero-lv-ribbon"><span>🎙️ 语音通讯室</span><span>·</span><span>${VOICE_CALLS.length} 套全场景</span></div>
         <h1>里奥拍组 · 语音通话实战</h1>
@@ -1001,7 +1001,7 @@ function renderGamesTab() {
   const rank = getGameRank(totalPts);
   const nextGap = rank.next ? rank.next.min - totalPts : 0;
   return `
-    <div class="hero-banner" style="background:linear-gradient(125deg,#B45309 0%,#EA580C 58%,#F59E0B 100%);border-color:#FDE047;border-bottom-color:#7C2D12">
+    <div class="hero-banner" style="background:linear-gradient(125deg,#FFC800 0%,#FF9600 100%);border-bottom-color:#E08600">
       <div style="flex:1">
         <div class="hero-lv-ribbon"><span>⚡ 萨米游乐场</span><span>·</span><span>5 大互动游戏</span></div>
         <h1>五款小游戏竞技场</h1>
@@ -1012,7 +1012,7 @@ function renderGamesTab() {
     </div>
 
     <div class="games-grid">
-      <div class="game-tile" style="background:linear-gradient(145deg,#EA580C,#F59E0B)">
+      <div class="game-tile" style="background:#FF9600;border-bottom-color:#E08600">
         <div style="display:flex;justify-content:space-between;align-items:center">
           <span style="font-size:36px">⚡</span>
           <span style="background:rgba(44,26,16,0.22);padding:3px 9px;border-radius:999px;font-size:11px;font-weight:900">75秒 · 补位</span>
@@ -1025,7 +1025,7 @@ function renderGamesTab() {
         <button class="d-btn d-btn-gold" data-action="start-match">▶ 开始连连看</button>
       </div>
 
-      <div class="game-tile" style="background:linear-gradient(145deg,#0284C7,#0EA5E9)">
+      <div class="game-tile" style="background:#1CB0F6;border-bottom-color:#1899D6">
         <div style="display:flex;justify-content:space-between;align-items:center">
           <span style="font-size:36px">🫧</span>
           <span style="background:rgba(44,26,16,0.22);padding:3px 9px;border-radius:999px;font-size:11px;font-weight:900">6关 · 语序</span>
@@ -1038,7 +1038,7 @@ function renderGamesTab() {
         <button class="d-btn d-btn-gold" data-action="start-bubble">▶ 开始泡泡冲刺</button>
       </div>
 
-      <div class="game-tile" style="background:linear-gradient(145deg,#0F766E,#14B8A6)">
+      <div class="game-tile" style="background:#00CD9C;border-bottom-color:#00A37B">
         <div style="display:flex;justify-content:space-between;align-items:center">
           <span style="font-size:36px">🎧</span>
           <span style="background:rgba(44,26,16,0.22);padding:3px 9px;border-radius:999px;font-size:11px;font-weight:900">10回合 · 磨耳</span>
@@ -1051,7 +1051,7 @@ function renderGamesTab() {
         <button class="d-btn d-btn-gold" data-action="start-flash">▶ 开始听音秒杀</button>
       </div>
 
-      <div class="game-tile" style="background:linear-gradient(145deg,#6D28D9,#8B5CF6)">
+      <div class="game-tile" style="background:#CE82FF;border-bottom-color:#A568CC">
         <div style="display:flex;justify-content:space-between;align-items:center">
           <span style="font-size:36px">🧠</span>
           <span style="background:rgba(44,26,16,0.22);padding:3px 9px;border-radius:999px;font-size:11px;font-weight:900">6对 · 记忆</span>
@@ -1064,7 +1064,7 @@ function renderGamesTab() {
         <button class="d-btn d-btn-gold" data-action="start-memory">▶ 开始翻牌配对</button>
       </div>
 
-      <div class="game-tile" style="background:linear-gradient(145deg,#BE123C,#F43F5E)">
+      <div class="game-tile" style="background:#FF4B4B;border-bottom-color:#EA2B2B">
         <div style="display:flex;justify-content:space-between;align-items:center">
           <span style="font-size:36px">🎯</span>
           <span style="background:rgba(44,26,16,0.22);padding:3px 9px;border-radius:999px;font-size:11px;font-weight:900">10题 · 填空</span>
@@ -1093,7 +1093,7 @@ function renderFurnaceTab(stats) {
   const furnaceList = state.allSentences.filter(s => state.metaMap.get(s.id)?.in_furnace);
   const starredList = state.allSentences.filter(s => (state.profile.starred_ids || []).includes(s.id));
   return `
-    <div class="hero-banner" style="background:linear-gradient(125deg,#9F1239 0%,#E11D48 58%,#F97316 100%);border-color:#FDE047;border-bottom-color:#4C0519">
+    <div class="hero-banner" style="background:linear-gradient(125deg,#FF9600 0%,#FF4B4B 100%);border-bottom-color:#EA2B2B">
       <div style="flex:1">
         <div class="hero-lv-ribbon"><span>🔥 熔炼工坊</span><span>·</span><span>零惩罚温情回炉</span></div>
         <h1>米娅的回炉熔炼炉</h1>
@@ -2052,7 +2052,7 @@ function renderLessonOverlay() {
         ${renderCharacter(isBlitz ? 'sami' : 'bobo', 'cheer', 104)}
         ${isBlitz ? `
           <div style="font-size:12px;font-weight:900;color:#C2410C;margin-top:6px">🔥 章节强化训练 · 50题成绩单</div>
-          <h2 style="margin:6px 0 4px;font-size:32px;color:#3E2517">${ses.correctCount} / ${ses.queue.length} 分</h2>
+          <h2 style="margin:6px 0 4px;font-size:32px;color:var(--ink-900)">${ses.correctCount} / ${ses.queue.length} 分</h2>
           <div style="display:inline-block;background:#FEF3C7;border:2px solid #F59E0B;border-radius:999px;padding:3px 14px;font-size:14px;font-weight:900;color:#92400E;margin-bottom:8px">评级 ${rank} · 正确率 ${acc}%</div>
           <p style="font-weight:800;color:var(--ink-500);margin:0 0 14px">历史最高：<b>${prevBest}/50</b> · 获得 +${ses.xpEarned} XP · 盲盒 +1</p>
         ` : `
