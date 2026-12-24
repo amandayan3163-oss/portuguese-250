@@ -156,6 +156,7 @@ const state = {
   memoryGame: null,
   memoryTimerId: null,
   clozeGame: null,
+  guideUnit: null,
   // 音频波形状态
   playing: false,
   playProgress: 0,
@@ -448,6 +449,7 @@ function render() {
     : state.flashGame ? renderFlashOverlay()
     : state.memoryGame ? renderMemoryOverlay()
     : state.clozeGame ? renderClozeOverlay()
+    : state.guideUnit ? renderUnitGuideOverlay()
     : '';
   const dialog = state.modalDialog ? renderModal() : '';
 
@@ -625,6 +627,19 @@ function renderLearnTab(stats) {
     const showLimit = state.expandAllNodes ? nodes.length : Math.min(nodes.length, 20);
     const visibleNodes = nodes.slice(0, showLimit);
 
+    const tierStageNo = Number(tierObj.tier.replace('T', '')) || 1;
+    const nodeKindPattern = [
+      { kind: 'lesson', icon: '★', label: '精学微课' },
+      { kind: 'listen', icon: '🎧', label: '磨耳听辨' },
+      { kind: 'read',   icon: '📖', label: '重点句读' },
+      { kind: 'call',   icon: '📹', label: '语音通话' },
+      { kind: 'review', icon: '🏋️', label: '巩固强化' },
+      { kind: 'lesson', icon: '★', label: '精学微课' },
+      { kind: 'listen', icon: '🎧', label: '听辨特训' },
+      { kind: 'read',   icon: '📖', label: '场景阅读' },
+      { kind: 'review', icon: '🏋️', label: '综合复习' },
+      { kind: 'finale', icon: '🏆', label: '单元收官' }
+    ];
     let lastUnit = 0;
     const unitBaseOffset = tierObj.tier === 'T2' ? 2 : tierObj.tier === 'T3' ? 4 : 0;
     const rowsHtml = visibleNodes.map((n, k) => {
@@ -635,8 +650,13 @@ function renderLearnTab(stats) {
       const off = c * (1 - n.pct / 100);
       const uTheme = UNIT_THEMES[(n.unitNo - 1 + unitBaseOffset) % UNIT_THEMES.length];
       const uKey = `${tierObj.tier}_U${n.unitNo}`;
+      const chestKey = `chest_${uKey}`;
+      const chestOpened = Boolean(state.profile.unit_chests?.[chestKey]);
       const bestBlitz = state.profile.blitz_best?.[uKey];
       const rowInUnit = k % 10;
+      const spec = nodeKindPattern[rowInUnit];
+      const callIdx = ((n.unitNo - 1) * 3 + (tierStageNo - 1) * 5) % VOICE_CALLS.length;
+      const matchedCall = VOICE_CALLS[callIdx];
       const showBlitz = rowInUnit === 2 || rowInUnit === 7;
       const showChar = !showBlitz && (rowInUnit === 4 || rowInUnit === 9);
       const rowOffset = offs[k % offs.length];
@@ -646,11 +666,14 @@ function renderLearnTab(stats) {
       const starStr = [1, 2, 3].map(s => s <= n.stars ? '⭐' : '<span style="opacity:.25">⭐</span>').join('');
       const unitHeader = n.unitNo !== lastUnit ? `
         <div class="unit-header-bar" style="background:${uTheme.color};border-bottom-color:${uTheme.deep}">
-          <div>
-            <strong style="font-size:14.5px;display:block">第 ${n.unitNo} 单元 · ${esc(n.scene)}微课</strong>
-            <span style="font-size:11.5px;font-weight:800;opacity:.92">每课 10 词 + 5 句 · ~20 分钟</span>
+          <div class="unit-head-main">
+            <span class="unit-head-kicker">第 ${tierStageNo} 阶段，第 ${n.unitNo} 部分</span>
+            <span class="unit-head-title">${esc(n.scene)}微课 · 5句+10词</span>
+            <button class="d-btn d-btn-gold d-btn-sm unit-header-blitz-mob" style="min-height:28px;padding:3px 10px;font-size:11px" data-action="start-blitz" data-tier="${tierObj.tier}" data-unit="${n.unitNo}">🔥 50题强化${bestBlitz ? `(${bestBlitz})` : ''}</button>
           </div>
-          <button class="d-btn d-btn-gold d-btn-sm unit-header-blitz-mob" style="min-height:32px;padding:4px 10px;font-size:11.5px" data-action="start-blitz" data-tier="${tierObj.tier}" data-unit="${n.unitNo}">🔥 50题强化${bestBlitz ? `(${bestBlitz})` : ''}</button>
+          <button class="unit-head-guide" data-action="open-guide" data-tier="${tierObj.tier}" data-unit="${n.unitNo}" data-scene="${esc(n.scene)}" data-color="${uTheme.color}" data-mascot="${mascots[(n.unitNo - 1) % 4]}" title="打开单元指南书">
+            <span>📒</span><small>指南</small>
+          </button>
         </div>
       ` : '';
       lastUnit = n.unitNo;
@@ -665,28 +688,42 @@ function renderLearnTab(stats) {
       ` : showChar ? `
         <div class="side-mascot ${sideClass}">${renderCharacter(sideMascotKey, 'cheer', 68)}<span class="mascot-bubble">${mascotQuotes[k % 4]}</span></div>
       ` : '';
+      const chestRow = rowInUnit === 5 ? `
+        <div class="snake-row">
+          <div class="node-box off-${offs[(k + 2) % offs.length]}">
+            <button class="chest-node-btn ${chestOpened ? 'opened' : ''}" data-action="claim-unit-chest" data-key="${chestKey}">
+              <img src="./assets/ui/emblem_box.png" alt="单元宝箱" class="ui-emblem ${chestOpened ? '' : 'float'}" width="64" height="64"/>
+              <span class="chest-label">${chestOpened ? '已领取' : '单元宝箱 +20💎'}</span>
+            </button>
+          </div>
+        </div>
+      ` : '';
       const ringColor = n.stars === 3 ? '#FFC800' : uTheme.color;
       const btnBg = n.stars === 3 ? '#FFC800' : uTheme.color;
       const btnLip = n.stars === 3 ? '#E5B400' : uTheme.deep;
+      const nodeGlyph = n.stars === 3 ? '👑' : spec.icon;
+      const btnAttrs = spec.kind === 'call' && matchedCall
+        ? `data-action="start-call" data-id="${matchedCall.id}"`
+        : `data-action="start-slice" data-tier="${tierObj.tier}" data-start="${n.idx}" data-len="${n.len}" data-key="${n.key}" data-lno="${n.lessonNo}"`;
       return `
         ${unitHeader}
+        ${chestRow}
         <div class="snake-row">
           ${sideCardHtml}
-          <div class="node-box off-${offs[k % offs.length]}">
-            ${isCur ? `<div class="start-bubble">今日微课!</div>` : ''}
+          <div class="node-box off-${rowOffset}">
+            ${isCur ? `<div class="start-bubble">开始!</div>` : ''}
             <div class="ring-wrap ${isCur ? 'pulse' : ''}">
               <svg width="92" height="92" viewBox="0 0 92 92">
                 <circle cx="46" cy="46" r="${r}" fill="none" stroke="#E5E5E5" stroke-width="6.5"/>
                 <circle cx="46" cy="46" r="${r}" fill="none" stroke="${ringColor}" stroke-width="6.5"
                   stroke-linecap="round" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/>
               </svg>
-              <button class="step-node" style="background:${btnBg};border-bottom-color:${btnLip}"
-                data-action="start-slice" data-tier="${tierObj.tier}" data-start="${n.idx}" data-len="${n.len}" data-key="${n.key}" data-lno="${n.lessonNo}">
-                ${n.stars === 3 ? '👑' : n.lessonNo}
+              <button class="step-node" style="background:${btnBg};border-bottom-color:${btnLip}" ${btnAttrs} title="第${n.lessonNo}课 · ${spec.label}">
+                ${nodeGlyph}
               </button>
             </div>
             <div class="node-stars">${starStr}</div>
-            <div class="node-title">第${n.lessonNo}课 · 5句+10词</div>
+            <div class="node-title">${spec.label} · ${n.lessonNo}</div>
           </div>
         </div>
       `;
@@ -2290,6 +2327,62 @@ function getSlicePct(arr) {
   return Math.round((sum / arr.length) * 100);
 }
 
+function renderUnitGuideOverlay() {
+  const g = state.guideUnit;
+  if (!g) return '';
+  const tierList = state.tierData.get(g.tier) || [];
+  const start = (g.unit - 1) * 50;
+  const sentences = tierList.slice(start, start + 12);
+  const stageNo = Number(g.tier.replace('T', '')) || 1;
+  const vocab = pickLessonVocab(sentences, 12);
+  return `
+    <div class="guide-overlay">
+      <div class="guide-frame">
+        <div class="guide-top">
+          <button style="font-size:24px;color:var(--ink-300);font-weight:900;width:36px;height:36px" data-action="close-guide">✕</button>
+          <span style="font-size:13px;font-weight:900;color:var(--ink-500)">单元指南书</span>
+          <span style="width:36px"></span>
+        </div>
+        <div class="guide-scroll">
+          <div class="guide-hero">
+            ${renderCharacter(g.mascot || 'bobo', 'cheer', 108)}
+            <div class="gh-kicker">第 ${stageNo} 阶段，第 ${g.unit} 部分</div>
+            <h2>${esc(g.scene)}</h2>
+          </div>
+          <div class="guide-sec-title">重点语句</div>
+          ${sentences.map(s => `
+            <button class="guide-bubble" data-action="speak-text" data-text="${esc(s.pt_br)}">
+              <span class="guide-spk">🔊</span>
+              <span style="display:block;min-width:0">
+                <span class="guide-pt">${esc(s.pt_br)}</span>
+                <span class="guide-zh" style="display:block">${esc(s.zh)}</span>
+              </span>
+            </button>
+          `).join('')}
+          ${vocab.length ? `
+            <div class="guide-sec-title" style="margin-top:18px;color:var(--duo-green-dark)">本单元核心词（点击听发音）</div>
+            <div class="guide-vocab-grid">
+              ${vocab.map(v => `
+                <button class="guide-v-chip" data-action="speak-text" data-text="${esc(v.word)}">
+                  <span style="color:var(--duo-blue)">🔊</span>
+                  <strong>${esc(v.word)}</strong>
+                  <span style="color:var(--ink-500);font-size:12px">${esc(v.zh.split('；')[0])}</span>
+                </button>
+              `).join('')}
+            </div>
+          ` : ''}
+        </div>
+        <div class="guide-foot">
+          <div class="grid-2">
+            <button class="d-btn d-btn-green" data-action="guide-start-lesson" data-tier="${g.tier}" data-start="${start}" data-key="${g.tier}_${start}">开始本单元第 1 课</button>
+            <button class="d-btn d-btn-orange" data-action="guide-start-blitz" data-tier="${g.tier}" data-unit="${g.unit}">🔥 50题强化冲刺</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 function renderModal() {
   const { type, payload } = state.modalDialog;
   if (type === 'gacha_reveal') {
@@ -2402,6 +2495,28 @@ async function handleAction(act, ds) {
     case 'start-matrix': startSession({ mode: 'matrix', size: 6 }); break;
     case 'start-slice': startSession({ mode: 'slice', tier: ds.tier, startIdx: Number(ds.start), len: Number(ds.len), nodeKey: ds.key, size: 5 }); break;
     case 'start-blitz': startChapterBlitz(ds.tier, Number(ds.unit)); break;
+    case 'open-guide':
+      playSfx('tap', state.profile.sound_fx);
+      state.guideUnit = { tier: ds.tier, unit: Number(ds.unit), scene: ds.scene, color: ds.color, mascot: ds.mascot };
+      render(); break;
+    case 'close-guide': stopPlayback(); state.guideUnit = null; render(); break;
+    case 'guide-start-lesson':
+      state.guideUnit = null;
+      startSession({ mode: 'slice', tier: ds.tier, startIdx: Number(ds.start), len: 5, nodeKey: ds.key, size: 5 }); break;
+    case 'guide-start-blitz':
+      state.guideUnit = null;
+      startChapterBlitz(ds.tier, Number(ds.unit)); break;
+    case 'claim-unit-chest': {
+      state.profile.unit_chests = state.profile.unit_chests || {};
+      if (state.profile.unit_chests[ds.key]) { toast('这个单元宝箱已经领过啦！'); break; }
+      state.profile.unit_chests[ds.key] = true;
+      state.profile.gems = (state.profile.gems || 0) + 20;
+      state.items.soul_shards = (state.items.soul_shards || 0) + 10;
+      await Promise.all([db.saveProfile(state.profile), db.saveItems(state.items)]);
+      playSfx('combo', state.profile.sound_fx);
+      toast('🎉 单元宝箱已开启！+20 💎 · +10 词魂');
+      render(); break;
+    }
     case 'pwa-install': await handlePwaInstall(); break;
     case 'jump-vocab': startSession({ mode: 'vocab_jump', vocabId: ds.id, size: 5 }); break;
     case 'close-lesson': stopPlayback(); stopRecognition(); state.session = null; render(); break;
