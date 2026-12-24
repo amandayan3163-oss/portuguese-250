@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'pt250-v4.6.1';
+const CACHE_VERSION = 'pt250-v4.6.2';
 const SHELL_ASSETS = [
   './',
   './index.html',

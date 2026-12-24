@@ -407,7 +407,7 @@ function render() {
 
   const mobileHud = `
     <header class="mobile-hud">
-      <div style="display:flex;align-items:center;gap:6px;font-weight:900;color:#FEF08A;font-size:13.5px">
+      <div style="display:flex;align-items:center;gap:6px;font-weight:900;color:var(--duo-green-dark);font-size:14px">
         ${renderCharacter('bobo', 'happy', 32)}
         <span>Lv.${trainerLv}</span>
       </div>
