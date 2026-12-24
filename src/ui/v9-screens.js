@@ -385,7 +385,7 @@ export function renderV9GamesHub({ course, profile, gameGroup, totalPts, rank })
       { act: 'v8-start-lab', val: 'gram_flip', ico: '🗂️', badge: '2×2速查', name: '语法规则翻牌表', desc: '翻面速记定/不定冠词、缩合与变位词尾！', bg: '#EDF9E7', bd: '#C4E8B6', lip: '#8CD170', ink: '#166534' }
     ],
     verbs: [
-      { act: 'v8-start-lab', val: 'maze', ico: '🏆', badge: 'SVG 迷宫', name: '路径迷宫连线', desc: '条件式 falaríamos & 否定强引力词闯迷宫！', bg: '#FFF7E3', bd: '#F5DFAA', lip: '#DEC06A', ink: '#92400E' },
+      { act: 'v8-start-lab', val: 'maze', ico: '🏆', badge: '主谓宾迷宫', name: '路径迷宫连线', desc: '主语 → 谓语 → 宾语闯迷宫连成地道整句！', bg: '#FFF7E3', bd: '#F5DFAA', lip: '#DEC06A', ink: '#92400E' },
       { act: 'v8-start-lab', val: 'hex_conj', ico: '🐝', badge: '六边形', name: '蜂巢不规则变位', desc: '六边形蜂巢棋盘专门攻克 ir / ser！', bg: '#FFF4E6', bd: '#F7DEC1', lip: '#DFAC69', ink: '#9A3412' },
       { act: 'v8-start-lab', val: 'verb_matrix', ico: '🔲', badge: '一屏矩阵', name: '3×3 变位矩阵配对', desc: '紧凑九宫格攻克过去完成时词尾！', bg: '#EAF8F5', bd: '#C0E7DF', lip: '#73C4B5', ink: '#0F766E' },
       { act: 'v8-start-lab', val: 'conj_lab', ico: '🧪', badge: '14项全套', name: '动词变位实验室', desc: '词根拼尾/元音反转/双胞胎 ver·vir/错词免疫！', bg: '#EBF6FD', bd: '#C6E4F7', lip: '#7EBDE4', ink: '#0369A1' }

@@ -5208,6 +5208,10 @@ async function handleV8Action(act, ds) {
       };
       render(); break;
     }
+    case 'v8-maze-node-speak': {
+      if (ds.word) speakGameWord(ds.word, getCourseInfo().ttsLang);
+      break;
+    }
     case 'v8-maze-pick': {
       if (!lab || lab.feedback?.ok) break;
       const it = lab.items[lab.idx];
@@ -5216,11 +5220,11 @@ async function handleV8Action(act, ds) {
       const ok = val === it.ans;
       if (ok) {
         lab.score++;
-        speakGameWord(it.fullPhrase || `${it.start.split('(')[0].trim()} ${it.ans}`, course.ttsLang);
+        speakGameWord(it.fullPhrase || `${it.subj || it.start.split('(')[0].trim()} ${it.ans} ${it.obj || ''}`, course.ttsLang);
         playV9Sfx('pop', { enabled: state.profile.sound_fx });
         burstConfetti(14);
-        floatBadge('🏆 迷宫贯通！', 'green');
-        lab.feedback = { ok: true, msg: `✓ 走通啦！${it.fullPhrase || ''} — ${it.tip}`, review: null };
+        floatBadge('🏆 主谓宾贯通！', 'green');
+        lab.feedback = { ok: true, msg: `✓ 主谓宾贯通！${it.fullPhrase || ''} — ${it.tip}`, review: null };
       } else {
         speakGameWord(val, course.ttsLang);
         playSfx('wrong', state.profile.sound_fx);
@@ -5228,7 +5232,7 @@ async function handleV8Action(act, ds) {
         const optNote = (it.opts || []).find(o => o.v === val)?.s || '';
         lab.feedback = {
           ok: false,
-          msg: `✕ 「${val}」是死胡同！再试试别的出口通向「${it.goalHint}」~`,
+          msg: `✕ 「${val}」无法连上宾语「${it.obj || ''}」！再选一条正确谓语拼成「${it.goalHint}」~`,
           review: buildErrorReview({ lang: course.id, userChoice: val, correctText: it.fullPhrase || it.ans, zh: it.goalHint, extraTip: `${optNote ? optNote + '。' : ''}${it.tip}`, course })
         };
       }
