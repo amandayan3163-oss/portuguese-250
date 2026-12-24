@@ -232,8 +232,8 @@ export function renderV8Modal(modal, ctx) {
       <h3 style="margin:0 0 6px;font-size:19px">🎉 分享我的学习战报</h3>
       <img id="v8-poster-img" class="poster-preview" src="${payload.dataUrl}" alt="Arara 学习战报" />
       <div style="display:flex;gap:8px;margin-top:10px">
-        <button class="d-btn d-btn-green" style="flex:1" data-action="v8-poster-save">保存 / 分享海报 📲</button>
-        <button class="d-btn d-btn-ghost" data-action="close-modal">关闭</button>
+        <button class="d-btn d-btn-green d-btn-sm" style="flex:2;white-space:nowrap" data-action="v8-poster-save">保存 / 分享海报 📲</button>
+        <button class="d-btn d-btn-ghost d-btn-sm" style="flex:1;white-space:nowrap" data-action="close-modal">关闭</button>
       </div>
     </div></div>`;
   }
