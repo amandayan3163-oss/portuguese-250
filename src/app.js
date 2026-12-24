@@ -67,6 +67,7 @@ import {
   getPolyglotPack,
   getPolyglotLessonSlice,
   getPolyglotBatch,
+  getPolyglotSentenceAt,
   PTPT_VOCAB_PAIRS,
   PTPT_GRAMMAR_TIPS
 } from '../data/courses/registry.js';
@@ -115,6 +116,7 @@ import {
 } from './ui/v8-views.js';
 import {
   V9_TEN_STAGES,
+  V11_THREE_YEAR_MONTHS,
   renderAraraPose,
   renderV9TopBar,
   renderV9StageMap,
@@ -245,8 +247,11 @@ const state = {
   v8StreakFreezes: 1,
   v8WeekCheckins: [],
   v8PosterCanvas: null,
-  // V9.0 10阶段地图 / 游戏分组 / 回炉子页
+  // V9.0 / V11.0 三年 36 月 1,095 节微课可视化地图 / 游戏分组 / 回炉子页
   v9StageIdx: 0,
+  v11Year: 1,
+  v11MonthIdx: 0,
+  v11ExpandMonth: false,
   v9GameGroup: 'hot',
   v9FurnaceSub: 'errors',
   dictFurnace: [],
@@ -707,7 +712,7 @@ function render() {
       </button>
       <div class="side-footer-tip">
         ⏱ 每日 20 分钟微课制<br/>
-        每课 10 新词 + 5 句 · 共 ${Math.ceil(stats.total / 5)} 课
+        每课 10 新词 + 5 句 · 3 年 1,095 课
       </div>
     </aside>
   `;
@@ -1020,7 +1025,27 @@ function renderAltCourseLearnTab(course) {
   `;
 }
 
-// === TAB 1: 学习（V9 10 阶段主题蛇形地图 · 11 门全球语言全统一）===
+function getDayLessonSentences(lang, dayNo, scIdx = 0) {
+  const d = Math.max(1, Math.min(1095, Number(dayNo) || 1));
+  if (lang === 'pt-BR') {
+    const start = (d - 1) * 5;
+    if (start + 5 <= state.allSentences.length) {
+      return state.allSentences.slice(start, start + 5);
+    }
+    const scId = POLYGLOT_SCENES[scIdx]?.id;
+    const fineHit = FINE_SCENE_MAP[scId] ? scId : 'all';
+    return generateMatrixSentences({ count: 5, seed: d * 37 + 13, scene: fineHit });
+  }
+  const pack = getPolyglotPack(lang);
+  if (!pack) return [];
+  const out = [];
+  for (let i = 0; i < 5; i++) {
+    out.push(getPolyglotSentenceAt(pack, scIdx, ((d - 1) * 7 + i * 29) % 512));
+  }
+  return out;
+}
+
+// === TAB 1: 学习（V11 置顶 11 语 + 三年 36 月 1,095 节可视化微课蛇形地图）===
 function renderLearnTab(stats) {
   const course = getCourseInfo();
   const citDone = state.citizenshipProgress.oral.length
@@ -1033,9 +1058,9 @@ function renderLearnTab(stats) {
     + (state.citizenshipData.listening.length || 5);
   return renderV9StageMap({
     course,
-    stageIdx: state.v9StageIdx,
-    allSentences: state.allSentences,
-    metaMap: state.metaMap,
+    year: state.v11Year,
+    monthIdx: state.v11MonthIdx,
+    expandMonth: state.v11ExpandMonth,
     profile: state.profile,
     courseStars: state.courseStars,
     courseChests: state.courseChests,
@@ -3574,16 +3599,143 @@ function bindEvents() {
 
 async function handleAction(act, ds) {
   if (act && act.startsWith('v8-')) { await handleV8Action(act, ds); return; }
+  if (act && act.startsWith('v11-')) {
+    if (act === 'v11-switch-year') {
+      const y = Number(ds.year) || 1;
+      state.v11Year = y;
+      const firstM = V11_THREE_YEAR_MONTHS.find(m => m.y === y);
+      if (firstM) state.v11MonthIdx = firstM.idx;
+      state.v11ExpandMonth = false;
+      playSfx('tap', state.profile.sound_fx); haptic(10); render(); return;
+    }
+    if (act === 'v11-switch-month') {
+      const mi = Math.max(0, Math.min(V11_THREE_YEAR_MONTHS.length - 1, Number(ds.month) || 0));
+      state.v11MonthIdx = mi;
+      state.v11Year = V11_THREE_YEAR_MONTHS[mi].y;
+      state.v11ExpandMonth = false;
+      playSfx('tap', state.profile.sound_fx); haptic(10); render(); return;
+    }
+    if (act === 'v11-toggle-expand') {
+      state.v11ExpandMonth = !state.v11ExpandMonth;
+      playSfx('tap', state.profile.sound_fx); render(); return;
+    }
+    if (act === 'v11-open-day') {
+      const lang = ds.lang || state.activeCourse;
+      const dayNo = Number(ds.day) || 1;
+      const scIdx = Number(ds.scidx) || 0;
+      const mIdx = Number(ds.month) || state.v11MonthIdx || 0;
+      const mObj = V11_THREE_YEAR_MONTHS[mIdx] || V11_THREE_YEAR_MONTHS[0];
+      const st = V9_TEN_STAGES[mObj.st] || V9_TEN_STAGES[0];
+      const sc = POLYGLOT_SCENES[scIdx] || POLYGLOT_SCENES[0];
+      const sentences = getDayLessonSentences(lang, dayNo, scIdx);
+      const starsMap = {};
+      for (const s of sentences) {
+        if (state.metaMap.get(s.id)?.stage && state.metaMap.get(s.id).stage !== 'new') starsMap[s.id] = 1;
+      }
+      playSfx('tap', state.profile.sound_fx);
+      state.modalDialog = {
+        type: 'v8_scene_preview',
+        payload: {
+          title: `Day ${dayNo} · ${sc.icon} ${sc.label}（${getCourseInfo(lang).shortLabel}）`,
+          kicker: `第 ${mObj.y} 年 · 第 ${mObj.m} 月 · ${mObj.short}`,
+          sentences,
+          starsMap,
+          courseLang: lang,
+          launchAttrs: `data-action="v11-launch-day" data-lang="${esc(lang)}" data-day="${dayNo}" data-scidx="${scIdx}" data-key="${esc(ds.key || '')}"`,
+          theme: { bg: '#F4FEF7', bd: st.col, ink: '#0F172A', xp: st.xp }
+        }
+      };
+      render(); return;
+    }
+    if (act === 'v11-launch-day') {
+      state.modalDialog = null;
+      const lang = ds.lang || state.activeCourse;
+      const dayNo = Number(ds.day) || 1;
+      const scIdx = Number(ds.scidx) || 0;
+      const subset = getDayLessonSentences(lang, dayNo, scIdx);
+      if (!subset.length) { toast('课程加载中，请稍候'); render(); return; }
+      if (lang === 'pt-BR') {
+        const isMatrixDay = subset[0]?.id?.startsWith('mx_');
+        const queue = buildSessionQueue({
+          sentences: isMatrixDay ? subset : state.allSentences,
+          metaMap: state.metaMap,
+          mode: 'slice',
+          subset,
+          size: subset.length,
+          speedChallenge: state.profile.speed_challenge,
+          defaultRate: state.currentRate
+        });
+        const vocabWarmup = pickLessonVocab(queue.map(q => q.sentence), 10);
+        state.session = {
+          mode: 'slice', nodeKey: ds.key, queue, vocabWarmup, stage: vocabWarmup.length ? 'vocab_warmup' : 'practice',
+          index: 0, combo: 0, maxCombo: 0, xpEarned: 0, correctCount: 0,
+          startedAt: Date.now(), qStartedAt: Date.now(),
+          selectedOpt: null, placedTokens: [], typingMode: false, typedText: '',
+          isRecording: false, spokenTranscript: '', pronResult: null, feedback: null, done: false, lastWordDiff: null
+        };
+      } else {
+        const pack = getPolyglotPack(lang);
+        const distractPool = pack ? getPolyglotBatch(pack, 24, dayNo + 3) : subset;
+        const queue = subset.map((s, idx) => {
+          const distractors = distractPool.filter(x => x.id !== s.id).sort(() => Math.random() - 0.5).slice(0, 3);
+          const rawTokens = s.pt_br.replace(/[?!.,;:()、。！]/g, '').split(/\s+/).filter(Boolean);
+          const modal = rawTokens.length < 2
+            ? (idx % 2 === 0 ? 'read' : 'listen')
+            : ['listen', 'read', 'write', 'speak', 'read'][idx % 5];
+          const options = [{ text: s.zh, correct: true }, ...distractors.map(d => ({ text: d.zh, correct: false }))].sort(() => Math.random() - 0.5);
+          const wordBank = rawTokens.map((t, k) => ({ uid: `v11_${dayNo}_${idx}_${k}`, text: t })).sort(() => Math.random() - 0.5);
+          return { sentence: s, modal, rate: state.currentRate || 1.0, options, wordBank };
+        });
+        state.session = {
+          mode: 'slice', courseLang: lang, nodeKey: ds.key, queue, vocabWarmup: [], stage: 'practice',
+          index: 0, combo: 0, maxCombo: 0, xpEarned: 0, correctCount: 0,
+          startedAt: Date.now(), qStartedAt: Date.now(),
+          selectedOpt: null, placedTokens: [], typingMode: false, typedText: '',
+          isRecording: false, spokenTranscript: '', pronResult: null, feedback: null, done: false, lastWordDiff: null
+        };
+      }
+      render();
+      if (state.session.stage === 'practice' && (state.session.queue[0]?.modal === 'listen' || state.session.queue[0]?.modal === 'speak')) {
+        setTimeout(() => triggerWavePlay(state.session.queue[0].sentence, state.session.queue[0].rate || state.currentRate), 220);
+      }
+      return;
+    }
+    if (act === 'v11-claim-week-chest') {
+      const lang = ds.lang || state.activeCourse;
+      const ck = ds.key;
+      const done = Number(ds.done) || 0;
+      const isBr = lang === 'pt-BR';
+      const targetMap = isBr ? (state.profile.unit_chests = state.profile.unit_chests || {}) : (state.courseChests[lang] = state.courseChests[lang] || {});
+      if (targetMap[ck]) { toast('本周宝箱已经领过啦！'); return; }
+      if (done < 2) { playSfx('soft_retry', state.profile.sound_fx); toast(`🔒 再完成 ${2 - done} 节本周微课即可解锁宝箱！`); return; }
+      targetMap[ck] = true;
+      state.profile.gems = (state.profile.gems || 0) + 50;
+      state.profile.xp = (state.profile.xp || 0) + 25;
+      state.profile.today_xp = (state.profile.today_xp || 0) + 25;
+      state.items.soul_shards = (state.items.soul_shards || 0) + 15;
+      await Promise.all([db.saveProfile(state.profile), db.saveItems(state.items), saveActiveCourseState()]);
+      playV9Sfx('chest_open', { enabled: state.profile.sound_fx });
+      burstConfetti(34);
+      floatBadge('+50 💎 本周宝箱大开！', 'gold');
+      state.modalDialog = { type: 'chest_reveal', payload: { unitNo: ds.week || '?', gems: 50, shards: 15, xp: 25 } };
+      render(); return;
+    }
+  }
   if (act && act.startsWith('v9-')) {
     if (act === 'v9-switch-stage') {
       state.v9StageIdx = Math.max(0, Math.min(V9_TEN_STAGES.length - 1, Number(ds.stage) || 0));
       playSfx('tap', state.profile.sound_fx); haptic(10); render(); return;
     }
     if (act === 'v9-jump-stage') {
-      state.v9StageIdx = Math.max(0, Math.min(V9_TEN_STAGES.length - 1, Number(ds.stage) || 0));
+      const sIdx = Math.max(0, Math.min(V9_TEN_STAGES.length - 1, Number(ds.stage) || 0));
+      state.v9StageIdx = sIdx;
+      const hitMonth = V11_THREE_YEAR_MONTHS.find(m => m.st === sIdx) || V11_THREE_YEAR_MONTHS[0];
+      state.v11Year = hitMonth.y;
+      state.v11MonthIdx = hitMonth.idx;
+      state.v11ExpandMonth = false;
       state.activeTab = 'learn';
       playV9Sfx('pop', { enabled: state.profile.sound_fx });
-      floatBadge(`🦜 已切换至 S${state.v9StageIdx + 1} ${V9_TEN_STAGES[state.v9StageIdx].short}！`, 'gold');
+      floatBadge(`🦜 已切换至 第${hitMonth.y}年 M${hitMonth.m} ${hitMonth.short}！`, 'gold');
       render(); window.scrollTo({ top: 0 }); return;
     }
     if (act === 'v9-pet-arara') {

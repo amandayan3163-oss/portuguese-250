@@ -267,25 +267,68 @@ body {
   color: #1E293B;
 }
 
-/* === 1. V9 极简精炼顶栏（合并国旗选择 + 品牌 + 状态，一屏清爽不杂乱）=== */
+/* === 1. V11 双行吸顶顶栏（顶行状态 + 置顶 11 门全球语言切换栏，居于六大板块之上！）=== */
 .v9-topbar {
   position: sticky;
   top: 0;
   z-index: 45;
-  background: rgba(255, 255, 255, 0.97);
+  background: rgba(255, 255, 255, 0.98);
   backdrop-filter: blur(14px);
-  border-bottom: 2px solid #F1F5F9;
-  padding: 8px 14px;
+  border-bottom: 2px solid #E5E7EB;
+  padding: 7px 14px 8px;
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
 }
 .v9-topbar-inner {
   width: 100%;
-  max-width: 1180px;
+  max-width: 1340px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+}
+.v11-lang-ribbon {
+  width: 100%;
+  max-width: 1340px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 1px 1px 2px;
+  scrollbar-width: none;
+}
+.v11-lang-ribbon::-webkit-scrollbar { display: none; }
+.v11-lang-chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 12px;
+  background: #F8FAFC;
+  border: 1.5px solid #E2E8F0;
+  border-bottom: 3px solid #CBD5E1;
+  font-size: 12px;
+  font-weight: 900;
+  color: #334155;
+  white-space: nowrap;
+  transition: transform 0.12s var(--ease-spring), background 0.14s ease, border-color 0.14s ease;
+}
+.v11-lang-chip:hover { border-color: #93D5FB; background: #F0FAFF; }
+.v11-lang-chip:active { transform: translateY(1.5px); border-bottom-width: 1.5px; }
+.v11-lang-chip.active {
+  background: #E8F6FE;
+  border-color: #1CB0F6;
+  border-bottom-color: #1899D6;
+  color: #0369A1;
+}
+.v11-lang-chip.hub {
+  background: #ECFDF5;
+  border-color: #86EFAC;
+  border-bottom-color: #4ADE80;
+  color: #166534;
 }
 .v9-lang-trigger {
   display: inline-flex;
@@ -312,18 +355,78 @@ body {
 .v9-stat-num.gem { color: #0EA5E9; }
 .v9-stat-num.heart { color: #EF4444; }
 .v9-stat-num.lv { color: #CA8A04; }
-@media (max-width: 480px) {
-  .v9-brand-mini { display: none; }
-  .v9-hud-pills { gap: 7px; }
-  .v9-stat-num { font-size: 12px; }
+@media (max-width: 520px) {
+  .v9-brand-mini small { display: none; }
+  .v9-brand-mini strong { font-size: 13px; max-width: 118px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .v9-hud-pills { gap: 6px; }
+  .v9-stat-num { font-size: 11.5px; }
 }
 .mobile-hud, .course-top-wrap { display: none !important; }
 @media (min-width: 921px) {
   .duo-sidebar, .duo-widgets {
-    top: 56px;
-    height: calc(100dvh - 56px);
+    top: 98px;
+    height: calc(100dvh - 98px);
   }
 }
+
+/* === 12. V11 三年 1,095 节微课可视化路线组件 === */
+.v11-year-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.v11-year-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 9px 6px;
+  border-radius: 16px;
+  background: #F8FAFC;
+  border: 2px solid #E2E8F0;
+  border-bottom: 4px solid #CBD5E1;
+  color: #475569;
+  transition: transform 0.12s var(--ease-spring), background 0.14s ease;
+}
+.v11-year-btn strong { font-size: 13px; font-weight: 900; }
+.v11-year-btn small { font-size: 10.5px; font-weight: 800; opacity: 0.85; }
+.v11-year-btn.active {
+  background: #EDF9E7;
+  border-color: #58CC02;
+  border-bottom-color: #46A302;
+  color: #166534;
+}
+.v11-year-btn:active { transform: translateY(2px); border-bottom-width: 2px; }
+
+.v11-week-banner {
+  width: 100%;
+  border-radius: 18px;
+  padding: 11px 14px;
+  background: #FFFFFF;
+  border: 2px solid var(--wk-bd, #CBD5E1);
+  border-left: 6px solid var(--wk-col, #58CC02);
+  border-bottom: 4px solid var(--wk-bd, #CBD5E1);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 6px 0 2px;
+  box-shadow: 0 6px 16px -10px rgba(15, 23, 42, 0.12);
+}
+.v11-week-banner strong { font-size: 14px; font-weight: 900; color: #0F172A; display: block; }
+.v11-week-banner small { font-size: 11px; font-weight: 800; color: #64748B; }
+.v11-day-tag {
+  font-size: 10px;
+  font-weight: 900;
+  padding: 1.5px 7px;
+  border-radius: 999px;
+  background: #F1F5F9;
+  color: #475569;
+  margin-top: 3px;
+}
+.v11-day-tag.cur { background: #FEF3C7; color: #92400E; border: 1px solid #F59E0B; }
+.v11-day-tag.done { background: #DCFCE7; color: #166534; }
 
 /* === 5b. 巴葡 vs 欧葡左右并排对比卡 === */
 .vs-split {

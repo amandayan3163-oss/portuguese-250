@@ -4,7 +4,7 @@
  * 错题本 2.0 回炉、白底双气泡角色通话与 iOS 分组个人中心，零内容丢失。
  */
 import { renderCharacter } from './mascots.js';
-import { POLYGLOT_SCENES } from '../../data/courses/registry.js';
+import { POLYGLOT_SCENES, COURSE_NAV_LIST, FLAGS_SVG } from '../../data/courses/registry.js';
 import { getGroqConfig, GROQ_MODELS, canUseMediaRecorder, toIso6391 } from '../engine/groq-whisper.js';
 import { renderClickableWords, renderV8StreakChainCard } from './v8-views.js';
 
@@ -36,20 +36,66 @@ export function renderAraraPose(src, size = 96, alt = 'Arara') {
   return `<img src="${src || './assets/avatars/parrot_s1_daily.png'}" onerror="this.onerror=null;this.src='./assets/avatars/parrot_s1_daily.png'" alt="${esc(alt)}" width="${size}" height="${size}" style="width:${size}px;height:${size}px;object-fit:contain"/>`;
 }
 
+export const V11_THREE_YEAR_MONTHS = (() => {
+  const defs = [
+    // Year 1 (365 课 · Day 1–365 · 生存与日常流利)
+    { y: 1, m: 1,  st: 0, short: '破冰问候', title: '日常破冰与高频口语', days: 30, scenes: [0, 1, 2, 3, 7, 8] },
+    { y: 1, m: 2,  st: 1, short: '咖啡美食', title: '咖啡早点与餐厅点单', days: 30, scenes: [2, 3, 4, 5, 31, 2] },
+    { y: 1, m: 3,  st: 4, short: '外卖集市', title: '外卖快递与超市采买', days: 30, scenes: [4, 5, 6, 31, 2, 3] },
+    { y: 1, m: 4,  st: 4, short: '购物时间', title: '购物砍价与数字时间', days: 30, scenes: [6, 7, 5, 15, 0, 1] },
+    { y: 1, m: 5,  st: 2, short: '城市出行', title: '天气问路与公交地铁', days: 30, scenes: [8, 9, 10, 29, 7, 11] },
+    { y: 1, m: 6,  st: 2, short: '机场酒店', title: '机场登机与酒店入住', days: 30, scenes: [11, 12, 9, 10, 38, 17] },
+    { y: 1, m: 7,  st: 3, short: '海滩度假', title: '海滩度假与旅行拍照', days: 30, scenes: [30, 38, 12, 8, 31, 22] },
+    { y: 1, m: 8,  st: 8, short: '租房维修', title: '租房看房与家居维修', days: 30, scenes: [13, 14, 27, 28, 15, 17] },
+    { y: 1, m: 9,  st: 1, short: '家庭烘焙', title: '家庭日常与做饭烘焙', days: 30, scenes: [18, 31, 5, 13, 25, 34] },
+    { y: 1, m: 10, st: 7, short: '看病应急', title: '医疗药店与应急求助', days: 30, scenes: [16, 35, 17, 24, 18, 19] },
+    { y: 1, m: 11, st: 6, short: '银行电话', title: '银行支付与电话沟通', days: 30, scenes: [15, 19, 17, 32, 36, 20] },
+    { y: 1, m: 12, st: 9, short: '一年总考', title: '第 1 年全场景综合闯关', days: 35, scenes: [0, 2, 6, 10, 13, 16, 39] },
+    // Year 2 (365 课 · Day 366–730 · 职场社交与地道进阶)
+    { y: 2, m: 13, st: 5, short: '情绪闲聊', title: '情绪态度与朋友聚会', days: 30, scenes: [21, 22, 37, 0, 1, 23] },
+    { y: 2, m: 14, st: 5, short: '桑巴音乐', title: '兴趣音乐与派对文化', days: 30, scenes: [23, 37, 39, 22, 21, 38] },
+    { y: 2, m: 15, st: 6, short: '职场会议', title: '职场会议与项目推进', days: 30, scenes: [20, 19, 32, 33, 17, 15] },
+    { y: 2, m: 16, st: 6, short: '求职商务', title: '面试求职与商务邮件', days: 30, scenes: [1, 20, 33, 19, 32, 36] },
+    { y: 2, m: 17, st: 3, short: '健身户外', title: '健身运动与活力生活', days: 30, scenes: [24, 30, 8, 16, 25, 38] },
+    { y: 2, m: 18, st: 4, short: '宠物美容', title: '宠物照料与理发美容', days: 30, scenes: [25, 26, 17, 6, 18, 22] },
+    { y: 2, m: 19, st: 8, short: '家政搬家', title: '洗衣家政与搬家寄件', days: 30, scenes: [27, 28, 13, 14, 4, 17] },
+    { y: 2, m: 20, st: 2, short: '自驾开车', title: '开车加油与城际自驾', days: 30, scenes: [29, 9, 10, 8, 35, 38] },
+    { y: 2, m: 21, st: 0, short: '预约办事', title: '公共办事与机构预约', days: 30, scenes: [17, 15, 19, 36, 13, 16] },
+    { y: 2, m: 22, st: 6, short: '数码网络', title: '手机网络与数码排障', days: 30, scenes: [32, 14, 20, 36, 19, 33] },
+    { y: 2, m: 23, st: 9, short: '校园育儿', title: '学校学习与亲子育儿', days: 30, scenes: [33, 34, 18, 21, 23, 37] },
+    { y: 2, m: 24, st: 9, short: '二年大考', title: '第 2 年职场社交总复盘', days: 35, scenes: [20, 21, 22, 24, 28, 32, 33] },
+    // Year 3 (365 课 · Day 731–1095 · 定居维权与母语精通)
+    { y: 3, m: 25, st: 8, short: '长居定居', title: '租房合同与社区安家', days: 30, scenes: [13, 14, 15, 17, 28, 18] },
+    { y: 3, m: 26, st: 8, short: '银行理财', title: '银行开户与日常理财', days: 30, scenes: [15, 36, 17, 20, 19, 6] },
+    { y: 3, m: 27, st: 7, short: '售后维权', title: '消费维权与高效协商', days: 30, scenes: [36, 4, 6, 19, 15, 17] },
+    { y: 3, m: 28, st: 7, short: '深度就医', title: '深度看诊与健康管理', days: 30, scenes: [16, 24, 35, 17, 18, 25] },
+    { y: 3, m: 29, st: 7, short: '应急应变', title: '突发状况与冷静求助', days: 30, scenes: [35, 16, 19, 29, 11, 36] },
+    { y: 3, m: 30, st: 1, short: '美食文化', title: '地方菜系与饮食文化', days: 30, scenes: [3, 31, 2, 5, 22, 39] },
+    { y: 3, m: 31, st: 5, short: '派对礼仪', title: '生日派对与深度社交', days: 30, scenes: [37, 22, 21, 23, 38, 39] },
+    { y: 3, m: 32, st: 9, short: '历史节日', title: '节日传统与历史人文', days: 30, scenes: [39, 38, 23, 33, 30, 37] },
+    { y: 3, m: 33, st: 2, short: '快语盲听', title: '街头连读与高速听辨', days: 30, scenes: [10, 11, 19, 22, 0, 39] },
+    { y: 3, m: 34, st: 6, short: '观点辩论', title: '复杂观点与社会议题', days: 30, scenes: [20, 21, 33, 36, 39, 32] },
+    { y: 3, m: 35, st: 3, short: '深度沉浸', title: '跨文化全场景实战演练', days: 30, scenes: [30, 38, 39, 22, 3, 12] },
+    { y: 3, m: 36, st: 9, short: '三年毕业', title: '1,095 天母语级毕业盛典', days: 35, scenes: [0, 3, 11, 15, 20, 35, 39] }
+  ];
+  let cursor = 1;
+  return defs.map((d, idx) => {
+    const startDay = cursor;
+    cursor += d.days;
+    return { ...d, idx, startDay, endDay: cursor - 1 };
+  });
+})();
+
 export function renderV9TopBar({ course, profile, isStandalone }) {
   const lv = Math.floor((profile.xp || 0) / 100) + 1;
   return `
     <header class="v9-topbar">
       <div class="v9-topbar-inner">
-        <div style="display:flex;align-items:center;gap:9px;min-width:0">
-          <button class="v9-lang-trigger" data-action="open-add-course" title="切换 11 门全球语言（228,133 句）">
-            ${course.flag}
-            <span>${esc(course.shortLabel)}</span>
-            <span style="color:#94A3B8;font-size:11px">▾</span>
-          </button>
-          <div class="v9-brand-mini">
-            <strong>Arara</strong>
-            <small>11 门语言 · ${course.ttsLang}</small>
+        <div style="display:flex;align-items:center;gap:8px;min-width:0">
+          ${renderAraraPose('./assets/avatars/parrot_s1_daily.png', 34, 'Arara')}
+          <div class="v9-brand-mini" style="display:flex">
+            <strong>Arara · ${esc(course.fullLabel)}</strong>
+            <small>${course.totalCount.toLocaleString()} 句 · 3年 1,095 节微课</small>
           </div>
         </div>
         <div class="v9-hud-pills">
@@ -60,100 +106,184 @@ export function renderV9TopBar({ course, profile, isStandalone }) {
           ${isStandalone ? '' : `<button class="mob-pwa-btn" data-action="pwa-install" title="安装到桌面">📲 装桌面</button>`}
         </div>
       </div>
+      <!-- 置顶 11 门全球语言切换栏（位于六大功能板块之上，一键秒切！） -->
+      <nav class="v11-lang-ribbon" aria-label="11 门全球语言置顶切换">
+        ${COURSE_NAV_LIST.map(o => `
+          <button class="v11-lang-chip ${course.id === o.id ? 'active' : ''}" data-action="switch-course" data-lang="${o.id}" title="${o.full}">
+            ${FLAGS_SVG[o.id] || ''}
+            <span>${o.short}</span>
+          </button>
+        `).join('')}
+        <button class="v11-lang-chip hub" data-action="open-add-course" title="查看 11 门语言 228,133 句总览">🌐 22.8万句总览</button>
+      </nav>
     </header>
   `;
 }
 
-export function renderV9StageMap({ course, stageIdx, allSentences, metaMap, profile, courseStars, courseChests, citDone, citTotal }) {
-  const idx = Math.max(0, Math.min(V9_TEN_STAGES.length - 1, stageIdx || 0));
-  const st = V9_TEN_STAGES[idx];
+export function renderV9StageMap({ course, year, monthIdx, expandMonth, profile, courseStars, courseChests, citDone, citTotal }) {
+  const curYear = [1, 2, 3].includes(year) ? year : 1;
+  const yearMonths = V11_THREE_YEAR_MONTHS.filter(x => x.y === curYear);
+  const mObj = V11_THREE_YEAR_MONTHS[monthIdx] && V11_THREE_YEAR_MONTHS[monthIdx].y === curYear
+    ? V11_THREE_YEAR_MONTHS[monthIdx]
+    : yearMonths[0];
+  const st = V9_TEN_STAGES[mObj.st] || V9_TEN_STAGES[0];
   const isBr = course.id === 'pt-BR';
   const starsMap = isBr ? (profile.node_stars || {}) : (courseStars[course.id] || {});
   const chestsMap = isBr ? (profile.unit_chests || {}) : (courseChests[course.id] || {});
 
-  // 4 scenes for this stage (works for ALL 11 languages — 10 stages × 4 scenes = 40 fine scenes!)
-  const nodes = st.sceneIdxs.map((scIdx, pos) => {
+  const dayKey = (d) => isBr ? `D${d}` : `${course.id}_D${d}`;
+  const totalDone3Y = Object.keys(starsMap).filter(k => (isBr ? /^D\d+$/.test(k) : k.startsWith(`${course.id}_D`)) && starsMap[k] >= 1).length;
+
+  // Build all 30–35 visual micro-lessons for this month, grouped into Weekly Units of 5 lessons!
+  const daySpecs = [
+    { icon: '★',  tag: '精学微课', en: 'Core' },
+    { icon: '🎧', tag: '磨耳听辨', en: 'Listen' },
+    { icon: '📖', tag: '场景句读', en: 'Read' },
+    { icon: '📞', tag: '实战对话', en: 'Speak' },
+    { icon: '🏆', tag: '周考闯关', en: 'Review' }
+  ];
+
+  const allDays = [];
+  let firstCurrentSet = false;
+  for (let i = 0; i < mObj.days; i++) {
+    const dayNo = mObj.startDay + i;
+    const wkIdx = Math.floor(i / 5);
+    const posInWk = i % 5;
+    const scIdx = mObj.scenes[wkIdx % mObj.scenes.length];
     const sc = POLYGLOT_SCENES[scIdx] || POLYGLOT_SCENES[0];
-    const brStart = ((idx * 4 + pos) * 15) % Math.max(1, allSentences.length - 5);
-    const nodeKey = isBr ? `S${st.n}_N${pos}` : `${course.id}_S${st.n}_N${pos}`;
-    const stars = starsMap[nodeKey] || 0;
+    const key = dayKey(dayNo);
+    const stars = starsMap[key] || 0;
     const isDone = stars >= 2;
-    const isFirstUndone = !isDone;
-    return { scIdx, pos, sc, enSub: st.enSubs[pos] || sc.id, brStart, nodeKey, stars, isDone, isFirstUndone };
-  });
-
-  let curMarked = false;
-  const enriched = nodes.map(n => {
     let stateKind = 'pending';
-    if (n.isDone) stateKind = 'done';
-    else if (!curMarked) { stateKind = 'current'; curMarked = true; }
-    return { ...n, stateKind };
-  });
+    if (isDone) stateKind = 'done';
+    else if (!firstCurrentSet) { stateKind = 'current'; firstCurrentSet = true; }
+    allDays.push({
+      dayNo, wkIdx, posInWk, scIdx, sc, key, stars, stateKind,
+      spec: daySpecs[posInWk],
+      xp: st.xp + (posInWk === 4 ? 10 : 0)
+    });
+  }
 
-  const doneCnt = enriched.filter(n => n.stars >= 1).length;
-  const chestKey = `v9_chest_${course.id}_S${st.n}`;
-  const chestOpened = Boolean(chestsMap[chestKey]);
-  const chestUnlocked = doneCnt >= 2;
-  const chestState = chestOpened ? 'opened' : chestUnlocked ? 'unopened' : 'locked';
+  const monthDoneCnt = allDays.filter(d => d.stars >= 1).length;
+  const totalWeeks = Math.ceil(allDays.length / 5);
+  const visibleWeeks = expandMonth ? totalWeeks : Math.min(3, totalWeeks); // Default 3 full weeks = 15 visual nodes!
+  const currentDayObj = allDays.find(d => d.stateKind === 'current') || allDays[0];
 
-  const makeLaunchAttrs = (n) => isBr
-    ? `data-action="v9-open-node" data-lang="pt-BR" data-stage="${idx}" data-pos="${n.pos}" data-start="${n.brStart}" data-key="${n.nodeKey}" data-scidx="${n.scIdx}"`
-    : `data-action="v9-open-node" data-lang="${course.id}" data-stage="${idx}" data-pos="${n.pos}" data-tier="${st.tier}" data-lesson="${(n.scIdx % 10) * 4}" data-key="${n.nodeKey}" data-scidx="${n.scIdx}"`;
+  const makeLaunchAttrs = (d) =>
+    `data-action="v11-open-day" data-lang="${course.id}" data-day="${d.dayNo}" data-scidx="${d.scIdx}" data-key="${d.key}" data-month="${mObj.idx}"`;
 
-  const connectorSvg = (flip, lit = false) => {
-    const d = flip ? 'M134 4 C122 26, 46 14, 34 36' : 'M34 4 C46 26, 122 14, 134 36';
+  const connectorSvg = (flip, lit, col) => {
+    const pathD = flip ? 'M134 4 C122 26, 46 14, 34 36' : 'M34 4 C46 26, 122 14, 134 36';
     return `
       <svg class="v9-road-connector" viewBox="0 0 168 40" fill="none" aria-hidden="true">
-        <path d="${d}" stroke="rgba(15,23,42,0.06)" stroke-width="10" stroke-linecap="round"/>
-        <path d="${d}" class="${lit ? 'v9-road-dash-anim' : ''}" stroke="${lit ? st.col : '#D5DEE8'}" stroke-width="4" stroke-dasharray="8 8" stroke-linecap="round"/>
+        <path d="${pathD}" stroke="rgba(15,23,42,0.06)" stroke-width="10" stroke-linecap="round"/>
+        <path d="${pathD}" class="${lit ? 'v9-road-dash-anim' : ''}" stroke="${lit ? col : '#D5DEE8'}" stroke-width="4" stroke-dasharray="8 8" stroke-linecap="round"/>
       </svg>`;
   };
 
-  const renderNode = (n, rowCls, extraLeft = '', extraRight = '') => {
-    const isCur = n.stateKind === 'current';
-    const isDone = n.stateKind === 'done';
-    const isPend = n.stateKind === 'pending';
-    const pill = isDone
-      ? `<div class="v9-status-pill done">✓ 已完成 ${'⭐'.repeat(Math.min(3, n.stars))}</div>`
-      : isCur
-      ? `<div class="v9-status-pill">正在闯关 · 5句微课<span class="v9-xp-float">+${st.xp} XP</span></div>`
-      : '';
-    return `
-      <div class="v9-map-row ${rowCls}">
-        ${extraLeft}
-        <div class="v9-node-wrap">
-          ${pill}
-          <button class="v9-circle-node ${isCur ? 'pulse' : ''} ${isPend ? 'pending' : ''}" style="--st-col:${st.col};--st-deep:${st.deep};--st-ring:${st.ring}" ${makeLaunchAttrs(n)}>
-            <span>${isCur ? '★' : n.sc.icon}</span>
-            ${isDone ? `<span class="v9-node-corner top-r ok">✓</span>` : ''}
-            ${isCur ? `<span class="v9-node-corner bot-r">${n.sc.icon}</span>` : ''}
-            ${isPend ? `<span class="v9-node-corner top-r">🔒</span>` : ''}
-          </button>
-          <div class="v9-node-zh">${esc(n.sc.label)}</div>
-          <div class="v9-node-sub">${esc(n.enSub)} · ${isBr ? '精练+矩阵' : '512 句'}</div>
+  const weeksHtml = Array.from({ length: visibleWeeks }).map((_, wkIdx) => {
+    const wkDays = allDays.slice(wkIdx * 5, wkIdx * 5 + 5);
+    const wkTheme = V9_TEN_STAGES[(mObj.st + wkIdx) % V9_TEN_STAGES.length];
+    const wkSc = wkDays[0]?.sc || POLYGLOT_SCENES[0];
+    const wkDone = wkDays.filter(d => d.stars >= 1).length;
+    const chestKey = `v11_chest_${course.id}_M${mObj.m}_W${wkIdx + 1}`;
+    const chestOpened = Boolean(chestsMap[chestKey]);
+    const chestState = chestOpened ? 'opened' : (wkDone >= 2 ? 'unopened' : 'locked');
+    const rowShifts = ['', 'shift-r', 'shift-l', 'shift-r', ''];
+
+    const nodesHtml = wkDays.map((d, p) => {
+      const isCur = d.stateKind === 'current';
+      const isDone = d.stateKind === 'done';
+      const isPend = d.stateKind === 'pending';
+      const pill = isDone
+        ? `<div class="v9-status-pill done">✓ 已完成 ${'⭐'.repeat(Math.min(3, d.stars))}</div>`
+        : isCur
+        ? `<div class="v9-status-pill">Day ${d.dayNo} · 5句+10词<span class="v9-xp-float">+${d.xp} XP</span></div>`
+        : '';
+
+      const extraLeft = p === 1
+        ? `<button class="v9-map-mascot" data-action="v9-pet-arara" data-cheer="${esc(wkTheme.cheer)}" data-lang="${course.id}" title="点我加油互动！">
+            ${renderAraraPose(wkTheme.mascotImg, 112, wkTheme.mascotName)}
+            <span class="v9-mascot-tap-pill">✨ ${esc(wkTheme.mascotName)}</span>
+          </button>`
+        : (p === 3 ? `<div class="v9-map-mascot" style="left:5%;opacity:0.95">${renderCharacter(wkTheme.buddy || 'speaker', 'cheer', 82)}</div>` : '');
+
+      const extraRight = p === 0
+        ? `<span class="v9-map-prop" style="right:7%;top:22px">${wkTheme.propR}</span>`
+        : (p === 2 ? `<button class="chest-node-btn ${chestState}" style="position:absolute;right:5%;top:50%;transform:translateY(-50%)" data-action="v11-claim-week-chest" data-lang="${course.id}" data-key="${chestKey}" data-week="${wkIdx + 1}" data-done="${wkDone}">
+            ${chestState === 'unopened' ? `<span class="chest-aura"></span><span class="chest-sp sp1">✨</span><span class="chest-sp sp2">🌟</span>` : ''}
+            ${chestState === 'locked' ? `<span class="chest-lock-badge">🔒</span>` : ''}
+            <img src="${wkTheme.chestImg}" alt="本周宝箱" class="v9-chest-img" style="width:82px;height:82px" width="82" height="82"/>
+            <span class="chest-label" style="font-size:10px">${chestState === 'opened' ? '✓ 已领' : chestState === 'unopened' ? '🎁 领 +50💎' : `🔒 ${wkDone}/2课`}</span>
+          </button>` : '');
+
+      return `
+        ${p > 0 ? connectorSvg(p % 2 === 0, isDone || isCur, wkTheme.col) : ''}
+        <div class="v9-map-row ${rowShifts[p]}">
+          ${extraLeft}
+          <div class="v9-node-wrap">
+            ${pill}
+            <button class="v9-circle-node ${isCur ? 'pulse' : ''} ${isPend ? 'pending' : ''}" style="--st-col:${wkTheme.col};--st-deep:${wkTheme.deep};--st-ring:${wkTheme.ring}" ${makeLaunchAttrs(d)}>
+              <span>${isCur ? '★' : d.spec.icon}</span>
+              ${isDone ? `<span class="v9-node-corner top-r ok">✓</span>` : ''}
+              ${isCur ? `<span class="v9-node-corner bot-r">${d.sc.icon}</span>` : ''}
+              ${isPend ? `<span class="v9-node-corner top-r">🔒</span>` : ''}
+            </button>
+            <div class="v9-node-zh">${d.sc.icon} ${esc(d.spec.tag)}</div>
+            <span class="v11-day-tag ${isCur ? 'cur' : isDone ? 'done' : ''}">Day ${d.dayNo} · ${esc(d.sc.label)}</span>
+          </div>
+          ${extraRight}
         </div>
-        ${extraRight}
-      </div>`;
-  };
+      `;
+    }).join('');
+
+    return `
+      <div class="v11-week-banner" style="--wk-col:${wkTheme.col};--wk-bd:${wkTheme.col}44">
+        <div style="min-width:0">
+          <strong>第 ${wkIdx + 1} 周 · ${wkSc.icon} ${esc(wkSc.label)}（Day ${wkDays[0]?.dayNo}–${wkDays[wkDays.length - 1]?.dayNo}）</strong>
+          <small>5 节 20 分钟微课（共 25 句 + 50 新词）· 本周进度 ${wkDone}/${wkDays.length}</small>
+        </div>
+        <button class="d-btn d-btn-ghost d-btn-sm" style="min-height:34px;padding:4px 10px;white-space:nowrap" data-action="${isBr ? 'start-blitz' : 'v8-start-lab'}" data-tier="${wkTheme.tier}" data-unit="${(wkIdx % 5) + 1}" data-mode="boss">🔥 50题/Boss</button>
+      </div>
+      ${nodesHtml}
+    `;
+  }).join('');
 
   return `
-    <!-- 10-Stage Color Switcher Strip -->
-    <div class="v9-stage-strip" role="tablist" aria-label="10 大主题阶段">
-      ${V9_TEN_STAGES.map((s, i) => `
-        <button class="v9-stage-pill ${i === idx ? 'active' : ''}" style="--st-col:${s.col};--st-deep:${s.deep}" data-action="v9-switch-stage" data-stage="${i}">
-          S${s.n} ${s.short}
+    <!-- 3-Year Expedition Switcher (1,095 Days = 1,095 Visual Micro-Lessons!) -->
+    <div class="v11-year-bar" role="tablist" aria-label="三年完整学习计划">
+      ${[
+        { y: 1, label: '第 1 年 · 生存流利', sub: 'Day 1–365 · 365 课' },
+        { y: 2, label: '第 2 年 · 职场社交', sub: 'Day 366–730 · 365 课' },
+        { y: 3, label: '第 3 年 · 定居精通', sub: 'Day 731–1095 · 365 课' }
+      ].map(yr => `
+        <button class="v11-year-btn ${curYear === yr.y ? 'active' : ''}" data-action="v11-switch-year" data-year="${yr.y}">
+          <strong>${yr.label}</strong>
+          <small>${yr.sub}</small>
         </button>
       `).join('')}
     </div>
 
-    <!-- High-Impact Stage Hero Banner -->
-    <div class="v9-stage-hero" style="--st-col:${st.col};--st-deep:${st.deep}">
+    <!-- 12 Monthly Chapters Strip inside Selected Year (36 Months Total Across 3 Years!) -->
+    <div class="v9-stage-strip" role="tablist" aria-label="本年 12 个主题月">
+      ${yearMonths.map(mo => {
+        const ms = V9_TEN_STAGES[mo.st] || V9_TEN_STAGES[0];
+        return `
+          <button class="v9-stage-pill ${mo.idx === mObj.idx ? 'active' : ''}" style="--st-col:${ms.col};--st-deep:${ms.deep}" data-action="v11-switch-month" data-month="${mo.idx}">
+            M${mo.m} ${mo.short} (${mo.days}课)
+          </button>
+        `;
+      }).join('')}
+    </div>
+
+    <!-- High-Impact Monthly Hero Banner -->
+    <div class="v9-stage-hero" style="--st-col:${st.col};--st-deep:${st.deep};--st-ring:${st.ring}">
       <div style="min-width:0;flex:1">
-        <div class="v9-stage-hero-kicker">${course.flag} ${esc(course.fullLabel)} · ${st.sub} · ${course.totalCount.toLocaleString()} 句</div>
-        <h1>${esc(st.title)}</h1>
-        <div class="v9-stage-hero-sub">⭐ 本阶已完成 ${doneCnt}/4 场景 · 奖励 +${st.xp} XP · 160+ 微课三年路径</div>
+        <div class="v9-stage-hero-kicker">${course.flag} ${esc(course.fullLabel)} · 第 ${curYear} 年 第 ${mObj.m} 月（Day ${mObj.startDay}–${mObj.endDay}）</div>
+        <h1>${esc(mObj.title)}</h1>
+        <div class="v9-stage-hero-sub">⭐ 本月 ${monthDoneCnt}/${mObj.days} 课 · 三年总进度 ${totalDone3Y}/1,095 课 · ${course.totalCount.toLocaleString()} 句</div>
       </div>
-      <button class="v9-hero-cta" ${makeLaunchAttrs(enriched.find(n => n.stateKind === 'current') || enriched[0])}>${st.cta}</button>
+      <button class="v9-hero-cta" ${makeLaunchAttrs(currentDayObj)}>Day ${currentDayObj.dayNo} 开学 ⚡</button>
     </div>
 
     <!-- Citizenship Quick Card (pt-BR flagship only, zero loss!) -->
@@ -170,69 +300,42 @@ export function renderV9StageMap({ course, stageIdx, allSentences, metaMap, prof
       </button>
     ` : ''}
 
-    <!-- Illustrated Winding Road Map (Scenic Ambient World + Living Interactive Mascots + 3D Chest & Castle) -->
+    <!-- Multi-Week Full 3-Year Illustrated Winding Road Map -->
     <div class="v9-map-stage" style="--st-ambient:${st.ambient}">
       <span class="v9-ambient-sparkle s1">✨</span>
       <span class="v9-ambient-sparkle s2">⭐</span>
       <span class="v9-ambient-sparkle s3">✨</span>
       <div class="v9-map-road">
-        ${renderNode(enriched[0], '', '', `<span class="v9-map-prop" style="right:6%;top:22px">${st.propR}</span>`)}
-        ${connectorSvg(false, true)}
-        ${renderNode(
-          enriched[1],
-          'shift-r',
-          `<button class="v9-map-mascot" data-action="v9-pet-arara" data-cheer="${esc(st.cheer)}" data-lang="${course.id}" title="点我互动加油！">
-            ${renderAraraPose(st.mascotImg, 116, st.mascotName)}
-            <span class="v9-mascot-tap-pill">✨ ${esc(st.mascotName)} · 点我加油</span>
-          </button>`,
-          ''
-        )}
-        ${connectorSvg(true, doneCnt >= 1)}
+        ${weeksHtml}
 
-        <!-- 4 Color-Coded Reference Treasure Chests (Gold / Blue / Purple / Medical) -->
-        <div class="v9-map-row shift-l" style="min-height:106px">
-          <button class="chest-node-btn ${chestState}" data-action="v9-claim-chest" data-lang="${course.id}" data-key="${chestKey}" data-stage="${st.n}" data-done="${doneCnt}">
-            ${chestState === 'unopened' ? `<span class="chest-aura"></span><span class="chest-sp sp1">✨</span><span class="chest-sp sp2">🌟</span><span class="chest-sp sp3">💎</span>` : ''}
-            ${chestState === 'locked' ? `<span class="chest-lock-badge">🔒</span>` : ''}
-            <img src="${st.chestImg || './assets/avatars/parrot_chest_gold.png'}" alt="${esc(st.chest)}" class="v9-chest-img" width="96" height="96"/>
-            <span class="chest-label">${chestState === 'opened' ? '✓ 已开启' : chestState === 'unopened' ? `🎁 ${st.chest} +50💎` : `🔒 ${doneCnt}/2 场景解锁`}</span>
+        ${totalWeeks > 3 ? `
+          <button class="d-btn d-btn-blue d-btn-sm" style="width:100%;max-width:340px;margin:4px 0" data-action="v11-toggle-expand">
+            ${expandMonth
+              ? `收起至前 3 周（当前显示本月全部 ${allDays.length} 节微课）▴`
+              : `展开本月剩余 ${allDays.length - visibleWeeks * 5} 节微课（全月 ${allDays.length} 课 · 3年 1,095 课）▾`}
           </button>
-          <div class="v9-map-buddy" title="绿鹦鹉伙伴助威">${renderCharacter(st.buddy || 'speaker', 'cheer', 78)}</div>
-        </div>
+        ` : ''}
 
-        ${connectorSvg(false, doneCnt >= 2)}
-        ${renderNode(enriched[2], '', `<span class="v9-map-prop" style="left:7%;bottom:18px">${st.propL}</span>`, '')}
-        ${connectorSvg(true, doneCnt >= 3)}
-
-        <!-- Scene 4 + Golden Laurel Fortress Castle Endpoint (Boss Battle!) -->
-        <div class="v9-map-row" style="justify-content:space-around">
-          <div class="v9-node-wrap">
-            <button class="v9-circle-node ${enriched[3].stateKind === 'pending' ? 'pending' : ''}" style="--st-col:${st.col};--st-deep:${st.deep}" ${makeLaunchAttrs(enriched[3])}>
-              <span>${enriched[3].sc.icon}</span>
-              ${enriched[3].stateKind === 'done' ? `<span class="v9-node-corner top-r ok">✓</span>` : `<span class="v9-node-corner top-r">🔒</span>`}
-            </button>
-            <div class="v9-node-zh">${esc(enriched[3].sc.label)}</div>
-            <div class="v9-node-sub">${esc(enriched[3].enSub)}</div>
-          </div>
-
-          <button class="v9-castle-btn" data-action="v8-start-lab" data-mode="boss" title="开启本阶段 Boss 终极战">
+        <!-- Monthly Final Golden Laurel Castle Endpoint (Boss Battle!) -->
+        <div class="v9-map-row" style="min-height:110px">
+          <button class="v9-castle-btn" data-action="v8-start-lab" data-mode="boss" title="开启本月终极 Boss 验收战">
             <span class="v9-castle-flag">${course.flag}</span>
-            <img src="./assets/avatars/parrot_castle_gold.png" alt="${esc(st.end)}" class="v9-castle-img" width="96" height="96"/>
-            <span class="v9-node-zh" style="margin-top:2px">${esc(st.end)}</span>
-            <span class="c-tag" style="background:#FEF3C7;color:#92400E">⚔️ Boss 终极战</span>
+            <img src="./assets/avatars/parrot_castle_gold.png" alt="月度终极城堡" class="v9-castle-img" width="102" height="102"/>
+            <span class="v9-node-zh" style="margin-top:2px">第 ${mObj.m} 月终极城堡测验</span>
+            <span class="c-tag" style="background:#FEF3C7;color:#92400E">⚔️ 挑战月度 Boss</span>
           </button>
         </div>
       </div>
     </div>
 
-    <!-- Quick Utility Strip (No Duplication, Preserves 50-Q Blitz, 44-Scene Matrix, Pronunciation Guide, 11 Languages) -->
+    <!-- Quick Utility Strip -->
     <div class="grid-2" style="margin:6px 0 18px;gap:8px">
-      <button class="d-btn d-btn-ghost d-btn-sm" data-action="${isBr ? 'start-blitz' : 'v8-start-lab'}" data-tier="${st.tier}" data-unit="${(idx % 5) + 1}" data-mode="boss">🔥 50题/Boss 战</button>
+      <button class="d-btn d-btn-ghost d-btn-sm" data-action="${isBr ? 'start-blitz' : 'v8-start-lab'}" data-tier="${st.tier}" data-unit="${(mObj.m % 5) + 1}" data-mode="boss">🔥 50题强化 / Boss 战</button>
       ${isBr
         ? `<button class="d-btn d-btn-ghost d-btn-sm" data-action="start-matrix">🚀 44场景万句特训</button>`
         : `<button class="d-btn d-btn-ghost d-btn-sm" data-action="open-dict">📖 ${esc(course.dictLabel)} (${course.dict.length})</button>`}
       <button class="d-btn d-btn-ghost d-btn-sm" data-action="v8-open-pron">📘 ${esc(course.shortLabel)}发音指南</button>
-      <button class="d-btn d-btn-ghost d-btn-sm" data-action="open-add-course">🌐 切换 11 门语言</button>
+      <button class="d-btn d-btn-ghost d-btn-sm" data-action="open-add-course">🌐 11门语言总览</button>
     </div>
   `;
 }
