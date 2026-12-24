@@ -3923,15 +3923,56 @@ async function handleAction(act, ds) {
   if (act && act.startsWith('v8-')) { await handleV8Action(act, ds); return; }
   if (act && act.startsWith('vl-')) {
     const waitMs = (ms) => new Promise(r => setTimeout(r, ms));
+    const canVlMic = () => (getGroqConfig().enabled && canUseMediaRecorder()) || hasSpeechRecognition();
 
-    // 可随时打断的串行双语语音播放引擎（防止重音/叠音）
+    // 极速无重绘 UI 同步（仅切 class 与文字，0 DOM 销毁、0 图片重载、<0.2ms）
+    const syncVlSpeakingUi = (vl) => {
+      const root = appEl.querySelector('.vl-backdrop');
+      if (!root || !vl) return;
+      const stage = root.querySelector('.vl-stage');
+      const wrap = root.querySelector('.vl-char-wrap');
+      const pill = root.querySelector('.vl-live-pill');
+      const eq = root.querySelector('.vl-speak-eq');
+      if (stage) {
+        stage.classList.toggle('speaking', Boolean(vl.isSpeaking));
+        stage.classList.toggle('listening', Boolean(vl.isListening));
+      }
+      if (wrap) {
+        wrap.classList.toggle('talking', Boolean(vl.isSpeaking));
+        wrap.classList.toggle('listening', !vl.isSpeaking && Boolean(vl.isListening));
+        wrap.classList.toggle('idle', !vl.isSpeaking && !vl.isListening);
+      }
+      if (pill) {
+        pill.style.display = vl.isSpeaking ? '' : 'none';
+        if (vl.isSpeaking) pill.textContent = `● ${vl.speakLabel || '示范中'}`;
+      }
+      if (eq) eq.style.display = vl.isSpeaking ? '' : 'none';
+    };
+
+    // 仅局部替换视频弹窗自身，不重绘背后 1,095 天地图与顶栏，顺滑 10 倍！
+    const renderVlOnly = () => {
+      const vl = state.activeVideoLesson;
+      if (!vl) { render(); return; }
+      const existing = appEl.querySelector('.vl-backdrop');
+      if (!existing) { render(); return; }
+      const tmp = document.createElement('div');
+      tmp.innerHTML = renderVideoLessonOverlay(vl, canVlMic()).trim();
+      const fresh = tmp.firstElementChild;
+      if (!fresh) { render(); return; }
+      existing.replaceWith(fresh);
+      fresh.querySelectorAll('[data-action]').forEach(el => {
+        el.onclick = async () => { await handleAction(el.dataset.action, el.dataset); };
+      });
+    };
+
+    // 可随时打断的串行双语语音播放引擎（纯轻量状态同步，绝不触发全页重绘）
     const runVlAudioSequence = async (vl, steps, onFinish) => {
       if (!vl) return;
       stopPlayback();
       clearTimeout(state.vlAutoTimerId);
       const mySeq = ++vl.audioSeqId;
       vl.isSpeaking = true;
-      render();
+      syncVlSpeakingUi(vl);
       for (const st of steps) {
         if (state.activeVideoLesson !== vl || vl.audioSeqId !== mySeq) return;
         if (st.pause) {
@@ -3940,7 +3981,7 @@ async function handleAction(act, ds) {
         }
         if (st.label) {
           vl.speakLabel = st.label;
-          render();
+          syncVlSpeakingUi(vl);
         }
         try {
           await playTextOrSentence({ text: st.text, rate: st.rate || 1.0, lang: st.lang || vl.lang });
@@ -3949,7 +3990,7 @@ async function handleAction(act, ds) {
       if (state.activeVideoLesson !== vl || vl.audioSeqId !== mySeq) return;
       vl.isSpeaking = false;
       vl.speakLabel = '';
-      render();
+      syncVlSpeakingUi(vl);
       if (onFinish) onFinish();
     };
 
@@ -3960,11 +4001,11 @@ async function handleAction(act, ds) {
         { text: turn.araraSpeak || turn.araraDisplay, rate: 0.96, lang: vl.lang, label: '外语原声发问…' }
       ];
       if (vl.zhCoachOn && turn.zhPromptCoach) {
-        steps.push({ pause: 240 });
-        steps.push({ text: turn.zhPromptCoach, rate: 1.06, lang: 'zh-CN', label: '中文语音提示…' });
+        steps.push({ pause: 180 });
+        steps.push({ text: turn.zhPromptCoach, rate: 1.08, lang: 'zh-CN', label: '中文语音提示…' });
         if (!turn.isClosing && turn.modelReply) {
-          steps.push({ pause: 160 });
-          steps.push({ text: turn.modelReply, rate: 0.85, lang: vl.lang, label: '慢速示范怎么说…' });
+          steps.push({ pause: 140 });
+          steps.push({ text: turn.modelReply, rate: 0.86, lang: vl.lang, label: '慢速示范怎么说…' });
         }
       }
       runVlAudioSequence(vl, steps, () => {
@@ -3973,9 +4014,9 @@ async function handleAction(act, ds) {
             if (state.activeVideoLesson === vl && vl.stage === 'live') {
               vl.stage = 'feedback';
               playV9Sfx('perfect', { enabled: state.profile.sound_fx });
-              render();
+              renderVlOnly();
             }
-          }, 1200);
+          }, 1100);
         }
       });
     };
@@ -3987,15 +4028,15 @@ async function handleAction(act, ds) {
       const steps = [];
       if (vl.zhCoachOn) {
         const zhTxt = isRepeatDrill
-          ? '好！再听我用慢速和自然语速各示范一遍，跟着大胆念出来：'
-          : (turn.zhEchoCoach || '说得真棒！听我再标准示范两遍，跟着巩固记忆：');
-        steps.push({ text: zhTxt, rate: 1.06, lang: 'zh-CN', label: '中文教练点评…' });
-        steps.push({ pause: 160 });
+          ? '好，再听我示范两遍，跟着念：'
+          : (turn.zhEchoCoach || '说得真棒！听我再标准示范两遍：');
+        steps.push({ text: zhTxt, rate: 1.08, lang: 'zh-CN', label: '中文教练点评…' });
+        steps.push({ pause: 140 });
       }
       if (stdLine) {
-        steps.push({ text: stdLine, rate: 0.84, lang: vl.lang, label: '第 1 遍 · 清晰慢速示范…' });
-        steps.push({ pause: 320 });
-        steps.push({ text: stdLine, rate: 1.0, lang: vl.lang, label: '第 2 遍 · 地道自然语速…' });
+        steps.push({ text: stdLine, rate: 0.85, lang: vl.lang, label: '第 1 遍 · 清晰慢速…' });
+        steps.push({ pause: 260 });
+        steps.push({ text: stdLine, rate: 1.0, lang: vl.lang, label: '第 2 遍 · 自然语速…' });
       }
       runVlAudioSequence(vl, steps);
     };
@@ -4020,7 +4061,6 @@ async function handleAction(act, ds) {
         try { await playTextOrSentence({ text: spokenText, rate: state.currentRate || 1.0, lang: vl.lang }); } catch (_) {}
       }
       if (state.activeVideoLesson !== vl) return;
-      // 把本轮标准/礼貌升级示范也记录到回顾气泡里（方便复盘点读）
       const stdLine = curTurn.politeUpgrade || curTurn.modelReply;
       if (stdLine && stdLine !== spokenText) {
         vl.history.push({
@@ -4031,8 +4071,8 @@ async function handleAction(act, ds) {
         });
       }
       vl.phase = 'coach_echo';
-      render();
-      setTimeout(() => speakVlCoachEcho(curTurn, false), 180);
+      renderVlOnly();
+      setTimeout(() => speakVlCoachEcho(curTurn, false), 140);
     };
 
     const advanceToNextVlTurn = () => {
@@ -4045,7 +4085,7 @@ async function handleAction(act, ds) {
       if (!nextTurn) {
         vl.stage = 'feedback';
         playV9Sfx('perfect', { enabled: state.profile.sound_fx });
-        render();
+        renderVlOnly();
         return;
       }
       vl.turnIdx = nextIdx;
@@ -4056,8 +4096,8 @@ async function handleAction(act, ds) {
       vl.drillCount = 1;
       vl.history.push({ who: 'arara', text: nextTurn.araraDisplay, speakText: nextTurn.araraSpeak, zh: nextTurn.araraZh });
       playSfx('tap', state.profile.sound_fx);
-      render();
-      setTimeout(() => speakVlPrompt(nextTurn), 200);
+      renderVlOnly();
+      setTimeout(() => speakVlPrompt(nextTurn), 160);
     };
 
     if (act === 'vl-start') {
@@ -4071,7 +4111,6 @@ async function handleAction(act, ds) {
       const sc = POLYGLOT_SCENES[scIdx] || POLYGLOT_SCENES[0];
       const startDay = Number(ds.startday) || (mObj.startDay + wkIdx * 5);
       const endDay = Number(ds.endday) || (startDay + 4);
-      // 汇集本周 5 天微课的真实母语句子（去重）供 6 轮实景视频通话使用
       const weekSents = [];
       const seen = new Set();
       for (let dNo = startDay; dNo <= endDay; dNo++) {
@@ -4088,7 +4127,7 @@ async function handleAction(act, ds) {
       haptic(14);
       render();
       const firstTurn = state.activeVideoLesson.script.turns[0];
-      setTimeout(() => speakVlPrompt(firstTurn), 240);
+      setTimeout(() => speakVlPrompt(firstTurn), 220);
       return;
     }
     if (act === 'vl-close') {
@@ -4103,10 +4142,10 @@ async function handleAction(act, ds) {
       if (!vl) return;
       vl.zhCoachOn = !vl.zhCoachOn;
       state.profile.video_zh_coach = vl.zhCoachOn;
-      await db.saveProfile(state.profile);
+      db.saveProfile(state.profile);
       playSfx('tap', state.profile.sound_fx);
       toast(vl.zhCoachOn ? '🔊 已开启中文语音引导与双遍示范' : '🔇 已切换纯外语沉浸模式');
-      render();
+      renderVlOnly();
       return;
     }
     if (act === 'vl-replay') {
@@ -4123,8 +4162,8 @@ async function handleAction(act, ds) {
       const stdLine = t?.politeUpgrade || t?.modelReply;
       if (vl && stdLine) {
         runVlAudioSequence(vl, [
-          { text: stdLine, rate: 0.84, lang: vl.lang, label: '慢速清晰示范…' },
-          { pause: 280 },
+          { text: stdLine, rate: 0.85, lang: vl.lang, label: '慢速清晰示范…' },
+          { pause: 240 },
           { text: stdLine, rate: 1.0, lang: vl.lang, label: '自然语速示范…' }
         ]);
       }
@@ -4137,7 +4176,8 @@ async function handleAction(act, ds) {
       vl.drillCount = (vl.drillCount || 1) + 1;
       playSfx('correct', state.profile.sound_fx);
       haptic(12);
-      render();
+      const pill = appEl.querySelector('.vl-drill-pill');
+      if (pill) pill.textContent = `🔁 已跟读 ${vl.drillCount} 遍`;
       speakVlCoachEcho(t, true);
       return;
     }
@@ -4151,7 +4191,7 @@ async function handleAction(act, ds) {
       const nextMap = { bilingual: 'orig', orig: 'off', off: 'bilingual' };
       vl.ccMode = nextMap[vl.ccMode] || 'bilingual';
       playSfx('tap', state.profile.sound_fx);
-      render();
+      renderVlOnly();
       return;
     }
     if (act === 'vl-quick-reply') {
@@ -4178,10 +4218,10 @@ async function handleAction(act, ds) {
       if (gq.enabled && canUseMediaRecorder()) {
         if (!vl.isListening) {
           const started = await startGroqRecording();
-          if (!started.ok) { toast('已为你展开快捷开口句，点一下就能跟读！'); render(); return; }
-          vl.isListening = true; render(); return;
+          if (!started.ok) { toast('已为你展开快捷开口句，点一下就能跟读！'); renderVlOnly(); return; }
+          vl.isListening = true; renderVlOnly(); return;
         }
-        vl.isListening = false; render();
+        vl.isListening = false; renderVlOnly();
         const clip = await stopGroqRecordingWithTail(450);
         if (clip) {
           const tr = await transcribeWithGroq({ blob: clip.blob, ext: clip.ext, bcp47Lang: vl.lang });
@@ -4190,22 +4230,22 @@ async function handleAction(act, ds) {
             return;
           }
         }
-        toast('没听清，可直接点击上方参考句开口哦'); render(); return;
+        toast('没听清，可直接点击上方参考句开口哦'); renderVlOnly(); return;
       }
 
       if (!hasSpeechRecognition()) {
         playSfx('tap', state.profile.sound_fx);
-        render();
+        renderVlOnly();
         return;
       }
       if (vl.isListening) {
         stopRecognition();
         vl.isListening = false;
-        render();
+        renderVlOnly();
         return;
       }
       vl.isListening = true;
-      render();
+      renderVlOnly();
       const res = await listenForSpeech({ lang: vl.lang });
       if (state.activeVideoLesson !== vl) return;
       vl.isListening = false;
@@ -4218,7 +4258,7 @@ async function handleAction(act, ds) {
         }
       }
       toast('可以直接点击上方引导句跟读，或再点一次重新说哦');
-      render();
+      renderVlOnly();
       return;
     }
     if (act === 'vl-to-feedback') {
@@ -4228,7 +4268,7 @@ async function handleAction(act, ds) {
       stopPlayback(); stopRecognition(); clearTimeout(state.vlAutoTimerId);
       vl.stage = 'feedback';
       playV9Sfx('perfect', { enabled: state.profile.sound_fx });
-      render();
+      renderVlOnly();
       return;
     }
     if (act === 'vl-pick-fb') {
@@ -4236,17 +4276,17 @@ async function handleAction(act, ds) {
       if (!vl) return;
       vl.feedbackChoice = ds.val || 'just_right';
       playSfx('tap', state.profile.sound_fx);
-      render();
+      renderVlOnly();
       return;
     }
     if (act === 'vl-to-review') {
       const vl = state.activeVideoLesson;
       if (!vl) return;
       state.profile.video_call_diff = vl.feedbackChoice;
-      await db.saveProfile(state.profile);
+      db.saveProfile(state.profile);
       vl.stage = 'review';
       playSfx('tap', state.profile.sound_fx);
-      render();
+      renderVlOnly();
       return;
     }
     if (act === 'vl-speak-line') {

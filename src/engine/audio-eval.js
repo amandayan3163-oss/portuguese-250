@@ -270,6 +270,8 @@ async function playCachedMp3(url, rate, onProgress) {
   }
 }
 
+let ttsFallbackTimer = null;
+
 function speakBrazilianTTS(text, rate = 1.0, onProgress, lang = 'pt-BR') {
   return new Promise((resolve) => {
     if (typeof speechSynthesis === 'undefined') {
@@ -278,41 +280,53 @@ function speakBrazilianTTS(text, rate = 1.0, onProgress, lang = 'pt-BR') {
       return;
     }
     try {
+      if (ttsFallbackTimer) { clearTimeout(ttsFallbackTimer); ttsFallbackTimer = null; }
+      const wasBusy = speechSynthesis.speaking || speechSynthesis.pending;
       speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = lang;
-      utter.rate = rate;
-      utter.pitch = 1.02;
 
-      const voice = lang === 'pt-BR' ? pickBestBrazilianVoice() : pickBestVoiceForLang(lang);
-      if (voice) utter.voice = voice;
+      const startSpeak = () => {
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = lang;
+        utter.rate = rate;
+        utter.pitch = 1.02;
 
-      // 估算播放时长以平滑驱动波形条与词高亮
-      const words = Math.max(1, text.split(/\s+/).length);
-      const estMs = Math.max(900, (words * 420) / Math.max(0.6, rate));
-      const startTs = performance.now();
-      let active = true;
+        const voice = lang === 'pt-BR' ? pickBestBrazilianVoice() : pickBestVoiceForLang(lang);
+        if (voice) utter.voice = voice;
 
-      const tick = () => {
-        if (!active) return;
-        const pct = Math.min(0.96, (performance.now() - startTs) / estMs);
-        if (onProgress) onProgress(pct);
-        progressRaf = requestAnimationFrame(tick);
+        // 精准估算中/日/韩/泰/拉丁语播放时长，避免中文长句被误判为 1 词而提前掐断
+        const words = Math.max(1, String(text || '').trim().split(/\s+/).length);
+        const cjkChars = (String(text || '').match(/[\u3040-\u9fff\uac00-\ud7af\u0e00-\u0e7f]/g) || []).length;
+        const units = Math.max(words, Math.ceil(cjkChars / 2.2));
+        const estMs = Math.max(1200, (units * 450) / Math.max(0.6, rate));
+        const startTs = performance.now();
+        let active = true;
+
+        const tick = () => {
+          if (!active) return;
+          const pct = Math.min(0.96, (performance.now() - startTs) / estMs);
+          if (onProgress) onProgress(pct);
+          progressRaf = requestAnimationFrame(tick);
+        };
+
+        const finish = () => {
+          if (!active) return;
+          active = false;
+          if (ttsFallbackTimer) { clearTimeout(ttsFallbackTimer); ttsFallbackTimer = null; }
+          if (progressRaf) { cancelAnimationFrame(progressRaf); progressRaf = null; }
+          if (onProgress) onProgress(1);
+          resolve();
+        };
+
+        utter.onstart = () => { if (onProgress) progressRaf = requestAnimationFrame(tick); };
+        utter.onend = finish;
+        utter.onerror = finish;
+        ttsFallbackTimer = setTimeout(finish, estMs + 4500);
+        speechSynthesis.speak(utter);
       };
 
-      const finish = () => {
-        if (!active) return;
-        active = false;
-        if (progressRaf) { cancelAnimationFrame(progressRaf); progressRaf = null; }
-        if (onProgress) onProgress(1);
-        resolve();
-      };
-
-      utter.onstart = () => { progressRaf = requestAnimationFrame(tick); };
-      utter.onend = finish;
-      utter.onerror = finish;
-      setTimeout(finish, estMs + 2200);
-      speechSynthesis.speak(utter);
+      // Chromium/移动端在 cancel() 后紧跟 speak() 易产生卡顿或吞音，留 35ms 缓冲彻底顺滑
+      if (wasBusy) setTimeout(startSpeak, 35);
+      else startSpeak();
     } catch (_) {
       resolve();
     }

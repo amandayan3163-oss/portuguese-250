@@ -173,16 +173,13 @@ export function renderVideoLessonOverlay(vl, canMic = true) {
         <!-- Subtle Round Counter & Speaking Indicator -->
         <div class="vl-round-badge">
           <span>${isClosing ? '🎉 通话总结' : `第 ${turnIdx + 1} / ${totalInteractive} 轮 · ${esc(script.sceneLabel || '实景对话')}`}</span>
-          ${isSpeaking ? `<em class="vl-live-pill">● ${esc(speakLabel || '示范中')}</em>` : ''}
+          <em class="vl-live-pill" style="${isSpeaking ? '' : 'display:none'}">● ${esc(speakLabel || '示范中')}</em>
         </div>
 
         <!-- 2.5D Animated Video Call Stage -->
         <div class="vl-stage ${isSpeaking ? 'speaking' : ''} ${isListening ? 'listening' : ''}">
           <!-- Layer 1: Scene Backdrop -->
-          <img src="${script.bgImg}" alt="实景背景" class="vl-bg-img"/>
-          <div class="vl-sun-motes" aria-hidden="true">
-            <span class="m1"></span><span class="m2"></span><span class="m3"></span><span class="m4"></span>
-          </div>
+          <img src="${script.bgImg}" alt="实景背景" class="vl-bg-img" decoding="async"/>
 
           <!-- Layer 2: Animated Arara Character -->
           <div class="vl-char-wrap ${script.openStage ? 'open-stage' : ''} ${isSpeaking ? 'talking' : isListening ? 'listening' : 'idle'}">
@@ -192,12 +189,10 @@ export function renderVideoLessonOverlay(vl, canMic = true) {
                 <path class="vl-st2" d="M36 60 C42 46, 30 34, 38 14" stroke="rgba(255,255,255,0.58)" stroke-width="3.2" stroke-linecap="round"/>
               </svg>
             ` : ''}
-            <img src="${script.partnerImg}" alt="${esc(script.partnerName)}" class="vl-char-img"/>
-            ${isSpeaking ? `
-              <div class="vl-speak-eq" aria-hidden="true">
-                <span></span><span></span><span></span><span></span>
-              </div>
-            ` : ''}
+            <img src="${script.partnerImg}" alt="${esc(script.partnerName)}" class="vl-char-img" decoding="async"/>
+            <div class="vl-speak-eq" style="${isSpeaking ? '' : 'display:none'}" aria-hidden="true">
+              <span></span><span></span><span></span><span></span>
+            </div>
           </div>
 
           <!-- Layer 3: Foreground Counter Overlay (2.5D depth!) -->
