@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'pt250-v9.0.1';
+const CACHE_VERSION = 'pt250-v9.5.0';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -13,6 +13,14 @@ const SHELL_ASSETS = [
   './assets/avatars/arara_chef_cutout.png',
   './assets/avatars/arara_surf_cutout.png',
   './assets/avatars/arara_grad_cutout.png',
+  './assets/avatars/arara_travel_cutout.png',
+  './assets/avatars/arara_home_cutout.png',
+  './assets/avatars/arara_samba_cutout.png',
+  './assets/avatars/arara_biz_cutout.png',
+  './assets/avatars/arara_doctor_cutout.png',
+  './assets/avatars/arara_bank_cutout.png',
+  './assets/avatars/arara_castle_cutout.png',
+  './assets/avatars/arara_chest_cutout.png',
   './assets/avatars/bobo.jpg',
   './assets/avatars/sami.jpg',
   './assets/avatars/leo.jpg',

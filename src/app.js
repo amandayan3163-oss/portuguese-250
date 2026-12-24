@@ -121,7 +121,9 @@ import {
   renderV9GamesHub,
   renderV9FurnaceHub,
   renderV9CallOverlay,
-  renderV9ProfileView
+  renderV9ProfileView,
+  renderV9VictoryCard,
+  renderV9ChestModal
 } from './ui/v9-screens.js';
 import {
   playV9Sfx,
@@ -1537,14 +1539,15 @@ function renderCallsTab() {
     : list.filter(c => String(c.year) === String(state.callYearFilter));
 
   return `
-    <div class="hero-banner hero-colored" style="background:#F4EFFE;border:1.5px solid #DDD0F6;color:#4B3278">
-      <div style="flex:1">
-        <div class="hero-lv-ribbon" style="background:#E8DDFB;color:#5B3A92">${course.flag}<span>${course.fullLabel} · 语音通讯室</span><span>·</span><span>${list.length} 套</span></div>
+    <div class="v9-stage-hero" style="--st-col:#8B5CF6;--st-deep:#6D28D9;--st-ring:rgba(139,92,246,0.38)">
+      <div style="flex:1;min-width:0">
+        <div class="v9-stage-hero-kicker">${course.flag}<span>${course.fullLabel} · 语音通讯室 · ${list.length} 套实景</span></div>
         <h1>${course.fullLabel} · 语音通话实战</h1>
-        <p>${isBr ? '覆盖 Y1 生存 / Y2 生活职场 / Y3 深度社交文化，三年不重样真实巴西对话！' : `全部通话使用原生 <b>${course.ttsLang}</b> 音色播报，点选回答即刻模拟真实对话！`}</p>
-        <div style="font-size:12px;font-weight:800;color:#6E4FA3">已完成通话：${state.profile.calls_completed || 0} 次 · 每通奖励 +35 XP</div>
+        <div class="v9-stage-hero-sub">${isBr ? '覆盖 Y1 生存 / Y2 职场生活 / Y3 深度社交，已完成 ' + (state.profile.calls_completed || 0) + ' 通' : `原生 ${course.ttsLang} 播报 · 每通奖励 +35 XP`}</div>
       </div>
-      ${renderCharacter(course.id === 'en-US' ? 'sami' : 'leo', 'talk', 102)}
+      <button style="padding:0;flex-shrink:0" data-action="v9-pet-arara" data-cheer="Alô! 点任意情景卡片立即接通真实对话！" data-lang="${course.id}">
+        ${renderAraraPose('./assets/avatars/arara_travel_cutout.png', 82, '通话领航 Arara')}
+      </button>
     </div>
     ${isBr ? `<div class="chip-row">
       <button class="f-chip ${state.callYearFilter === 'all' ? 'active' : ''}" data-action="call-year" data-val="all">全部 (${list.length})</button>
@@ -1893,6 +1896,16 @@ function renderBankTab(stats) {
         `).join('')}</div>`;
     }
     return `
+      <div class="v9-stage-hero" style="--st-col:#1CB0F6;--st-deep:#1899D6;--st-ring:rgba(28,176,246,0.36);padding:14px 16px">
+        <div style="flex:1;min-width:0">
+          <div class="v9-stage-hero-kicker">${course.flag} ${esc(course.fullLabel)} · 词句典藏馆</div>
+          <h1>${course.dictLabel} & 万句库</h1>
+          <div class="v9-stage-hero-sub">点句中任意单词即拆解用法 · 查过的词自动送回炉</div>
+        </div>
+        <button style="padding:0;flex-shrink:0" data-action="v9-pet-arara" data-cheer="戴上眼镜查字典，点任意单词即可拆解！" data-lang="${course.id}">
+          ${renderAraraPose('./assets/avatars/arara_biz_cutout.png', 76, '学者 Arara')}
+        </button>
+      </div>
       <input class="search-in" id="bank-search" type="search" placeholder="搜索${course.fullLabel}、中文或用法…" value="${esc(state.bankQuery)}" />
       <div class="chip-row">
         <button class="f-chip ${sub === 'dict' ? 'active' : ''}" data-action="bank-sub" data-val="dict">📖 ${course.dictLabel} (${course.dict.length})</button>
@@ -2043,6 +2056,16 @@ function renderBankTab(stats) {
   }
 
   return `
+    <div class="v9-stage-hero" style="--st-col:#1CB0F6;--st-deep:#1899D6;--st-ring:rgba(28,176,246,0.36);padding:14px 16px">
+      <div style="flex:1;min-width:0">
+        <div class="v9-stage-hero-kicker">${course.flag} ${esc(course.fullLabel)} · 词句典藏馆</div>
+        <h1>句库 & 高频词典</h1>
+        <div class="v9-stage-hero-sub">点句中任意单词即拆解用法 · 查过的词自动送回炉</div>
+      </div>
+      <button style="padding:0;flex-shrink:0" data-action="v9-pet-arara" data-cheer="戴上眼镜查字典，点任意单词即可拆解！" data-lang="${course.id}">
+        ${renderAraraPose('./assets/avatars/arara_biz_cutout.png', 76, '学者 Arara')}
+      </button>
+    </div>
     <input class="search-in" id="bank-search" type="search" placeholder="搜索巴西葡语、中文或词根…（点句中单词可拆解）" value="${esc(state.bankQuery)}" />
     <div class="chip-row">
       <button class="f-chip ${state.bankSub === 'dict' ? 'active' : ''}" data-action="bank-sub" data-val="dict">📖 葡语字典 (${getAllDictEntries().length})</button>
@@ -2966,34 +2989,9 @@ function renderLessonOverlay() {
   if (ses.done) {
     const acc = Math.round((ses.correctCount / ses.queue.length) * 100);
     const isBlitz = ses.mode === 'blitz';
-    const starsEarned = acc >= 90 ? 3 : acc >= 60 ? 2 : 1;
-    const rank = acc >= 90 ? 'S 🏆' : acc >= 75 ? 'A 🌟' : acc >= 60 ? 'B 👍' : 'C 💪';
     const prevBest = isBlitz && ses.blitzKey ? (state.profile.blitz_best?.[ses.blitzKey] || 0) : 0;
-    const wrongCnt = (ses.wrongs || []).length;
-    const comboBonus = (ses.maxCombo || 0) * 2;
-    return `<div class="lesson-overlay"><div class="lesson-frame" style="justify-content:center;padding:24px">
-      <div class="w-card" style="text-align:center;padding:24px 20px">
-        ${renderCharacter(isBlitz ? 'sami' : 'arara', 'cheer', 102)}
-        ${isBlitz ? `
-          <div style="font-size:12px;font-weight:900;color:#C2410C;margin-top:6px">🔥 章节强化训练 · 50题成绩单</div>
-          <h2 style="margin:6px 0 4px;font-size:32px;color:var(--ink-900)">${ses.correctCount} / ${ses.queue.length} 分</h2>
-          <div style="display:inline-block;background:#FEF3C7;border:2px solid #F59E0B;border-radius:999px;padding:3px 14px;font-size:14px;font-weight:900;color:#92400E;margin-bottom:8px">评级 ${rank} · 正确率 ${acc}%</div>
-          <p style="font-weight:800;color:var(--ink-500);margin:0 0 12px">历史最高：<b>${prevBest}/50</b> · 盲盒 +1</p>
-        ` : `
-          <h2 style="margin:8px 0 4px;font-size:25px;color:var(--duo-green-dark)">本局完成！${'⭐'.repeat(starsEarned)}</h2>
-          <div class="profile-kpi-grid" style="margin:10px 0">
-            <div class="kpi-card" style="justify-content:center"><div><strong style="color:#0369A1">+${ses.xpEarned} XP</strong><span>总得分</span></div></div>
-            <div class="kpi-card" style="justify-content:center"><div><strong style="color:#15803D">${acc}%</strong><span>准确率</span></div></div>
-          </div>
-          <div style="background:#FFF8DC;border-radius:12px;padding:7px 10px;font-size:12px;font-weight:800;color:#7A5408;margin-bottom:12px">
-            🎁 得分明细：基础 ${Math.max(0, ses.xpEarned - comboBonus)} XP · 连击加成 +${comboBonus} XP · 盲盒 +1
-          </div>
-        `}
-        <div class="grid-2">
-          <button class="d-btn d-btn-green" data-action="close-lesson">继续前进 →</button>
-          ${wrongCnt > 0 ? `<button class="d-btn d-btn-orange" data-action="v8-review-wrong">回顾错题 (${wrongCnt})</button>` : `<button class="d-btn d-btn-purple" data-action="finish-open-box">去开盲盒 🎁</button>`}
-        </div>
-      </div>
+    return `<div class="lesson-overlay" style="background:radial-gradient(circle at 50% 0%, #FFFBEB 0%, #FFFFFF 65%)"><div class="lesson-frame" style="justify-content:center;padding:20px">
+      ${renderV9VictoryCard({ ses, acc, isBlitz, prevBest })}
     </div></div>`;
   }
 
@@ -3419,31 +3417,7 @@ function renderModal() {
     </div></div>`;
   }
   if (type === 'chest_reveal') {
-    const { unitNo, gems, shards, xp } = payload;
-    return `<div class="modal-bg" data-action="close-modal-bg"><div class="modal-card chest-modal">
-      <span class="c-tag" style="background:#FFC800;color:#5C4300">🎉 单元惊喜宝箱 · 第 ${unitNo} 单元</span>
-      <div class="chest-modal-stage">
-        <span class="chest-modal-rays"></span>
-        <img src="./assets/ui/emblem_box.png" alt="惊喜宝箱" class="ui-emblem chest-modal-img" width="128" height="128"/>
-      </div>
-      <h2 style="margin:0 0 6px;font-size:24px;color:var(--ink-900)">开出大宝藏啦！</h2>
-      <div style="text-align:left;margin:10px 0 12px">
-        <div class="reward-row-card" style="--rw-bg:#E8F6FE;--rw-bd:#93D5FB;--rw-col:#1CB0F6">
-          <span class="rarity-tag">稀有</span>
-          <strong>💎 +${gems} 宝石</strong><small style="color:#0369A1;font-weight:700">可兑换守护卡/盲盒</small>
-        </div>
-        <div class="reward-row-card" style="--rw-bg:#FFF4E3;--rw-bd:#F7D49A;--rw-col:#FF9600">
-          <span class="rarity-tag">道具</span>
-          <strong>✨ +${shards} 词魂</strong><small style="color:#8C4F16;font-weight:700">回炉兑换护盾/心</small>
-        </div>
-        <div class="reward-row-card" style="--rw-bg:#EDF9E7;--rw-bd:#B5E6A0;--rw-col:#58CC02">
-          <span class="rarity-tag">经验</span>
-          <strong>⚡ +${xp} XP</strong><small style="color:#166534;font-weight:700">推进你的探索等级</small>
-        </div>
-      </div>
-      <div style="font-size:11.5px;color:var(--ink-500);background:#F8FAFC;padding:7px 10px;border-radius:10px;margin-bottom:12px">💡 <b>为什么获得奖励？</b>完成第 ${unitNo} 单元解锁条件，奖励已自动存入背包！</div>
-      <button class="d-btn d-btn-gold" data-action="close-modal">全部收下，继续闯关！</button>
-    </div></div>`;
+    return renderV9ChestModal(payload);
   }
   if (type === 'gacha_reveal') {
     const { card, rarityMeta, isNew, bonusGems, bonusShards } = payload;
@@ -3538,6 +3512,38 @@ async function handleAction(act, ds) {
     if (act === 'v9-switch-stage') {
       state.v9StageIdx = Math.max(0, Math.min(V9_TEN_STAGES.length - 1, Number(ds.stage) || 0));
       playSfx('tap', state.profile.sound_fx); haptic(10); render(); return;
+    }
+    if (act === 'v9-jump-stage') {
+      state.v9StageIdx = Math.max(0, Math.min(V9_TEN_STAGES.length - 1, Number(ds.stage) || 0));
+      state.activeTab = 'learn';
+      playV9Sfx('pop', { enabled: state.profile.sound_fx });
+      floatBadge(`🦜 已切换至 S${state.v9StageIdx + 1} ${V9_TEN_STAGES[state.v9StageIdx].short}！`, 'gold');
+      render(); window.scrollTo({ top: 0 }); return;
+    }
+    if (act === 'v9-pet-arara') {
+      playV9Sfx('pop', { enabled: state.profile.sound_fx });
+      haptic(14);
+      const cheer = ds.cheer || 'Bora lá! 今天也要元气满满！';
+      floatBadge('❤️ ✨ ' + cheer.split('!')[0] + '!', 'gold');
+      toast('🦜 Arara：' + cheer, 2400);
+      document.querySelectorAll('.v9-map-mascot img, .v9-avatar-circle img').forEach(img => {
+        img.classList.remove('v9-jump-pop');
+        void img.offsetWidth;
+        img.classList.add('v9-jump-pop');
+      });
+      const lang = ds.lang || state.activeCourse || 'pt-BR';
+      const spokenCheer = lang === 'pt-BR' ? 'Bora lá! Você consegue!'
+        : lang === 'ja-JP' ? 'がんばって！'
+        : lang === 'ko-KR' ? '파이팅!'
+        : lang === 'es-ES' ? '¡Vamos allá!'
+        : lang === 'fr-FR' ? 'Allez, on y va!'
+        : lang === 'de-DE' ? 'Los geht es!'
+        : lang === 'it-IT' ? 'Andiamo!'
+        : lang === 'th-TH' ? 'สู้ๆ นะ!'
+        : lang === 'ms-MY' ? 'Jom mula!'
+        : 'Let us go!';
+      playTextOrSentence({ text: spokenCheer, rate: 1.0, lang });
+      return;
     }
     if (act === 'v9-game-group') {
       state.v9GameGroup = ds.val || 'hot';

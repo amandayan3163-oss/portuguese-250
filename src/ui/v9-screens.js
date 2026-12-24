@@ -11,17 +11,26 @@ import { renderClickableWords, renderV8StreakChainCard } from './v8-views.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export const V9_TEN_STAGES = [
-  { n: 1, tier: 'T1', short: '日常', title: '第 1 阶段：日常对话与高频表达', sub: '日常入门', cta: '开始测验 ⚡', col: '#58CC02', deep: '#46A302', ring: 'rgba(88,204,2,0.34)', xp: 15, propL: '🌴', propR: '🌴', chest: '限时宝箱', end: '日常终点测试', mascotImg: './assets/avatars/arara_cutout.png', sceneIdxs: [0, 1, 2, 3], enSubs: ['Greetings', 'Intro', 'Café', 'Dining'] },
-  { n: 2, tier: 'T1', short: '美食', title: '第 2 阶段：美食点餐与集市采买', sub: '美食文化', cta: '开始点单 🍽️', col: '#FF9600', deep: '#DB7E00', ring: 'rgba(255,150,0,0.34)', xp: 18, propL: '🥐', propR: '🪑', chest: '美食宝箱', end: '美食终点测验', mascotImg: './assets/avatars/arara_chef_cutout.png', sceneIdxs: [4, 5, 6, 7], enSubs: ['Delivery', 'Market', 'Shopping', 'Time'] },
-  { n: 3, tier: 'T2', short: '出行', title: '第 3 阶段：城市出行与交通路线', sub: '出行指南', cta: '去乘车 🚇', col: '#1CB0F6', deep: '#1899D6', ring: 'rgba(28,176,246,0.34)', xp: 20, propL: '🚏', propR: '🚌', chest: '交通宝箱', end: '出行终点测验', mascotImg: './assets/avatars/arara_cutout.png', sceneIdxs: [8, 9, 10, 11], enSubs: ['Weather', 'Directions', 'Transit', 'Airport'] },
-  { n: 4, tier: 'T2', short: '度假', title: '第 4 阶段：酒店入住与海滩度假', sub: '度假休闲', cta: '去冲浪 🏄', col: '#10B981', deep: '#059669', ring: 'rgba(16,185,129,0.34)', xp: 22, propL: '🌴', propR: '🏄', chest: '海滩宝箱', end: '度假终点测验', mascotImg: './assets/avatars/arara_surf_cutout.png', sceneIdxs: [12, 30, 31, 38], enSubs: ['Hotel', 'Beach', 'Cooking', 'Photos'] },
-  { n: 5, tier: 'T2', short: '居家', title: '第 5 阶段：租房居家与维修服务', sub: '日常生活', cta: '看房子 🏠', col: '#C026D3', deep: '#9333EA', ring: 'rgba(192,38,211,0.34)', xp: 25, propL: '🛒', propR: '🔧', chest: '居家宝箱', end: '居家终点测验', mascotImg: './assets/avatars/arara_cutout.png', sceneIdxs: [13, 14, 27, 28], enSubs: ['Home', 'Repair', 'Laundry', 'Moving'] },
-  { n: 6, tier: 'T3', short: '娱乐', title: '第 6 阶段：社交聚会与兴趣音乐', sub: '文化艺术', cta: '去跳舞 💃', col: '#8B5CF6', deep: '#6D28D9', ring: 'rgba(139,92,246,0.34)', xp: 28, propL: '🎸', propR: '🎵', chest: '音乐宝箱', end: '音乐终点测验', mascotImg: './assets/avatars/arara_cutout.png', sceneIdxs: [21, 22, 23, 37], enSubs: ['Emotion', 'Social', 'Music', 'Party'] },
-  { n: 7, tier: 'T3', short: '职场', title: '第 7 阶段：工作职场与商务交流', sub: '职场商务', cta: '入职场 💼', col: '#2563EB', deep: '#1D4ED8', ring: 'rgba(37,99,235,0.34)', xp: 30, propL: '💻', propR: '📓', chest: '职场宝箱', end: '职场终点测验', mascotImg: './assets/avatars/arara_cutout.png', sceneIdxs: [19, 20, 32, 33], enSubs: ['Phone', 'Work', 'Tech', 'Study'] },
-  { n: 8, tier: 'T3', short: '健康', title: '第 8 阶段：医疗健康与应急求助', sub: '健康生活', cta: '看医生 🏥', col: '#059669', deep: '#047857', ring: 'rgba(5,150,105,0.34)', xp: 32, propL: '🧰', propR: '💊', chest: '健康宝箱', end: '健康终点测验', mascotImg: './assets/avatars/arara_cutout.png', sceneIdxs: [16, 24, 25, 35], enSubs: ['Health', 'Gym', 'Pets', 'Emergency'] },
-  { n: 9, tier: 'T4', short: '定居', title: '第 9 阶段：银行开户与预约维权', sub: '定居生活', cta: '办业务 🔑', col: '#65A30D', deep: '#4D7C0F', ring: 'rgba(101,163,13,0.34)', xp: 35, propL: '📄', propR: '🏦', chest: '定居宝箱', end: '定居终点测验', mascotImg: './assets/avatars/arara_cutout.png', sceneIdxs: [15, 17, 29, 36], enSubs: ['Bank', 'Booking', 'Driving', 'Rights'] },
-  { n: 10, tier: 'T4', short: '毕业', title: '第 10 阶段：家庭育儿与文化毕业', sub: '终极通关', cta: '毕业测试 🎓', col: '#F59E0B', deep: '#D97706', ring: 'rgba(245,158,11,0.38)', xp: 40, propL: '🌴', propR: '🎓', chest: '毕业宝箱', end: '终极毕业测试', mascotImg: './assets/avatars/arara_grad_cutout.png', sceneIdxs: [18, 26, 34, 39], enSubs: ['Family', 'Beauty', 'Kids', 'Culture'] }
+  { n: 1, tier: 'T1', short: '日常', title: '第 1 阶段：日常对话与高频表达', sub: '日常入门', cta: '开始测验 ⚡', col: '#58CC02', deep: '#46A302', ring: 'rgba(88,204,2,0.34)', ambient: 'radial-gradient(circle at 50% 0%, #ECFDF5 0%, #FFFFFF 68%)', xp: 15, propL: '🌴', propR: '☀️', chest: '限时宝箱', end: '日常终点测试', mascotImg: './assets/avatars/arara_cutout.png', mascotName: '活力 Arara', buddy: 'sami', cheer: 'Bora lá! 每天 5 句轻松开口！', sceneIdxs: [0, 1, 2, 3], enSubs: ['Greetings', 'Intro', 'Café', 'Dining'] },
+  { n: 2, tier: 'T1', short: '美食', title: '第 2 阶段：美食点餐与集市采买', sub: '美食文化', cta: '开始点单 🍽️', col: '#FF9600', deep: '#DB7E00', ring: 'rgba(255,150,0,0.34)', ambient: 'radial-gradient(circle at 50% 0%, #FFF7ED 0%, #FFFFFF 68%)', xp: 18, propL: '🥐', propR: '☕', chest: '美食宝箱', end: '美食终点测验', mascotImg: './assets/avatars/arara_chef_cutout.png', mascotName: '主厨 Arara', buddy: 'mia', cheer: 'Que delícia! 点杯拿铁配牛角包吧！', sceneIdxs: [4, 5, 6, 7], enSubs: ['Delivery', 'Market', 'Shopping', 'Time'] },
+  { n: 3, tier: 'T2', short: '出行', title: '第 3 阶段：城市出行与交通路线', sub: '出行指南', cta: '去乘车 🚇', col: '#1CB0F6', deep: '#1899D6', ring: 'rgba(28,176,246,0.34)', ambient: 'radial-gradient(circle at 50% 0%, #F0F9FF 0%, #FFFFFF 68%)', xp: 20, propL: '🚏', propR: '✈️', chest: '交通宝箱', end: '出行终点测验', mascotImg: './assets/avatars/arara_travel_cutout.png', mascotName: '领航 Arara', buddy: 'leo', cheer: 'Boa viagem! 系好围巾出发探索！', sceneIdxs: [8, 9, 10, 11], enSubs: ['Weather', 'Directions', 'Transit', 'Airport'] },
+  { n: 4, tier: 'T2', short: '度假', title: '第 4 阶段：酒店入住与海滩度假', sub: '度假休闲', cta: '去冲浪 🏄', col: '#10B981', deep: '#059669', ring: 'rgba(16,185,129,0.34)', ambient: 'radial-gradient(circle at 50% 0%, #ECFDF5 0%, #FFFFFF 68%)', xp: 22, propL: '🌴', propR: '🏄', chest: '海滩宝箱', end: '度假终点测验', mascotImg: './assets/avatars/arara_surf_cutout.png', mascotName: '冲浪 Arara', buddy: 'sami', cheer: 'Tudo joia! 戴上墨镜去里约海滩！', sceneIdxs: [12, 30, 31, 38], enSubs: ['Hotel', 'Beach', 'Cooking', 'Photos'] },
+  { n: 5, tier: 'T2', short: '居家', title: '第 5 阶段：租房居家与维修服务', sub: '日常生活', cta: '看房子 🏠', col: '#C026D3', deep: '#9333EA', ring: 'rgba(192,38,211,0.34)', ambient: 'radial-gradient(circle at 50% 0%, #FAF5FF 0%, #FFFFFF 68%)', xp: 25, propL: '🏡', propR: '🔧', chest: '居家宝箱', end: '居家终点测验', mascotImg: './assets/avatars/arara_home_cutout.png', mascotName: '巧手 Arara', buddy: 'mia', cheer: 'Mãos à obra! 租房装修全搞定！', sceneIdxs: [13, 14, 27, 28], enSubs: ['Home', 'Repair', 'Laundry', 'Moving'] },
+  { n: 6, tier: 'T3', short: '娱乐', title: '第 6 阶段：社交聚会与桑巴音乐', sub: '文化艺术', cta: '去跳舞 💃', col: '#8B5CF6', deep: '#6D28D9', ring: 'rgba(139,92,246,0.34)', ambient: 'radial-gradient(circle at 50% 0%, #F5F3FF 0%, #FFFFFF 68%)', xp: 28, propL: '🎸', propR: '🎵', chest: '音乐宝箱', end: '音乐终点测验', mascotImg: './assets/avatars/arara_samba_cutout.png', mascotName: '桑巴 Arara', buddy: 'leo', cheer: 'Viva o samba! 跟着节拍嗨起来！', sceneIdxs: [21, 22, 23, 37], enSubs: ['Emotion', 'Social', 'Music', 'Party'] },
+  { n: 7, tier: 'T3', short: '职场', title: '第 7 阶段：工作职场与商务交流', sub: '职场商务', cta: '入职场 💼', col: '#2563EB', deep: '#1D4ED8', ring: 'rgba(37,99,235,0.34)', ambient: 'radial-gradient(circle at 50% 0%, #EFF6FF 0%, #FFFFFF 68%)', xp: 30, propL: '💻', propR: '📋', chest: '职场宝箱', end: '职场终点测验', mascotImg: './assets/avatars/arara_biz_cutout.png', mascotName: '精英 Arara', buddy: 'bobo', cheer: 'Sucesso total! 职场会议自信发言！', sceneIdxs: [19, 20, 32, 33], enSubs: ['Phone', 'Work', 'Tech', 'Study'] },
+  { n: 8, tier: 'T3', short: '健康', title: '第 8 阶段：医疗健康与应急求助', sub: '健康生活', cta: '看医生 🏥', col: '#059669', deep: '#047857', ring: 'rgba(5,150,105,0.34)', ambient: 'radial-gradient(circle at 50% 0%, #ECFDF5 0%, #FFFFFF 68%)', xp: 32, propL: '🩺', propR: '💊', chest: '健康宝箱', end: '健康终点测验', mascotImg: './assets/avatars/arara_doctor_cutout.png', mascotName: '医师 Arara', buddy: 'mia', cheer: 'Saúde em primeiro lugar! 应急不慌张！', sceneIdxs: [16, 24, 25, 35], enSubs: ['Health', 'Gym', 'Pets', 'Emergency'] },
+  { n: 9, tier: 'T4', short: '定居', title: '第 9 阶段：银行开户与预约维权', sub: '定居生活', cta: '办业务 🔑', col: '#65A30D', deep: '#4D7C0F', ring: 'rgba(101,163,13,0.34)', ambient: 'radial-gradient(circle at 50% 0%, #F7FEE7 0%, #FFFFFF 68%)', xp: 35, propL: '🔑', propR: '🏦', chest: '定居宝箱', end: '定居终点测验', mascotImg: './assets/avatars/arara_bank_cutout.png', mascotName: '理财 Arara', buddy: 'leo', cheer: 'Tudo certo! 银行开户定居一把罩！', sceneIdxs: [15, 17, 29, 36], enSubs: ['Bank', 'Booking', 'Driving', 'Rights'] },
+  { n: 10, tier: 'T4', short: '毕业', title: '第 10 阶段：家庭育儿与文化毕业', sub: '终极通关', cta: '毕业测试 🎓', col: '#F59E0B', deep: '#D97706', ring: 'rgba(245,158,11,0.38)', ambient: 'radial-gradient(circle at 50% 0%, #FFFBEB 0%, #FFFFFF 68%)', xp: 40, propL: '🏆', propR: '🎓', chest: '毕业宝箱', end: '终极毕业测试', mascotImg: './assets/avatars/arara_grad_cutout.png', mascotName: '学士 Arara', buddy: 'sami', cheer: 'Parabéns! 距离流利毕业一步之遥！', sceneIdxs: [18, 26, 34, 39], enSubs: ['Family', 'Beauty', 'Kids', 'Culture'] }
 ];
+
+export function getLevelAraraImg(lv = 1) {
+  if (lv >= 10) return './assets/avatars/arara_grad_cutout.png';
+  if (lv >= 8) return './assets/avatars/arara_bank_cutout.png';
+  if (lv >= 6) return './assets/avatars/arara_biz_cutout.png';
+  if (lv >= 4) return './assets/avatars/arara_samba_cutout.png';
+  if (lv >= 2) return './assets/avatars/arara_travel_cutout.png';
+  return './assets/avatars/arara_cutout.png';
+}
 
 export function renderAraraPose(src, size = 96, alt = 'Arara') {
   return `<img src="${src || './assets/avatars/arara_cutout.png'}" onerror="this.onerror=null;this.src='./assets/avatars/arara_cutout.png'" alt="${esc(alt)}" width="${size}" height="${size}" style="width:${size}px;height:${size}px;object-fit:contain"/>`;
@@ -91,11 +100,14 @@ export function renderV9StageMap({ course, stageIdx, allSentences, metaMap, prof
     ? `data-action="v9-open-node" data-lang="pt-BR" data-stage="${idx}" data-pos="${n.pos}" data-start="${n.brStart}" data-key="${n.nodeKey}" data-scidx="${n.scIdx}"`
     : `data-action="v9-open-node" data-lang="${course.id}" data-stage="${idx}" data-pos="${n.pos}" data-tier="${st.tier}" data-lesson="${(n.scIdx % 10) * 4}" data-key="${n.nodeKey}" data-scidx="${n.scIdx}"`;
 
-  const connectorSvg = (flip) => `
-    <svg class="v9-road-connector" viewBox="0 0 160 40" fill="none" aria-hidden="true">
-      <path d="${flip ? 'M125 4 C115 24, 45 16, 35 36' : 'M35 4 C45 24, 115 16, 125 36'}"
-        stroke="#DCE3EC" stroke-width="4" stroke-dasharray="8 8" stroke-linecap="round"/>
-    </svg>`;
+  const connectorSvg = (flip, lit = false) => {
+    const d = flip ? 'M134 4 C122 26, 46 14, 34 36' : 'M34 4 C46 26, 122 14, 134 36';
+    return `
+      <svg class="v9-road-connector" viewBox="0 0 168 40" fill="none" aria-hidden="true">
+        <path d="${d}" stroke="rgba(15,23,42,0.06)" stroke-width="10" stroke-linecap="round"/>
+        <path d="${d}" class="${lit ? 'v9-road-dash-anim' : ''}" stroke="${lit ? st.col : '#D5DEE8'}" stroke-width="4" stroke-dasharray="8 8" stroke-linecap="round"/>
+      </svg>`;
+  };
 
   const renderNode = (n, rowCls, extraLeft = '', extraRight = '') => {
     const isCur = n.stateKind === 'current';
@@ -158,35 +170,41 @@ export function renderV9StageMap({ course, stageIdx, allSentences, metaMap, prof
       </button>
     ` : ''}
 
-    <!-- Illustrated Winding Road Map -->
-    <div class="v9-map-stage">
+    <!-- Illustrated Winding Road Map (Scenic Ambient World + Living Interactive Mascots + 3D Chest & Castle) -->
+    <div class="v9-map-stage" style="--st-ambient:${st.ambient}">
+      <span class="v9-ambient-sparkle s1">✨</span>
+      <span class="v9-ambient-sparkle s2">⭐</span>
+      <span class="v9-ambient-sparkle s3">✨</span>
       <div class="v9-map-road">
         ${renderNode(enriched[0], '', '', `<span class="v9-map-prop" style="right:6%;top:22px">${st.propR}</span>`)}
-        ${connectorSvg(false)}
+        ${connectorSvg(false, true)}
         ${renderNode(
           enriched[1],
           'shift-r',
-          `<div class="v9-map-mascot">${renderAraraPose(st.mascotImg, 102, 'Arara')}<span class="c-tag" style="background:#FEF3C7;color:#92400E;margin-top:-4px">Arara 陪你闯</span></div>`,
+          `<button class="v9-map-mascot" data-action="v9-pet-arara" data-cheer="${esc(st.cheer)}" data-lang="${course.id}" title="点我互动加油！">
+            ${renderAraraPose(st.mascotImg, 116, st.mascotName)}
+            <span class="v9-mascot-tap-pill">✨ ${esc(st.mascotName)} · 点我加油</span>
+          </button>`,
           ''
         )}
-        ${connectorSvg(true)}
+        ${connectorSvg(true, doneCnt >= 1)}
 
-        <!-- Treasure Chest Row -->
-        <div class="v9-map-row shift-l" style="min-height:92px">
+        <!-- 3D Golden Oak Treasure Chest Row (Zero Metal Square Box!) -->
+        <div class="v9-map-row shift-l" style="min-height:106px">
           <button class="chest-node-btn ${chestState}" data-action="v9-claim-chest" data-lang="${course.id}" data-key="${chestKey}" data-stage="${st.n}" data-done="${doneCnt}">
-            ${chestState === 'unopened' ? `<span class="chest-aura"></span><span class="chest-sp sp1">✨</span><span class="chest-sp sp2">🌟</span>` : ''}
+            ${chestState === 'unopened' ? `<span class="chest-aura"></span><span class="chest-sp sp1">✨</span><span class="chest-sp sp2">🌟</span><span class="chest-sp sp3">💎</span>` : ''}
             ${chestState === 'locked' ? `<span class="chest-lock-badge">🔒</span>` : ''}
-            <img src="./assets/ui/emblem_box.png" alt="${esc(st.chest)}" class="ui-emblem chest-img" width="94" height="94"/>
+            <img src="./assets/avatars/arara_chest_cutout.png" alt="${esc(st.chest)}" class="v9-chest-img" width="96" height="96"/>
             <span class="chest-label">${chestState === 'opened' ? '✓ 已开启' : chestState === 'unopened' ? `🎁 ${st.chest} +50💎` : `🔒 ${doneCnt}/2 场景解锁`}</span>
           </button>
-          <span class="v9-map-prop" style="right:18%;font-size:22px;opacity:.55">🪨🪨</span>
+          <div class="v9-map-buddy" title="学习伙伴助威">${renderCharacter(st.buddy || 'sami', 'cheer', 78)}</div>
         </div>
 
-        ${connectorSvg(false)}
-        ${renderNode(enriched[2], '', `<span class="v9-map-prop" style="left:6%;bottom:16px">${st.propL}</span>`, '')}
-        ${connectorSvg(true)}
+        ${connectorSvg(false, doneCnt >= 2)}
+        ${renderNode(enriched[2], '', `<span class="v9-map-prop" style="left:7%;bottom:18px">${st.propL}</span>`, '')}
+        ${connectorSvg(true, doneCnt >= 3)}
 
-        <!-- Scene 4 + Flag-Topped Castle Endpoint (Boss / Blitz) -->
+        <!-- Scene 4 + Storybook Fortress Castle Endpoint (Boss Battle!) -->
         <div class="v9-map-row" style="justify-content:space-around">
           <div class="v9-node-wrap">
             <button class="v9-circle-node ${enriched[3].stateKind === 'pending' ? 'pending' : ''}" style="--st-col:${st.col};--st-deep:${st.deep}" ${makeLaunchAttrs(enriched[3])}>
@@ -199,9 +217,9 @@ export function renderV9StageMap({ course, stageIdx, allSentences, metaMap, prof
 
           <button class="v9-castle-btn" data-action="v8-start-lab" data-mode="boss" title="开启本阶段 Boss 终极战">
             <span class="v9-castle-flag">${course.flag}</span>
-            <span style="font-size:52px;line-height:1">🏰</span>
-            <span class="v9-node-zh" style="margin-top:4px">${esc(st.end)}</span>
-            <span class="c-tag" style="background:#FEF3C7;color:#92400E">⚔️ Boss 战</span>
+            <img src="./assets/avatars/arara_castle_cutout.png" alt="${esc(st.end)}" class="v9-castle-img" width="96" height="96"/>
+            <span class="v9-node-zh" style="margin-top:2px">${esc(st.end)}</span>
+            <span class="c-tag" style="background:#FEF3C7;color:#92400E">⚔️ Boss 终极战</span>
           </button>
         </div>
       </div>
@@ -373,9 +391,11 @@ export function renderV9FurnaceHub({ course, isBr, subTab, wrongLog, errFilterSc
 
   return `
     <div class="v9-error-hero">
-      ${renderAraraPose('./assets/avatars/arara_cutout.png', 74, 'Arara')}
+      <button style="padding:0;flex-shrink:0" data-action="v9-pet-arara" data-cheer="医师 Arara 专治易错盲区，复诊一遍记得超牢！" data-lang="${course.id}">
+        ${renderAraraPose('./assets/avatars/arara_doctor_cutout.png', 86, '医师 Arara')}
+      </button>
       <div style="flex:1;min-width:0">
-        <h1>错题复习本 · Caderno de Erros</h1>
+        <h1>错题急救诊所 · Caderno de Erros</h1>
         <p>${esc(course.fullLabel)} · 累计 ${langErrs.length} 错题 · ${dfList.length} 查词 · 巩固享双倍 XP！</p>
       </div>
     </div>
@@ -480,7 +500,7 @@ export function renderV9ProfileView({ course, profile, items, cards, stats, achi
       <div class="v9-profile-banner"></div>
       <div class="v9-profile-inner">
         <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:10px">
-          <div class="v9-avatar-circle">${renderAraraPose(lv >= 10 ? './assets/avatars/arara_grad_cutout.png' : './assets/avatars/arara_cutout.png', 66, 'Arara')}</div>
+          <button class="v9-avatar-circle" style="padding:0" data-action="v9-pet-arara" data-cheer="继续加油，冲向 Lv.10 毕业学士态！" data-lang="${course.id}">${renderAraraPose(getLevelAraraImg(lv), 70, 'Arara')}</button>
           <div style="display:flex;gap:6px">
             <button class="d-btn d-btn-ghost d-btn-sm" style="min-height:36px;padding:5px 11px" data-action="v8-open-poster">📸 战报海报</button>
             <button class="d-btn d-btn-blue d-btn-sm" style="min-height:36px;padding:5px 11px" data-action="open-add-course">🌐 11语言</button>
@@ -491,6 +511,22 @@ export function renderV9ProfileView({ course, profile, items, cards, stats, achi
           <span class="c-tag" style="background:#FEF3C7;color:#92400E">${rankTitle}</span>
         </div>
         <div style="font-size:12px;font-weight:700;color:#64748B;margin-top:3px">累计 ${profile.xp || 0} XP · 最高连胜 ${profile.best_streak || 0} 天 · 通话 ${profile.calls_completed || 0} 次</div>
+      </div>
+    </div>
+
+    <!-- 10-Costume Arara Showcase Wardrobe (Tap to Jump to Any Stage!) -->
+    <div class="w-card" style="margin-bottom:14px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:9px">
+        <strong style="font-size:15px">🦜 Arara 10 大阶段主题装扮图鉴</strong>
+        <span class="c-tag" style="background:#FEF3C7;color:#92400E">点任一装扮直达关卡</span>
+      </div>
+      <div class="v9-wardrobe-strip">
+        ${V9_TEN_STAGES.map((s, i) => `
+          <button class="v9-wardrobe-item" style="--w-bg:#FFFFFF;--w-bd:${s.col}55" data-action="v9-jump-stage" data-stage="${i}" title="${esc(s.title)}">
+            ${renderAraraPose(s.mascotImg, 48, s.mascotName)}
+            <span>S${s.n} ${s.short}</span>
+          </button>
+        `).join('')}
       </div>
     </div>
 
@@ -633,4 +669,77 @@ export function renderV9ProfileView({ course, profile, items, cards, stats, achi
       <button class="d-btn d-btn-ghost" style="color:var(--duo-red)" data-action="reset-progress">🗑️ 重置本地进度</button>
     </div>
   `;
+}
+
+export function renderV9VictoryCard({ ses, acc, isBlitz, prevBest }) {
+  const stars = acc >= 90 ? 3 : acc >= 60 ? 2 : 1;
+  const wrongCnt = (ses.wrongs || []).length;
+  const comboBonus = (ses.maxCombo || 0) * 2;
+  const ribbonText = acc >= 95 ? 'PERFEITO! 完美过关' : acc >= 75 ? 'EXCELENTE! 干得漂亮' : 'BOM TRABALHO! 继续加油';
+  const mascot = isBlitz ? './assets/avatars/arara_boss_cutout.png'
+    : stars === 3 ? './assets/avatars/arara_samba_cutout.png'
+    : './assets/avatars/arara_grad_cutout.png';
+  const starSvg = (lit, cls, sz) => `<svg class="v9-star-svg ${cls} ${lit ? '' : 'dim'}" width="${sz}" height="${sz}" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+    <path d="M32 4L40.2 21.1L59 23.6L45.2 36.7L48.7 55.4L32 46.3L15.3 55.4L18.8 36.7L5 23.6L23.8 21.1L32 4Z" fill="url(#v9sg)" stroke="#D97706" stroke-width="3.2" stroke-linejoin="round"/>
+    <defs><linearGradient id="v9sg" x1="12" y1="6" x2="52" y2="56"><stop stop-color="#FEF08A"/><stop offset="0.5" stop-color="#FACC15"/><stop offset="1" stop-color="#F59E0B"/></linearGradient></defs>
+  </svg>`;
+
+  return `
+    <div class="v9-victory-card">
+      <div class="v9-sunburst-bg"></div>
+      <div class="v9-victory-stars">
+        ${starSvg(stars >= 1, 'l', 48)}
+        ${starSvg(stars >= 2, 'mid', 62)}
+        ${starSvg(stars >= 3, 'r', 48)}
+      </div>
+      <div class="v9-ribbon-pill">${ribbonText}</div>
+      <div style="position:relative;z-index:2;margin:10px 0 4px">
+        ${renderAraraPose(mascot, 124, 'Arara 庆祝')}
+      </div>
+      <h2 style="position:relative;z-index:2;margin:2px 0 4px;font-size:24px;font-weight:900;color:#0F172A">
+        ${isBlitz ? `50题冲刺：${ses.correctCount} / ${ses.queue.length} 分` : '恭喜通关！太棒啦！'}
+      </h2>
+      <div style="position:relative;z-index:2;font-size:12.5px;font-weight:800;color:#64748B;margin-bottom:12px">
+        ${isBlitz ? `历史最高 ${prevBest}/50 · 正确率 ${acc}%` : 'Parabéns! 你的口语流利度又进了一大步！'}
+      </div>
+      <div class="profile-kpi-grid" style="position:relative;z-index:2;margin:0 0 10px">
+        <div class="kpi-card" style="background:#EFF8FF;border-color:#BAE6FD;justify-content:center"><div><strong style="color:#0284C7">⚡ +${ses.xpEarned} XP</strong><span>经验值</span></div></div>
+        <div class="kpi-card" style="background:#ECFDF5;border-color:#A7F3D0;justify-content:center"><div><strong style="color:#15803D">🎯 ${acc}%</strong><span>准确率</span></div></div>
+      </div>
+      <div style="position:relative;z-index:2;background:#FEF9C3;border:1.5px solid #FDE047;border-radius:14px;padding:7px 10px;font-size:12px;font-weight:900;color:#854D0E;margin-bottom:14px">
+        🎁 基础 ${Math.max(0, ses.xpEarned - comboBonus)} XP · 连击加成 +${comboBonus} XP · 宝石 +10 💎 · 盲盒 +1
+      </div>
+      <div class="grid-2" style="position:relative;z-index:2">
+        <button class="d-btn d-btn-green" data-action="close-lesson">继续前进 →</button>
+        ${wrongCnt > 0 ? `<button class="d-btn d-btn-orange" data-action="v8-review-wrong">回顾错题 (${wrongCnt})</button>` : `<button class="d-btn d-btn-purple" data-action="finish-open-box">去开盲盒 🎁</button>`}
+      </div>
+    </div>
+  `;
+}
+
+export function renderV9ChestModal({ unitNo, gems, shards, xp }) {
+  return `<div class="modal-bg" data-action="close-modal-bg"><div class="modal-card chest-modal" style="overflow:hidden;position:relative">
+    <div class="v9-sunburst-bg" style="top:-80px"></div>
+    <span class="c-tag" style="position:relative;z-index:2;background:#FFC800;color:#5C4300">🎁 BAÚ DE RECOMPENSA · 第 ${unitNo} 阶段宝箱</span>
+    <div class="v9-chest-duo-stage">
+      <img src="./assets/avatars/arara_samba_cutout.png" alt="Arara 惊喜" class="v9-peeker" width="96" height="96"/>
+      <img src="./assets/avatars/arara_chest_cutout.png" alt="黄金宝箱" class="v9-chest-front" width="112" height="112"/>
+    </div>
+    <h2 style="position:relative;z-index:2;margin:0 0 6px;font-size:23px;color:#0F172A">开启神秘黄金宝箱！</h2>
+    <div style="position:relative;z-index:2;text-align:left;margin:10px 0 12px">
+      <div class="reward-row-card" style="--rw-bg:#E8F6FE;--rw-bd:#93D5FB;--rw-col:#1CB0F6">
+        <span class="rarity-tag">宝石</span>
+        <strong>💎 +${gems} 钻石</strong><small style="color:#0369A1;font-weight:700">可兑换守护卡/盲盒</small>
+      </div>
+      <div class="reward-row-card" style="--rw-bg:#FFF4E3;--rw-bd:#F7D49A;--rw-col:#FF9600">
+        <span class="rarity-tag">词魂</span>
+        <strong>✨ +${shards} 词魂</strong><small style="color:#8C4F16;font-weight:700">回炉兑换护盾/红心</small>
+      </div>
+      <div class="reward-row-card" style="--rw-bg:#EDF9E7;--rw-bd:#B5E6A0;--rw-col:#58CC02">
+        <span class="rarity-tag">经验</span>
+        <strong>⚡ +${xp} XP</strong><small style="color:#166534;font-weight:700">直推探索等级升级</small>
+      </div>
+    </div>
+    <button class="d-btn d-btn-gold" style="position:relative;z-index:2;width:100%" data-action="close-modal">开心收下奖励！🙌</button>
+  </div></div>`;
 }
