@@ -587,8 +587,8 @@ export function renderV13CallsHub({ course, calls, yearFilter, searchQuery, visi
         const eps = starsByCall[call.id] || [];
         const starCnt = eps.length;
         const nextEp = [0, 1, 2].find(e => !eps.includes(e)) ?? 0;
-        const topCol = call.year === 3 ? '#FBBF24' : call.year === 2 ? '#60C5F8' : '#74E06B';
-        const avaBg = call.year === 3 ? '#FFFBEB' : call.year === 2 ? '#EFF8FF' : '#ECFDF5';
+        const topCol = '#60C5F8';
+        const avaBg = '#EFF8FF';
         const yCls = call.year === 3 ? 'y3' : call.year === 2 ? 'y2' : 'y1';
         const dialTxt = starCnt >= 3
           ? '重温 3 星对话'
@@ -878,46 +878,6 @@ export function renderV9ProfileView({ course, profile, items, cards, stats, achi
       <button class="v9-ios-row" data-action="v8-open-voice"><span>🎚️ 5 档发音语速 & 男女声偏好</span><span style="color:#64748B">${profile.default_rate || 1.0}x ›</span></button>
       <button class="v9-ios-row" data-action="v8-open-storage"><span>💾 离线语音包与存储空间管理</span><span style="color:#64748B">查看/清理 ›</span></button>
       <button class="v9-ios-row" data-action="v8-open-pron"><span>📘 ${esc(course.fullLabel)}发音核心指南</span><span style="color:#64748B">速查 ›</span></button>
-    </div>
-
-    <!-- 10-Costume Arara Showcase Wardrobe (Preserved!) -->
-    <div class="w-card" style="margin-bottom:14px">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:9px">
-        <strong style="font-size:15px">🦜 Arara 10 大阶段主题装扮图鉴</strong>
-        <span class="c-tag" style="background:#FEF3C7;color:#92400E">点任一装扮直达关卡</span>
-      </div>
-      <div class="v9-wardrobe-strip">
-        ${V9_TEN_STAGES.map((s, i) => `
-          <button class="v9-wardrobe-item" style="--w-bg:#FFFFFF;--w-bd:${s.col}55" data-action="v9-jump-stage" data-stage="${i}" title="${esc(s.title)}">
-            ${renderAraraPose(s.mascotImg, 48, s.mascotName)}
-            <span>S${s.n} ${s.short}</span>
-          </button>
-        `).join('')}
-      </div>
-    </div>
-
-    <!-- Groq Whisper Free Speech Recognition Card -->
-    <div class="w-card" style="margin-bottom:14px;background:${gq.enabled ? '#F4FEF7' : '#F8FAFC'};border:2px solid ${gq.enabled ? '#86EFAC' : '#E2E8F0'}">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
-        <strong style="font-size:15px">⚡ Groq Whisper 免费高清语音识别</strong>
-        <span class="c-tag" style="background:${gq.enabled ? '#DCFCE7' : '#E2E8F0'};color:${gq.enabled ? '#166534' : '#475569'}">${gq.enabled ? '✓ 已启用 Whisper' : '浏览器内置兜底'}</span>
-      </div>
-      <div style="font-size:12px;color:#475569;font-weight:700;margin-bottom:8px;line-height:1.45">
-        手机 Safari/Chrome 通用（MediaRecorder + 结束延迟 500ms 防吞字 + 11 语言 ISO 码 + ≥75% 容错）。免费每天 2,000 次：
-        <a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer" style="color:#0284C7;text-decoration:underline">获取 gsk_ 密钥 ↗</a>
-      </div>
-      <div style="display:flex;gap:6px;margin-bottom:8px">
-        <input id="groq-key-input" type="${groqShowKey ? 'text' : 'password'}" class="search-in" style="margin-bottom:0;flex:1" placeholder="粘贴以 gsk_ 开头的密钥…" value="${esc(gq.apiKey)}" />
-        <button class="d-btn d-btn-ghost d-btn-sm" data-action="groq-toggle-show">${groqShowKey ? '🙈' : '👁️'}</button>
-      </div>
-      <select id="groq-model-select" class="search-in" style="margin-bottom:8px">
-        ${GROQ_MODELS.map(m => `<option value="${m.id}" ${gq.model === m.id ? 'selected' : ''}>${esc(m.label)}</option>`).join('')}
-      </select>
-      <div style="display:flex;gap:8px">
-        <button class="d-btn d-btn-green d-btn-sm" style="flex:2" data-action="groq-save-config">保存并启用 Whisper</button>
-        ${gq.apiKey ? `<button class="d-btn d-btn-ghost d-btn-sm" style="flex:1;color:var(--duo-red)" data-action="groq-clear-key">清除</button>` : ''}
-      </div>
-      <div style="font-size:11px;color:#64748B;margin-top:6px">🔒 密钥仅存本机浏览器 localStorage，绝不上传至公开仓库。</div>
     </div>
 
     <!-- Blind Box & Cultural Collection (Preserved!) -->

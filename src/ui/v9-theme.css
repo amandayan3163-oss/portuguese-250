@@ -1186,7 +1186,7 @@ body {
   border: 1.5px solid #E2E8F0; border-bottom: 4px solid #CBD5E1;
   box-shadow: 0 8px 20px -12px rgba(15, 23, 42, 0.14);
 }
-.v13-card-stripe { height: 6px; width: 100%; background: var(--c-top, #74E06B); }
+.v13-card-stripe { height: 6px; width: 100%; background: var(--c-top, #60C5F8); }
 .v13-card-inner { padding: 13px 14px 14px; }
 .v13-card-top { display: flex; align-items: flex-start; gap: 12px; }
 .v13-ava-wrap {
