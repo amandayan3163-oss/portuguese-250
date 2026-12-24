@@ -114,6 +114,22 @@ import {
   renderV8LabOverlay
 } from './ui/v8-views.js';
 import {
+  V9_TEN_STAGES,
+  renderAraraPose,
+  renderV9TopBar,
+  renderV9StageMap,
+  renderV9GamesHub,
+  renderV9FurnaceHub,
+  renderV9CallOverlay,
+  renderV9ProfileView
+} from './ui/v9-screens.js';
+import {
+  playV9Sfx,
+  burstConfetti,
+  floatBadge,
+  haptic
+} from './engine/v9-juice.js';
+import {
   GROQ_MODELS,
   getGroqConfig,
   saveGroqConfig,
@@ -227,6 +243,10 @@ const state = {
   v8StreakFreezes: 1,
   v8WeekCheckins: [],
   v8PosterCanvas: null,
+  // V9.0 10阶段地图 / 游戏分组 / 回炉子页
+  v9StageIdx: 0,
+  v9GameGroup: 'hot',
+  v9FurnaceSub: 'errors',
   dictFurnace: [],
   dictFurnaceByLang: Object.fromEntries(ALL_COURSE_IDS.map(id => [id, []])),
   courseStars: Object.fromEntries(ALL_COURSE_IDS.filter(id => id !== 'pt-BR').map(id => [id, {}])),
@@ -662,7 +682,7 @@ function render() {
   const sidebar = `
     <aside class="duo-sidebar">
       <div class="brand-lockup">
-        ${renderCharacter('bobo', 'happy', 50)}
+        ${renderAraraPose('./assets/avatars/arara_cutout.png', 48, 'Arara')}
         <div style="min-width:0;flex:1">
           <strong>Arara</strong>
           <span class="lv-pill">Lv.${trainerLv} · ${course.ttsLang}</span>
@@ -739,9 +759,9 @@ function render() {
     : '';
   const dialog = state.modalDialog ? renderModal() : '';
 
+  const v9Top = renderV9TopBar({ course, profile: state.profile, isStandalone: isStandalonePwa() });
   appEl.innerHTML = `
-    ${mobileHud}
-    <div class="course-top-wrap">${renderCourseSwitcher()}</div>
+    ${v9Top}
     <div class="duo-shell">
       ${sidebar}
       <main class="duo-main">${mainHtml}</main>
@@ -998,8 +1018,31 @@ function renderAltCourseLearnTab(course) {
   `;
 }
 
-// === TAB 1: 学习（11 门语言统一入口）===
+// === TAB 1: 学习（V9 10 阶段主题蛇形地图 · 11 门全球语言全统一）===
 function renderLearnTab(stats) {
+  const course = getCourseInfo();
+  const citDone = state.citizenshipProgress.oral.length
+    + state.citizenshipProgress.topics.length
+    + state.citizenshipProgress.writing.length
+    + state.citizenshipProgress.listening.length;
+  const citTotal = (state.citizenshipData.oral.length || 20)
+    + (state.citizenshipData.topics.length || 10)
+    + (state.citizenshipData.writing.length || 4)
+    + (state.citizenshipData.listening.length || 5);
+  return renderV9StageMap({
+    course,
+    stageIdx: state.v9StageIdx,
+    allSentences: state.allSentences,
+    metaMap: state.metaMap,
+    profile: state.profile,
+    courseStars: state.courseStars,
+    courseChests: state.courseChests,
+    citDone,
+    citTotal
+  });
+}
+
+function renderLegacyLearnTabUnused(stats) {
   if (state.activeCourse !== 'pt-BR') {
     return renderAltCourseLearnTab(getCourseInfo());
   }
@@ -1537,8 +1580,21 @@ function renderCallsTab() {
   `;
 }
 
-// === TAB 3: 小游戏（5 款积累互动制小游戏）===
+// === TAB 3: 小游戏（V9 24 种去重分组语法街机与互动游戏大厅）===
 function renderGamesTab() {
+  const course = getCourseInfo();
+  const totalPts = getAllGamePoints(state.profile);
+  const rank = getGameRank(totalPts);
+  return renderV9GamesHub({
+    course,
+    profile: state.profile,
+    gameGroup: state.v9GameGroup,
+    totalPts,
+    rank
+  });
+}
+
+function renderLegacyGamesTabUnused() {
   const course = getCourseInfo();
   const totalPts = getAllGamePoints(state.profile);
   const rank = getGameRank(totalPts);
@@ -1619,8 +1675,31 @@ function renderGamesTab() {
   `;
 }
 
-// === TAB 4: 回炉熔炼炉（按当前语言自动隔离字典查过的词 + 待回炉句子！）===
+// === TAB 4: 回炉熔炼炉（V9 珊瑚红错题本 2.0 + 4 洁净子标签）===
 function renderFurnaceTab(stats) {
+  const course = getCourseInfo();
+  const isBr = course.id === 'pt-BR';
+  const dfList = getCourseDictFurnace();
+  const furnaceList = isBr ? state.allSentences.filter(s => state.metaMap.get(s.id)?.in_furnace) : [];
+  const starredList = isBr ? state.allSentences.filter(s => (state.profile.starred_ids || []).includes(s.id)) : [];
+  return renderV9FurnaceHub({
+    course,
+    isBr,
+    subTab: state.v9FurnaceSub,
+    wrongLog: state.wrongLog,
+    errFilterScene: state.errFilterScene,
+    dfList,
+    furnaceList,
+    starredList,
+    items: state.items,
+    profile: state.profile,
+    shop: FURNACE_SHOP,
+    sceneLabels: SCENE_LABELS,
+    speakerSvg: SPEAKER_SVG
+  });
+}
+
+function renderLegacyFurnaceTabUnused(stats) {
   const course = getCourseInfo();
   const isBr = course.id === 'pt-BR';
   const dfList = getCourseDictFurnace();
@@ -1771,16 +1850,16 @@ function renderBankTab(stats) {
       listHtml = `
         <strong style="font-size:14.5px;display:block;margin-bottom:8px">🔀 巴葡 vs 欧葡 高频词对照（${PTPT_VOCAB_PAIRS.length} 组）</strong>
         <div class="grid-2" style="margin-bottom:14px">${PTPT_VOCAB_PAIRS.map(p => `
-          <div class="w-card" style="padding:10px 12px">
+          <div class="w-card" style="padding:11px 13px">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-              <strong style="font-size:14px">${esc(p.zh)}</strong>
-              <button class="spk-flat-btn" data-action="speak-text" data-lang="pt-PT" data-text="${esc(p.ptpt)}" title="听欧洲葡语">${SPEAKER_SVG}</button>
+              <strong style="font-size:14.5px">${esc(p.zh)}</strong>
+              <button class="v9-gold-spk" style="width:34px;height:34px" data-action="speak-text" data-lang="pt-PT" data-text="${esc(p.ptpt)}" title="听欧洲葡语">${SPEAKER_SVG}</button>
             </div>
-            <div style="font-size:12.5px;margin-top:4px;display:flex;gap:6px;flex-wrap:wrap">
-              <span class="c-tag" style="background:#FCECEC;color:#8E3030">欧：<b>${esc(p.ptpt)}</b></span>
-              <span class="c-tag" style="background:#EDF8EE;color:#266832">巴：<b>${esc(p.ptbr)}</b></span>
+            <div class="vs-split">
+              <div class="vs-col br"><small>🇧🇷 巴西葡语</small><strong>${esc(p.ptbr)}</strong></div>
+              <div class="vs-col pt"><small>🇵🇹 欧洲葡语</small><strong>${esc(p.ptpt)}</strong></div>
             </div>
-            <div style="font-size:11.5px;color:var(--ink-500);margin-top:3px">${esc(p.tip)}</div>
+            <div style="font-size:11.5px;color:#64748B;margin-top:6px;font-weight:700">${esc(p.tip)}</div>
           </div>
         `).join('')}</div>
         <strong style="font-size:14.5px;display:block;margin-bottom:8px">📘 发音与语法差异速记</strong>
@@ -1799,14 +1878,17 @@ function renderBankTab(stats) {
           <button class="f-chip active" data-action="shuffle-poly-preview">🎲 换一批场景</button>
         </div>
         <div class="grid-2">${filtered.map(s => `
-          <div class="w-card">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;gap:6px">
-              <span class="c-tag c-tag-scene" style="background:${course.pastel.bg};color:${course.pastel.ink}">${s.tier} · ${s.sceneIcon || ''} ${esc(s.scene)}</span>
-              <button class="spk-flat-btn" data-action="speak-text" data-lang="${course.ttsLang}" data-text="${esc(s.pt_br)}" title="朗读">${SPEAKER_SVG}</button>
+          <div class="v9-bank-card">
+            <div class="v9-bank-strip" style="--stripe-col:${course.pastel.node}">${s.sceneIcon || '💬'}</div>
+            <div class="v9-bank-body">
+              <span class="c-tag" style="background:${course.pastel.bg};color:${course.pastel.ink};margin-bottom:4px">${s.tier} · ${esc(s.scene)}</span>
+              <div style="font-size:14.5px;font-weight:900;color:#0F172A">${renderClickableWords(s.pt_br, course.id)}</div>
+              <div style="font-size:12.5px;font-weight:700;color:#64748B;margin-top:2px">${esc(s.zh)}</div>
+              ${s.ipa_hint ? `<div style="font-size:11px;color:#94A3B8;margin-top:3px">${esc(s.ipa_hint)}</div>` : ''}
             </div>
-            <div style="font-size:14.5px;font-weight:900">${esc(s.pt_br)}</div>
-            <div style="font-size:12.5px;font-weight:700;color:var(--ink-500)">${esc(s.zh)}</div>
-            ${s.ipa_hint ? `<div style="font-size:11.5px;color:#6E7D76;margin-top:4px">${esc(s.ipa_hint)}</div>` : ''}
+            <div class="v9-bank-spk-wrap">
+              <button class="v9-gold-spk" data-action="speak-text" data-lang="${course.ttsLang}" data-text="${esc(s.pt_br)}" title="朗读">${SPEAKER_SVG}</button>
+            </div>
           </div>
         `).join('')}</div>`;
     }
@@ -1816,6 +1898,7 @@ function renderBankTab(stats) {
         <button class="f-chip ${sub === 'dict' ? 'active' : ''}" data-action="bank-sub" data-val="dict">📖 ${course.dictLabel} (${course.dict.length})</button>
         <button class="f-chip ${sub === 'sentences' ? 'active' : ''}" data-action="bank-sub" data-val="sentences">📚 句库预览 (${course.sentences.length} / 20,480)</button>
         ${course.id === 'pt-PT' ? `<button class="f-chip ${sub === 'compare' ? 'active' : ''}" data-action="bank-sub" data-val="compare">🔀 巴葡 vs 欧葡对照 (16)</button>` : ''}
+        <button class="f-chip" data-action="v8-open-pron">📘 ${course.shortLabel}发音指南</button>
       </div>
       ${listHtml}
     `;
@@ -1940,35 +2023,63 @@ function renderBankTab(stats) {
     const filtered = src.filter(s => !q || `${s.id} ${s.pt_br} ${s.zh}`.toLowerCase().includes(q)).slice(0, 60);
     listHtml = filtered.length ? `<div class="grid-2">${filtered.map(s => {
       const starred = (state.profile.starred_ids || []).includes(s.id);
-      return `<div class="w-card">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;gap:6px">
-          <span class="c-tag c-tag-scene" style="background:#EDF8EE;color:#2C6A37">${s.tier} · ${SCENE_LABELS[s.scene] || s.scene}</span>
-          <div style="display:flex;gap:4px;align-items:center">
-            <button style="font-size:18px;color:#999;padding:2px 4px" data-action="toggle-star" data-id="${s.id}" title="星标收藏">${starred ? '⭐' : '☆'}</button>
-            <button class="spk-flat-btn" data-action="speak-text" data-text="${esc(s.pt_br)}" title="朗读">${SPEAKER_SVG}</button>
+      const col = SCENE_STRIPE_COLORS[s.scene] || '#58CC02';
+      const scIco = FINE_SCENE_MAP[s.scene]?.icon || '💬';
+      return `<div class="v9-bank-card">
+        <div class="v9-bank-strip" style="--stripe-col:${col}">${scIco}</div>
+        <div class="v9-bank-body">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;margin-bottom:3px">
+            <span class="c-tag" style="background:#F1F5F9;color:#334155">${s.tier} · ${SCENE_LABELS[s.scene] || s.scene}</span>
+            <button style="font-size:17px;color:#94A3B8;padding:0 3px" data-action="toggle-star" data-id="${s.id}" title="星标收藏">${starred ? '⭐' : '☆'}</button>
           </div>
+          <div style="font-size:14.5px;font-weight:900;color:#0F172A">${renderClickableWords(s.pt_br, 'pt-BR')}</div>
+          <div style="font-size:12.5px;font-weight:700;color:#64748B;margin-top:2px">${esc(s.zh)}</div>
         </div>
-        <div style="font-size:14.5px;font-weight:900">${esc(s.pt_br)}</div>
-        <div style="font-size:12.5px;font-weight:700;color:var(--ink-500)">${esc(s.zh)}</div>
+        <div class="v9-bank-spk-wrap">
+          <button class="v9-gold-spk" data-action="speak-text" data-text="${esc(s.pt_br)}" title="朗读">${SPEAKER_SVG}</button>
+        </div>
       </div>`;
     }).join('')}</div>` : `<div class="w-card" style="text-align:center;padding:24px;color:var(--ink-500);font-weight:800">还没有星标收藏句子，点任意句子右上角的 ☆ 即可加入！</div>`;
   }
 
   return `
-    <input class="search-in" id="bank-search" type="search" placeholder="搜索巴西葡语、中文或词根…" value="${esc(state.bankQuery)}" />
+    <input class="search-in" id="bank-search" type="search" placeholder="搜索巴西葡语、中文或词根…（点句中单词可拆解）" value="${esc(state.bankQuery)}" />
     <div class="chip-row">
       <button class="f-chip ${state.bankSub === 'dict' ? 'active' : ''}" data-action="bank-sub" data-val="dict">📖 葡语字典 (${getAllDictEntries().length})</button>
       <button class="f-chip ${state.bankSub === 'sentences' ? 'active' : ''}" data-action="bank-sub" data-val="sentences">核心句库 (${stats.total})</button>
       <button class="f-chip ${state.bankSub === 'vocab' ? 'active' : ''}" data-action="bank-sub" data-val="vocab">高频词 (${stats.vocabTotal})</button>
       <button class="f-chip ${state.bankSub === 'matrix' ? 'active' : ''}" data-action="bank-sub" data-val="matrix">槽位拓展 (${stats.matrixCount.toLocaleString()})</button>
       <button class="f-chip ${state.bankSub === 'starred' ? 'active' : ''}" data-action="bank-sub" data-val="starred">⭐ 星标 (${stats.starredCount})</button>
+      <button class="f-chip" data-action="v8-open-pron">📘 发音指南</button>
     </div>
     ${listHtml}
   `;
 }
 
-// === TAB 6: 我的（保留完整个人中心 + 3年计划 + 音色选择 + 盲盒 + 备份）===
+// === TAB 6: 我的（V9 天蓝顶带个人中心 + iOS 分组设置 + Groq Whisper + 盲盒 + 三年计划）===
 function renderProfileTab(stats) {
+  return renderV9ProfileView({
+    course: getCourseInfo(),
+    profile: state.profile,
+    items: state.items,
+    cards: state.cards,
+    stats,
+    achievements: getAchievements(stats),
+    voices: listBrazilianVoices(),
+    audioStatus: getAudioStatus(),
+    threeYearPlan: THREE_YEAR_PLAN,
+    collectibleCards: COLLECTIBLE_CARDS,
+    rarityConfig: RARITY_CONFIG,
+    modals: MODALS,
+    modalLabels: MODAL_LABELS,
+    isStandalone: isStandalonePwa(),
+    weekCheckins: state.v8WeekCheckins,
+    freezes: state.v8StreakFreezes,
+    groqShowKey: Boolean(state.groqShowKey)
+  });
+}
+
+function renderLegacyProfileTabUnused(stats) {
   const course = getCourseInfo();
   const achievements = getAchievements(stats);
   const voices = listBrazilianVoices();
@@ -2159,6 +2270,10 @@ function formatClock(sec) {
 }
 
 function renderCallOverlay() {
+  return renderV9CallOverlay(state.activeCall, hasSpeechRecognition(), formatClock);
+}
+
+function renderLegacyCallOverlayUnused() {
   const ac = state.activeCall;
   const turn = ac.call.turns[ac.turnIdx];
   return `
@@ -2221,6 +2336,9 @@ async function advanceCall(userPt, userZh = '你的语音回复') {
     state.profile.today_calls = (state.profile.today_calls || 0) + 1;
     state.profile.gems = (state.profile.gems || 0) + 12;
     await Promise.all([db.saveProfile(state.profile), db.saveItems(state.items)]);
+    playV9Sfx('perfect', { enabled: state.profile.sound_fx });
+    burstConfetti(28);
+    floatBadge('+35 XP 通话通关！', 'blue');
     render();
     return;
   }
@@ -2976,23 +3094,69 @@ function renderLessonOverlay() {
       </div>
       <div class="w-bank">${item.wordBank.map((t, i) => `<button class="w-tile ${used.has(t.uid) ? 'used' : ''}" data-action="add-tok" data-idx="${i}">${esc(t.text)}</button>`).join('')}</div>`;
   } else {
+    const gq = getGroqConfig();
+    const canMic = (gq.enabled && canUseMediaRecorder()) || hasSpeechRecognition();
+    const wd = ses.lastWordDiff;
     body = `
-      <h2 style="margin:6px 0 8px">大声跟读这句话！</h2>
-      <div style="display:flex;gap:12px;align-items:center">
-        ${renderCharacter('arara', 'talk', 72)}
-        <div class="w-card" style="flex:1">
-          <div style="font-size:19px;font-weight:900">${renderClickableWords(item.sentence.pt_br, curLangId)}</div>
-          <div style="font-size:13px;font-weight:700;color:var(--ink-500)">${esc(item.sentence.zh)}</div>
+      <div class="v9-ctx-strip">
+        <div style="min-width:0">
+          <div style="font-size:13px;font-weight:900;color:#065F46">🗣️ 情景跟读 · ${esc(SCENE_LABELS[item.sentence.scene] || item.sentence.scene)}</div>
+          <div style="font-size:11.5px;font-weight:700;color:#047857">${esc(curCourseLabel)} · 点句中任意单词可拆解词义</div>
         </div>
+        <span class="c-tag" style="background:#FFFFFF;color:#059669">${gq.enabled ? '⚡ Whisper' : '语音识别'}</span>
       </div>
-      <div class="dual-speed-row">
-        <button class="norm-pill-btn" data-action="speak-text" data-lang="${esc(curLangId)}" data-text="${esc(item.sentence.pt_br)}">🔊 正常朗读</button>
-        <button class="slow-pill-btn" data-action="v8-play-slow" data-lang="${esc(curLangId)}" data-text="${esc(item.sentence.pt_br)}">🐢 慢速朗读</button>
+
+      ${wd ? `
+        <div class="v9-score-banner" style="${wd.score < 75 ? 'background:linear-gradient(135deg,#F59E0B,#D97706);border-bottom-color:#B45309' : ''}">
+          <div style="font-size:26px;font-weight:900;line-height:1.1">${wd.score} 分 ${wd.score >= 85 ? '🌟 太棒了！' : wd.score >= 75 ? '👍 很流畅！' : '💪 再试一次'}</div>
+          <div style="font-size:12px;font-weight:800;opacity:.95;margin-top:3px">你读成：「${esc(wd.spoken)}」${wd.latencyMs ? ` · ${wd.latencyMs}ms` : ''}</div>
+        </div>
+      ` : ''}
+
+      <div class="v9-speak-card">
+        <div style="display:flex;gap:12px;align-items:center">
+          ${renderAraraPose('./assets/avatars/arara_cutout.png', 68, 'Arara')}
+          <div style="flex:1;min-width:0">
+            <div style="font-size:20px;font-weight:900;color:#0F172A;line-height:1.35">${renderClickableWords(item.sentence.pt_br, curLangId)}</div>
+          </div>
+        </div>
+        ${wd?.words?.length ? `
+          <div class="v9-word-diff-row" aria-label="逐词识别对照">
+            ${wd.words.map(w => `
+              <span class="v9-wd-item ${w.status}">
+                <strong style="font-size:14px">${esc(w.raw)}</strong>
+                <span class="v9-wd-bar"></span>
+                <small style="font-size:10px;color:#64748B">${w.status === 'ok' ? '✓ 命中' : w.status === 'close' ? '≈ 接近' : '待补'}</small>
+              </span>
+            `).join('')}
+          </div>
+        ` : ''}
+        <div class="v9-ipa-box">
+          <div style="font-weight:900;color:#0F172A">${esc(item.sentence.zh)}</div>
+          ${item.sentence.ipa_hint ? `<div style="margin-top:3px;color:#047857;font-weight:800">🔤 谐音/发音拆解：${esc(item.sentence.ipa_hint)}</div>` : ''}
+        </div>
+        <div class="dual-speed-row" style="margin-bottom:4px">
+          <button class="norm-pill-btn" data-action="speak-text" data-lang="${esc(curLangId)}" data-text="${esc(item.sentence.pt_br)}">🔊 正常原音</button>
+          <button class="slow-pill-btn" data-action="v8-play-slow" data-lang="${esc(curLangId)}" data-text="${esc(item.sentence.pt_br)}">🐢 慢速跟读</button>
+        </div>
+        <svg class="v9-wave-svg ${ses.isRecording ? 'recording' : ''}" viewBox="0 0 320 42" fill="none" aria-hidden="true">
+          <path d="M0 21 Q 20 6, 40 21 T 80 21 T 120 21 T 160 21 T 200 21 T 240 21 T 280 21 T 320 21" stroke="${ses.isRecording ? '#EF4444' : '#58CC02'}" stroke-width="3" stroke-linecap="round" opacity="0.85"/>
+          <path d="M0 21 Q 20 34, 40 21 T 80 21 T 120 21 T 160 21 T 200 21 T 240 21 T 280 21 T 320 21" stroke="${ses.isRecording ? '#FCA5A5' : '#1CB0F6'}" stroke-width="2" stroke-linecap="round" opacity="0.55"/>
+        </svg>
+        ${canMic ? `
+          <div class="v9-big-mic-wrap">
+            <button class="v9-big-mic ${ses.isRecording ? 'recording' : ''}" data-action="lesson-mic" ${ses.isTranscribing ? 'disabled' : ''} aria-label="开始或结束跟读录音">
+              ${ses.isTranscribing ? '⏳' : ses.isRecording ? '⏹' : '🎤'}
+            </button>
+            <span style="font-size:12px;font-weight:900;color:${ses.isRecording ? '#DC2626' : '#475569'}">
+              ${ses.isTranscribing ? 'Groq Whisper 转写中…' : ses.isRecording ? '正在录音… 说完再点一次（+500ms 防吞字）' : (gq.enabled ? `点麦克风开口说 · Groq Whisper (${toIso6391(curLangId)})` : '点麦克风开始跟读（自动录下自听对比）')}
+            </span>
+          </div>
+        ` : ''}
       </div>
-      ${renderWaveBox(rate)}
-      <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
-        ${(getGroqConfig().enabled && canUseMediaRecorder()) || hasSpeechRecognition() ? `<button class="d-btn ${ses.isRecording ? 'd-btn-red' : 'd-btn-blue'}" data-action="lesson-mic" ${ses.isTranscribing ? 'disabled' : ''}>${ses.isTranscribing ? '⏳ Groq Whisper 转写中…' : ses.isRecording ? '⏹ 说完点这里结束（延迟 500ms 防吞字）' : (getGroqConfig().enabled ? `⚡ Groq Whisper 跟读（${toIso6391(curLangId)}）` : '🎙️ 点击开始跟读（含自听回放）')}</button>` : ''}
-        ${!getGroqConfig().enabled ? `<div style="text-align:center;font-size:11.5px;color:#64748B">💡 手机识别易断流？到「<button style="color:#0284C7;text-decoration:underline;font-weight:800;padding:0" data-action="tab" data-val="profile">我的 → Groq Whisper</button>」填入免费密钥即可毫秒级高清识别</div>` : ''}
+
+      <div style="display:flex;flex-direction:column;gap:8px">
+        ${!gq.enabled ? `<div style="text-align:center;font-size:11.5px;color:#64748B">💡 手机识别易断流？到「<button style="color:#0284C7;text-decoration:underline;font-weight:800;padding:0" data-action="tab" data-val="profile">我的 → Groq Whisper</button>」填入免费密钥即可毫秒级高清识别</div>` : ''}
         ${hasRecordedClip() || getLastGroqClipUrl() ? `<div class="grid-2">
           <button class="d-btn d-btn-ghost d-btn-sm" data-action="v8-play-my-rec">🎧 听我的录音</button>
           <button class="d-btn d-btn-ghost d-btn-sm" data-action="speak-text" data-lang="${esc(curLangId)}" data-text="${esc(item.sentence.pt_br)}">🔊 听标准原音</button>
@@ -3051,6 +3215,18 @@ async function checkAnswer() {
   await commitResult(item, score, kind, title, detail);
 }
 
+function buildWordDiff(target, spoken, score, latencyMs = 0) {
+  const spokenNorm = normalizeText(spoken || '').split(/\s+/).filter(Boolean);
+  const words = String(target || '').split(/\s+/).filter(Boolean).map(raw => {
+    const clean = normalizeText(raw);
+    if (!clean) return { raw, status: 'ok' };
+    if (spokenNorm.includes(clean)) return { raw, status: 'ok' };
+    const close = spokenNorm.some(w => w.length >= 2 && clean.length >= 2 && (w.startsWith(clean.slice(0, 2)) || clean.startsWith(w.slice(0, 2))));
+    return { raw, status: close ? 'close' : 'miss' };
+  });
+  return { score: Math.round(score), spoken: spoken || '', latencyMs, words };
+}
+
 async function commitResult(item, score, kind, title, detail) {
   const ses = state.session;
   const isMatrix = (ses.courseLang && ses.courseLang !== 'pt-BR') || item.sentence.id.startsWith('mx_');
@@ -3066,8 +3242,13 @@ async function commitResult(item, score, kind, title, detail) {
     if (res.smeltedOut) { state.items.soul_shards = (state.items.soul_shards || 0) + 10; await db.saveItems(state.items); }
   }
 
-  if (passed) { ses.combo++; ses.maxCombo = Math.max(ses.maxCombo, ses.combo); ses.correctCount++; playSfx('correct', state.profile.sound_fx); }
-  else {
+  if (passed) {
+    ses.combo++;
+    ses.maxCombo = Math.max(ses.maxCombo, ses.combo);
+    ses.correctCount++;
+    playV9Sfx('combo_up', { enabled: state.profile.sound_fx, combo: ses.combo });
+    floatBadge(ses.combo >= 2 ? `🔥 连击 x${ses.combo} · +${xp} XP` : `+${xp} XP`, ses.combo >= 3 ? 'gold' : 'green');
+  } else {
     ses.combo = 0;
     playSfx(kind === 'soft' ? 'soft_retry' : 'wrong', state.profile.sound_fx);
     ses.wrongs = ses.wrongs || [];
@@ -3107,7 +3288,9 @@ async function nextQuestion() {
       state.profile.blitz_best[ses.blitzKey] = Math.max(state.profile.blitz_best[ses.blitzKey] || 0, ses.correctCount);
       ses.xpEarned = Math.max(ses.xpEarned, ses.correctCount * 2);
     }
+    const prevLv = Math.floor((state.profile.xp || 0) / 100) + 1;
     state.profile.xp = (state.profile.xp || 0) + ses.xpEarned;
+    const newLv = Math.floor((state.profile.xp || 0) / 100) + 1;
     state.profile.today_xp = (state.profile.today_xp || 0) + ses.xpEarned;
     state.profile.gems = (state.profile.gems || 0) + 10;
     state.profile.lessons_completed = (state.profile.lessons_completed || 0) + 1;
@@ -3115,11 +3298,13 @@ async function nextQuestion() {
     state.items.soul_shards = (state.items.soul_shards || 0) + 5;
     await Promise.all([db.saveProfile(state.profile), db.saveItems(state.items)]);
     ses.done = true;
-    playSfx('finish', state.profile.sound_fx);
+    burstConfetti(34);
+    playV9Sfx(newLv > prevLv ? 'level_up' : 'perfect', { enabled: state.profile.sound_fx });
+    if (newLv > prevLv) floatBadge(`🎉 升至 Lv.${newLv}！`, 'purple');
     render();
     return;
   }
-  ses.index++; ses.selectedOpt = null; ses.placedTokens = []; ses.feedback = null; ses.overrideRate = null;
+  ses.index++; ses.selectedOpt = null; ses.placedTokens = []; ses.feedback = null; ses.overrideRate = null; ses.lastWordDiff = null;
   render();
   const next = ses.queue[ses.index];
   if (next && (next.modal === 'listen' || next.modal === 'speak')) setTimeout(() => triggerWavePlay(next.sentence, next.rate || state.currentRate), 200);
@@ -3349,6 +3534,110 @@ function bindEvents() {
 
 async function handleAction(act, ds) {
   if (act && act.startsWith('v8-')) { await handleV8Action(act, ds); return; }
+  if (act && act.startsWith('v9-')) {
+    if (act === 'v9-switch-stage') {
+      state.v9StageIdx = Math.max(0, Math.min(V9_TEN_STAGES.length - 1, Number(ds.stage) || 0));
+      playSfx('tap', state.profile.sound_fx); haptic(10); render(); return;
+    }
+    if (act === 'v9-game-group') {
+      state.v9GameGroup = ds.val || 'hot';
+      playSfx('tap', state.profile.sound_fx); haptic(10); render(); return;
+    }
+    if (act === 'v9-furnace-sub') {
+      state.v9FurnaceSub = ds.val || 'errors';
+      playSfx('tap', state.profile.sound_fx); haptic(10); render(); return;
+    }
+    if (act === 'v9-open-node') {
+      const lang = ds.lang || state.activeCourse;
+      const st = V9_TEN_STAGES[Number(ds.stage) || 0] || V9_TEN_STAGES[0];
+      const scIdx = Number(ds.scidx) || 0;
+      const sc = POLYGLOT_SCENES[scIdx] || POLYGLOT_SCENES[0];
+      let sentences = [];
+      let launchAttrs = '';
+      if (lang === 'pt-BR') {
+        const start = Number(ds.start) || 0;
+        sentences = state.allSentences.slice(start, start + 5);
+        launchAttrs = `data-action="v9-launch-node" data-lang="pt-BR" data-start="${start}" data-key="${esc(ds.key || '')}"`;
+      } else {
+        const pack = getPolyglotPack(lang);
+        const tier = ds.tier || st.tier;
+        const lesson = Number(ds.lesson) || 0;
+        sentences = pack ? getPolyglotLessonSlice(pack, tier, lesson, 5) : [];
+        launchAttrs = `data-action="v9-launch-node" data-lang="${esc(lang)}" data-tier="${esc(tier)}" data-lesson="${lesson}" data-key="${esc(ds.key || '')}"`;
+      }
+      const starsMap = {};
+      for (const s of sentences) {
+        if (state.metaMap.get(s.id)?.stage && state.metaMap.get(s.id).stage !== 'new') starsMap[s.id] = 1;
+      }
+      playSfx('tap', state.profile.sound_fx);
+      state.modalDialog = {
+        type: 'v8_scene_preview',
+        payload: {
+          title: `${sc.icon} ${sc.label}（${getCourseInfo(lang).shortLabel}）`,
+          kicker: `第 ${st.n} 阶段 · ${st.sub}`,
+          sentences,
+          starsMap,
+          courseLang: lang,
+          launchAttrs,
+          theme: { bg: '#F4FEF7', bd: st.col, ink: '#0F172A', xp: st.xp }
+        }
+      };
+      render(); return;
+    }
+    if (act === 'v9-launch-node') {
+      state.modalDialog = null;
+      const lang = ds.lang || state.activeCourse;
+      if (lang === 'pt-BR') {
+        const start = Number(ds.start) || 0;
+        const subset = state.allSentences.slice(start, start + 5);
+        if (!subset.length) { toast('句库加载中'); render(); return; }
+        const queue = buildSessionQueue({
+          sentences: state.allSentences,
+          metaMap: state.metaMap,
+          mode: 'slice',
+          subset,
+          size: subset.length,
+          speedChallenge: state.profile.speed_challenge,
+          defaultRate: state.currentRate
+        });
+        const vocabWarmup = pickLessonVocab(queue.map(q => q.sentence), 10);
+        state.session = {
+          mode: 'slice', nodeKey: ds.key, queue, vocabWarmup, stage: vocabWarmup.length ? 'vocab_warmup' : 'practice',
+          index: 0, combo: 0, maxCombo: 0, xpEarned: 0, correctCount: 0,
+          startedAt: Date.now(), qStartedAt: Date.now(),
+          selectedOpt: null, placedTokens: [], typingMode: false, typedText: '',
+          isRecording: false, spokenTranscript: '', pronResult: null, feedback: null, done: false, lastWordDiff: null
+        };
+        render();
+        if (state.session.stage === 'practice' && (queue[0]?.modal === 'listen' || queue[0]?.modal === 'speak')) {
+          setTimeout(() => triggerWavePlay(queue[0].sentence, queue[0].rate || state.currentRate), 220);
+        }
+      } else {
+        await handleAction('start-polyglot-lesson', ds);
+      }
+      return;
+    }
+    if (act === 'v9-claim-chest') {
+      const lang = ds.lang || state.activeCourse;
+      const ck = ds.key;
+      const done = Number(ds.done) || 0;
+      const isBr = lang === 'pt-BR';
+      const targetMap = isBr ? (state.profile.unit_chests = state.profile.unit_chests || {}) : (state.courseChests[lang] = state.courseChests[lang] || {});
+      if (targetMap[ck]) { toast('这个阶段宝箱已经领过啦！'); return; }
+      if (done < 2) { playSfx('soft_retry', state.profile.sound_fx); toast(`🔒 再完成 ${2 - done} 个本阶段场景即可解锁宝箱！`); return; }
+      targetMap[ck] = true;
+      state.profile.gems = (state.profile.gems || 0) + 50;
+      state.profile.xp = (state.profile.xp || 0) + 25;
+      state.profile.today_xp = (state.profile.today_xp || 0) + 25;
+      state.items.soul_shards = (state.items.soul_shards || 0) + 15;
+      await Promise.all([db.saveProfile(state.profile), db.saveItems(state.items), saveActiveCourseState()]);
+      playV9Sfx('chest_open', { enabled: state.profile.sound_fx });
+      burstConfetti(34);
+      floatBadge('+50 💎 宝箱大开！', 'gold');
+      state.modalDialog = { type: 'chest_reveal', payload: { unitNo: ds.stage || '?', gems: 50, shards: 15, xp: 25 } };
+      render(); return;
+    }
+  }
   switch (act) {
     case 'tab': playSfx('tap', state.profile.sound_fx); state.activeTab = ds.val; render(); window.scrollTo({ top: 0 }); break;
     case 'toast-msg': toast(ds.msg || ''); break;
@@ -3443,6 +3732,7 @@ async function handleAction(act, ds) {
         state.session.isTranscribing = false;
         if (!tr.ok) { toast(tr.error || '转写失败'); render(); break; }
         const graded = scoreFuzzyMatch(item.sentence.pt_br, tr.text, 75);
+        state.session.lastWordDiff = buildWordDiff(item.sentence.pt_br, tr.text, graded.score, tr.latencyMs);
         await commitResult(
           item,
           graded.score,
@@ -3458,6 +3748,7 @@ async function handleAction(act, ds) {
       stopSelfRecord();
       state.session.isRecording = false;
       const graded = res.transcript ? scoreFuzzyMatch(item.sentence.pt_br, res.transcript, 75) : { score: 55, passed: false };
+      if (res.transcript) state.session.lastWordDiff = buildWordDiff(item.sentence.pt_br, res.transcript, graded.score, 0);
       await commitResult(item, graded.score, graded.passed ? 'correct' : 'soft', graded.passed ? `发音 ${graded.score} 分！` : '已入回炉炉（不扣血）', `${esc(res.transcript || item.sentence.pt_br)} ${hasRecordedClip() ? '· 可点击上方「听我的录音」对比原音' : ''}`);
       break;
     }
@@ -3784,7 +4075,8 @@ async function doOpenBox() {
   if (!res.ok) { toast('盲盒不足，完成一局练习或每日任务即可获得！'); return; }
   state.profile.gems = (state.profile.gems || 0) + res.bonusGems;
   await Promise.all([db.saveItems(state.items), db.saveCards(state.cards), db.saveProfile(state.profile)]);
-  playSfx('box_open', state.profile.sound_fx);
+  playV9Sfx('chest_open', { enabled: state.profile.sound_fx });
+  burstConfetti(26);
   state.modalDialog = { type: 'gacha_reveal', payload: res };
   render();
 }
@@ -3927,7 +4219,9 @@ async function finishV8Lab() {
   if (!state.v8WeekCheckins.includes(dow)) state.v8WeekCheckins.push(dow);
   updateStreakOnStudy(state.profile, state.items);
   await Promise.all([db.saveProfile(state.profile), db.saveItems(state.items), saveV8Prefs()]);
-  playSfx('finish', state.profile.sound_fx);
+  burstConfetti(28);
+  playV9Sfx('perfect', { enabled: state.profile.sound_fx });
+  floatBadge(`+${lab.xpEarned} XP 挑战通关！`, 'gold');
   render();
 }
 
@@ -4092,7 +4386,7 @@ async function handleV8Action(act, ds) {
     }
     case 'v8-start-lab': startV8Lab(ds.mode); break;
     case 'v8-close-lab': stopMetronome(); stopPlayback(); state.v8Lab = null; render(); break;
-    case 'v8-lab-flip': if (lab) { lab.flipped = !lab.flipped; render(); } break;
+    case 'v8-lab-flip': if (lab) { lab.flipped = !lab.flipped; playV9Sfx('flip', { enabled: state.profile.sound_fx }); render(); } break;
     case 'v8-lab-prev': if (lab && lab.idx > 0) { lab.idx--; lab.flipped = false; lab.feedback = null; render(); } break;
     case 'v8-lab-next': {
       if (!lab) break;
@@ -4129,7 +4423,7 @@ async function handleV8Action(act, ds) {
       if (r.targets.includes(ds.word)) {
         if (!lab.popped.includes(ds.word)) lab.popped.push(ds.word);
         lab.score++;
-        playSfx('correct', state.profile.sound_fx);
+        playV9Sfx('pop', { enabled: state.profile.sound_fx });
         if (lab.popped.length >= r.targets.length) {
           toast('🎉 本组饮品/词类全消除！');
           setTimeout(() => handleV8Action('v8-lab-next', {}), 420);
@@ -4144,7 +4438,7 @@ async function handleV8Action(act, ds) {
       if (!lab || lab.feedback) break;
       const p = lab.items[0];
       const ok = ds.word === p.ans;
-      if (ok) { lab.score++; playSfx('correct', state.profile.sound_fx); } else playSfx('wrong', state.profile.sound_fx);
+      if (ok) { lab.score++; playV9Sfx('pop', { enabled: state.profile.sound_fx }); } else playSfx('wrong', state.profile.sound_fx);
       lab.feedback = { ok, msg: ok ? `✓ 选对啦！${p.tip}` : `正确答案：${p.ans}。${p.tip}` };
       render(); break;
     }
@@ -4152,7 +4446,7 @@ async function handleV8Action(act, ds) {
       if (!lab || lab.feedback) break;
       const it = lab.items[lab.idx];
       const ok = (ds.val === '1') === Boolean(it.isTrue);
-      if (ok) { lab.score++; playSfx('correct', state.profile.sound_fx); } else playSfx('wrong', state.profile.sound_fx);
+      if (ok) { lab.score++; playV9Sfx('pop', { enabled: state.profile.sound_fx }); } else playSfx('wrong', state.profile.sound_fx);
       lab.feedback = { ok, msg: (ok ? '✓ 判断准确！' : '✕ 掉陷阱啦！') + it.hint };
       render(); break;
     }
@@ -4162,7 +4456,7 @@ async function handleV8Action(act, ds) {
       lab.picked = ds.word;
       playTextOrSentence({ text: ds.word, rate: state.currentRate, lang: 'pt-BR' });
       const ok = ds.word === it.ans;
-      if (ok) { lab.score++; playSfx('correct', state.profile.sound_fx); } else playSfx('wrong', state.profile.sound_fx);
+      if (ok) { lab.score++; playV9Sfx('pop', { enabled: state.profile.sound_fx }); } else playSfx('wrong', state.profile.sound_fx);
       lab.feedback = { ok, msg: ok ? `✓ 没错！${it.mnemonic}` : `应该是 ${it.ans}。${it.mnemonic}` };
       render(); break;
     }
@@ -4170,7 +4464,7 @@ async function handleV8Action(act, ds) {
       if (!lab || lab.feedback) break;
       const it = lab.items[lab.idx];
       const ok = ds.val === it.ans;
-      if (ok) { lab.score++; playSfx('correct', state.profile.sound_fx); } else playSfx('wrong', state.profile.sound_fx);
+      if (ok) { lab.score++; playV9Sfx('pop', { enabled: state.profile.sound_fx }); } else playSfx('wrong', state.profile.sound_fx);
       lab.feedback = { ok, msg: (ok ? '✓ 太棒啦！' : `正确答案：${it.ans}。`) + (it.tip || it.hint || '') };
       render(); break;
     }
@@ -4178,7 +4472,11 @@ async function handleV8Action(act, ds) {
       if (!lab || lab.feedback) break;
       const q = lab.items[lab.idx];
       const ok = ds.val === q.ans;
-      if (ok) { lab.score++; lab.lastDmg = 25; lab.bossHp = Math.max(0, lab.bossHp - 25); playSfx('combo', state.profile.sound_fx); }
+      if (ok) {
+        lab.score++; lab.lastDmg = 25; lab.bossHp = Math.max(0, lab.bossHp - 25);
+        playV9Sfx('boss_hit', { enabled: state.profile.sound_fx });
+        floatBadge('⚡ 暴击 -25!', 'gold');
+      }
       else { lab.lastDmg = 0; lab.playerHp = Math.max(0, lab.playerHp - 1); playSfx('wrong', state.profile.sound_fx); }
       lab.feedback = { ok, msg: ok ? '⚡ 暴击命中！Boss 扣血 -25！' : `失手了！正确答案：${q.ans}` };
       render(); break;
@@ -4188,7 +4486,7 @@ async function handleV8Action(act, ds) {
       const it = lab.items[lab.idx];
       lab.picked = Number(ds.idx);
       const ok = lab.picked === it.badIdx;
-      if (ok) { lab.score++; playSfx('correct', state.profile.sound_fx); } else playSfx('wrong', state.profile.sound_fx);
+      if (ok) { lab.score++; playV9Sfx('pop', { enabled: state.profile.sound_fx }); } else playSfx('wrong', state.profile.sound_fx);
       lab.feedback = { ok, msg: ok ? `✓ 火眼金睛！应改为「${it.fix}」。${it.tip}` : `再看看第 ${it.badIdx + 1} 个词「${it.tokens[it.badIdx]}」应改为「${it.fix}」。` };
       render(); break;
     }
@@ -4210,7 +4508,7 @@ async function handleV8Action(act, ds) {
       if (it.blanks.every(bi => lab.spellFilled[bi])) {
         const built = it.word.split('').map((c, i) => lab.spellFilled[i] || c).join('');
         const ok = built.toLowerCase() === it.word.toLowerCase();
-        if (ok) { lab.score++; playSfx('correct', state.profile.sound_fx); } else playSfx('wrong', state.profile.sound_fx);
+        if (ok) { lab.score++; playV9Sfx('pop', { enabled: state.profile.sound_fx }); } else playSfx('wrong', state.profile.sound_fx);
         lab.feedback = { ok, msg: ok ? `✓ 拼写满分：${it.word}！` : `正确拼写：${it.word}（你拼成了 ${built}）` };
       }
       render(); break;

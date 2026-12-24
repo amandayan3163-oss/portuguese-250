@@ -449,7 +449,7 @@ export function renderV8LabOverlay(lab, course) {
     body = `
       <div class="boss-stage">
         <div class="boss-side">
-          ${renderCharacter('arara', 'cheer', 68)}
+          <img src="./assets/avatars/arara_boss_cutout.png" onerror="this.onerror=null;this.src='./assets/avatars/arara_cutout.png'" alt="Arara 格斗态" width="76" height="76" style="width:76px;height:76px;object-fit:contain;filter:drop-shadow(0 6px 10px rgba(15,23,42,0.14))"/>
           <div style="font-size:12px;font-weight:900;color:#DC2626">${'❤️'.repeat(Math.max(0, lab.playerHp))}</div>
         </div>
         <div class="boss-vs">VS</div>

@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'pt250-v8.1.0';
+const CACHE_VERSION = 'pt250-v9.0.0';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -9,6 +9,10 @@ const SHELL_ASSETS = [
   './assets/icon-512.png',
   './assets/avatars/arara.jpg',
   './assets/avatars/arara_cutout.png',
+  './assets/avatars/arara_boss_cutout.png',
+  './assets/avatars/arara_chef_cutout.png',
+  './assets/avatars/arara_surf_cutout.png',
+  './assets/avatars/arara_grad_cutout.png',
   './assets/avatars/bobo.jpg',
   './assets/avatars/sami.jpg',
   './assets/avatars/leo.jpg',
@@ -33,8 +37,11 @@ const SHELL_ASSETS = [
   './src/engine/mini-games.js',
   './src/ui/duo-v3.css',
   './src/ui/v8.css',
+  './src/ui/v9-theme.css',
   './src/ui/v8-views.js',
+  './src/ui/v9-screens.js',
   './src/engine/v8-audio-tools.js',
+  './src/engine/v9-juice.js',
   './data/v8/grammar-arcade-data.js',
   './src/ui/mascots.js',
   './data/manifest.json',
