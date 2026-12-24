@@ -10,6 +10,7 @@ import { renderClickableWords, renderV8StreakChainCard } from './v8-views.js';
 import { CALL_EPISODE_META } from '../../data/calls/call-300-engine.js';
 import { COUNTRY_HERO_META, renderCountryHeroMedia } from './country-heroes.js';
 import { renderErrorReviewCard } from '../engine/error-review.js';
+import { getVideoSceneVisual } from './video-lesson.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -333,31 +334,39 @@ export function renderV9StageMap({ course, year, monthIdx, expandMonth, profile,
       `;
     }).join('');
 
-    const vidDone = Boolean(profile.video_lessons_done?.[`${course.id}_vid_w1_cafe`] || profile.video_lessons_done?.vid_w1_cafe);
-    const week1VideoCard = (mObj.m === 1 && wkIdx === 0) ? `
-      <button class="vl-week-card" data-action="vl-start" data-id="vid_w1_cafe" title="开启第 1 课实景视频对话体验">
-        <div class="vl-week-thumb">
-          <span class="vl-week-live-dot">${vidDone ? '✓ 已通关' : 'LIVE'}</span>
-          <img src="./assets/video/barista_stage.png" alt="咖啡师 Arara" width="54" height="54"/>
+    const wkStartDay = wkDays[0]?.dayNo || 1;
+    const wkEndDay = wkDays[wkDays.length - 1]?.dayNo || (wkStartDay + 4);
+    const wkScIdx = wkDays[0]?.scIdx ?? 0;
+    const wkVidKey = `vid_M${mObj.m}_W${wkIdx + 1}_${wkSc.id}`;
+    const vidDone = Boolean(
+      profile.video_lessons_done?.[`${course.id}_${wkVidKey}`] ||
+      (mObj.m === 1 && wkIdx === 0 && profile.video_lessons_done?.vid_w1_cafe)
+    );
+    const wkVidVis = getVideoSceneVisual(wkSc.id);
+    const weekVideoCard = `
+      <button class="vl-week-card" data-action="vl-start" data-month="${mObj.idx}" data-week="${wkIdx}" data-scidx="${wkScIdx}" data-startday="${wkStartDay}" data-endday="${wkEndDay}" title="开启第 ${wkIdx + 1} 周实景视频通话课（6轮双语跟读巩固）">
+        <div class="vl-week-thumb" style="background-image:url('${wkVidVis.bgImg}')">
+          <span class="vl-week-live-dot ${vidDone ? 'done' : ''}">${vidDone ? '✓ 已通关' : 'LIVE'}</span>
+          <img src="${wkVidVis.partnerImg}" alt="${esc(wkVidVis.partnerName)}" width="54" height="54"/>
         </div>
         <div class="vl-week-meta">
-          <span class="vl-week-kicker">🎬 每周实景视频课 · 第1课体验版</span>
-          <strong>☕ 咖啡馆早间点单 · 第1段</strong>
-          <small>全屏互动视频开口 · 4 轮实战 + 难度评估 + 对话复盘</small>
+          <span class="vl-week-kicker">🎬 第 ${wkIdx + 1} 周实景视频课 · 6 轮双语教练</span>
+          <strong>${wkSc.icon} ${esc(wkSc.label)} · 实景视频开口</strong>
+          <small>中文语音引导怎么说 · 说完示范再读 2 遍巩固</small>
         </div>
         <span class="vl-week-cta">${vidDone ? '再练一遍' : '📹 接通'}</span>
       </button>
-    ` : '';
+    `;
 
     return `
       <div class="v11-week-banner" style="--wk-col:${wkTheme.col};--wk-bd:${wkTheme.col}44">
         <div style="min-width:0">
-          <strong>第 ${wkIdx + 1} 周 · ${wkSc.icon} ${esc(wkSc.label)}（Day ${wkDays[0]?.dayNo}–${wkDays[wkDays.length - 1]?.dayNo}）</strong>
+          <strong>第 ${wkIdx + 1} 周 · ${wkSc.icon} ${esc(wkSc.label)}（Day ${wkStartDay}–${wkEndDay}）</strong>
           <small>5 节 20 分钟微课（共 25 句 + 50 新词）· 本周进度 ${wkDone}/${wkDays.length}</small>
         </div>
         <button class="d-btn d-btn-ghost d-btn-sm" style="min-height:34px;padding:4px 10px;white-space:nowrap" data-action="${isBr ? 'start-blitz' : 'v8-start-lab'}" data-tier="${wkTheme.tier}" data-unit="${(wkIdx % 5) + 1}" data-mode="boss">🔥 50题/Boss</button>
       </div>
-      ${week1VideoCard}
+      ${weekVideoCard}
       ${nodesHtml}
     `;
   }).join('');

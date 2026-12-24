@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'pt250-v15.0.0';
+const CACHE_VERSION = 'pt250-v15.1.0';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -66,6 +66,15 @@ const SHELL_ASSETS = [
   './assets/ui/games_hero_arcade.png',
   './assets/video/cafe_stage_bg.jpg',
   './assets/video/cafe_counter_fg.png',
+  './assets/video/market_stage_bg.jpg',
+  './assets/video/market_counter_fg.png',
+  './assets/video/hotel_stage_bg.jpg',
+  './assets/video/hotel_counter_fg.png',
+  './assets/video/office_stage_bg.jpg',
+  './assets/video/office_counter_fg.png',
+  './assets/video/beach_stage_bg.jpg',
+  './assets/video/beach_counter_fg.png',
+  './assets/video/street_stage_bg.jpg',
   './assets/video/barista_stage.png',
   './assets/video/user_avatar_blue.png',
   './assets/avatars/parrot_chest_open.png',
@@ -125,6 +134,7 @@ const SHELL_ASSETS = [
   './src/ui/v8-views.js',
   './src/ui/v9-screens.js',
   './src/ui/video-lesson.js',
+  './data/courses/video-course-engine.js',
   './src/ui/country-heroes.js',
   './src/engine/error-review.js',
   './src/engine/v8-audio-tools.js',
