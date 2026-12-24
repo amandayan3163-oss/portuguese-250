@@ -549,10 +549,11 @@ export function getCallsCatalogForLang(lang = 'pt-BR') {
   }
 
   const counts = { 1: list.filter(x => x.year === 1).length, 2: list.filter(x => x.year === 2).length, 3: list.filter(x => x.year === 3).length };
-  for (let ai = 0; ai < CALL_ARCHETYPES.length; ai++) {
-    const a = CALL_ARCHETYPES[ai];
-    for (let ti = 0; ti < a.topics.length; ti++) {
-      if (counts[a.y] >= 100) continue;
+  const maxTopics = Math.max(...CALL_ARCHETYPES.map(a => a.topics.length));
+  for (let ti = 0; ti < maxTopics; ti++) {
+    for (let ai = 0; ai < CALL_ARCHETYPES.length; ai++) {
+      const a = CALL_ARCHETYPES[ai];
+      if (ti >= a.topics.length || counts[a.y] >= 100) continue;
       const title = a.topics[ti];
       if (lang === 'pt-BR' && list.some(x => x.title === title)) continue;
       counts[a.y]++;
