@@ -12,7 +12,7 @@ export const COUNTRY_HERO_META = {
     ballIcon: '⚽',
     turfGrad: 'linear-gradient(180deg, #48B649 0%, #379B38 100%)',
     turfLine: 'rgba(255,255,255,0.45)',
-    heroImg: './assets/heroes/hero_pt_br.jpg',
+    heroImg: './assets/heroes/hero_pt_br_v14.jpg',
     parrotImg: './assets/avatars/parrot_s1_daily.png'
   },
   'en-US': {

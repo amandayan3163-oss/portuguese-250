@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'pt250-v14.3.0';
+const CACHE_VERSION = 'pt250-v14.3.1';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -37,7 +37,7 @@ const SHELL_ASSETS = [
   './assets/avatars/parrot_call_barista.png',
   './assets/avatars/parrot_call_driver.png',
   './assets/avatars/parrot_call_rider.png',
-  './assets/heroes/hero_pt_br.jpg',
+  './assets/heroes/hero_pt_br_v14.jpg',
   './assets/heroes/hero_en_us.jpg',
   './assets/heroes/hero_es_es.jpg',
   './assets/profile/prof_whistle.png',
