@@ -1335,7 +1335,7 @@ function renderBankTab(stats) {
           <button class="f-chip" data-action="tab" data-val="furnace">去回炉复习 (${state.dictFurnace.length}) →</button>
         </div>
       </div>
-      <div class="grid-2">${matches.map(d => {
+      <div class="grid-2 dict-grid">${matches.map(d => {
         const isOpen = state.dictOpenId === d.id || Boolean(q && matches.length <= 4);
         const inFurnace = state.dictFurnace.some(x => x.id === d.id);
         return `<div class="w-card dict-card ${isOpen ? 'open' : ''}">
@@ -1532,7 +1532,7 @@ function renderBankTab(stats) {
   return `
     <input class="search-in" id="bank-search" type="search" placeholder="搜索巴西葡语、中文或词根…" value="${esc(state.bankQuery)}" />
     <div class="chip-row">
-      <button class="f-chip ${state.bankSub === 'dict' ? 'active' : ''}" data-action="bank-sub" data-val="dict">📖 葡语字典 (${DICT_EXTRA.length + stats.vocabTotal})</button>
+      <button class="f-chip ${state.bankSub === 'dict' ? 'active' : ''}" data-action="bank-sub" data-val="dict">📖 葡语字典 (${getAllDictEntries().length})</button>
       <button class="f-chip ${state.bankSub === 'sentences' ? 'active' : ''}" data-action="bank-sub" data-val="sentences">核心句库 (${stats.total})</button>
       <button class="f-chip ${state.bankSub === 'vocab' ? 'active' : ''}" data-action="bank-sub" data-val="vocab">高频词 (${stats.vocabTotal})</button>
       <button class="f-chip ${state.bankSub === 'matrix' ? 'active' : ''}" data-action="bank-sub" data-val="matrix">槽位拓展 (${stats.matrixCount.toLocaleString()})</button>
@@ -2861,7 +2861,7 @@ async function handleAction(act, ds) {
     case 'toggle-loop': state.loopOn = !state.loopOn; if (!state.loopOn) stopPlayback(); render(); break;
     case 'speak-text': playTextOrSentence({ text: ds.text, rate: state.currentRate, lang: ds.lang || 'pt-BR' }); break;
     case 'open-dict': state.activeTab = 'bank'; state.bankSub = 'dict'; render(); break;
-    case 'open-lang-pack': state.activeTab = 'bank'; state.bankSub = 'langs'; state.langSub = ds.lang || 'en'; render(); break;
+    case 'open-lang-pack': state.activeTab = 'bank'; state.bankSub = 'langs'; state.bankQuery = ''; state.langSub = ds.lang || 'en'; render(); break;
     case 'lang-sub': state.langSub = ds.val; render(); break;
     case 'en-scene': state.enScene = ds.val; render(); break;
     case 'lang-toggle': {
@@ -2969,7 +2969,7 @@ async function handleAction(act, ds) {
       render();
       break;
     }
-    case 'bank-sub': state.bankSub = ds.val; render(); break;
+    case 'bank-sub': if (ds.val === 'langs' || ds.val === 'dict') state.bankQuery = ''; state.bankSub = ds.val; render(); break;
     case 'toggle-vocab-celpe': state.vocabCelpeOnly = ds.val === '1'; render(); break;
     case 'matrix-scene': state.matrixScene = ds.val; state.matrixSeed++; state.matrixPreview = generateMatrixSentences({ count: 16, seed: state.matrixSeed * 7, scene: state.matrixScene }); render(); break;
     case 'shuffle-matrix': state.matrixSeed++; state.matrixPreview = generateMatrixSentences({ count: 16, seed: state.matrixSeed * 7, scene: state.matrixScene }); render(); break;
