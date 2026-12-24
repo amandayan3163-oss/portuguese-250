@@ -2299,3 +2299,193 @@ body {
   display: block; font-size: 11.5px; font-weight: 700; color: #B45309;
   margin-top: 4px; padding-top: 4px; border-top: 1px dashed #FDE68A;
 }
+
+/* ============================================================================
+   V16.0 — 1:1 复刻 Arara 游客 + Google 登录/绑定页 & 我的顶部云同步卡
+   ============================================================================ */
+.auth-overlay {
+  position: fixed; inset: 0; z-index: 990;
+  background: linear-gradient(155deg, #D9EFFB 0%, #EEF8FD 46%, #FBF5E4 100%);
+  display: flex; align-items: stretch; justify-content: center;
+  overflow-y: auto;
+}
+.auth-phone-frame {
+  position: relative; width: 100%; max-width: 460px; min-height: 100dvh;
+  background: linear-gradient(155deg, #D9EFFB 0%, #EEF8FD 46%, #FBF5E4 100%);
+  display: flex; flex-direction: column;
+  padding: calc(env(safe-area-inset-top, 0px) + 18px) 24px calc(env(safe-area-inset-bottom, 0px) + 20px);
+}
+.auth-close-x {
+  position: absolute; top: calc(env(safe-area-inset-top, 0px) + 14px); right: 16px;
+  width: 34px; height: 34px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72); border: 1px solid rgba(148, 163, 184, 0.25);
+  color: #475569; font-size: 16px; font-weight: 800; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.auth-body {
+  flex: 1; display: flex; flex-direction: column; align-items: center;
+  justify-content: space-between; gap: 10px; padding-top: 12px;
+}
+.auth-brand {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+}
+.auth-logo-row {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+}
+.auth-logo-head {
+  width: 50px; height: 50px; object-fit: contain;
+  filter: drop-shadow(0 3px 6px rgba(15, 23, 42, 0.12));
+}
+.auth-wordmark-svg { display: block; height: 46px; width: auto; }
+.auth-brand-pill {
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(203, 213, 225, 0.7);
+  border-radius: 999px; padding: 5px 16px;
+  font-size: 12.5px; font-weight: 700; color: #334155;
+  box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.1);
+}
+.auth-hero-wrap {
+  width: 100%; max-width: 356px; flex: 1; min-height: 210px;
+  display: flex; align-items: center; justify-content: center;
+  margin: 2px 0;
+}
+.auth-hero-img {
+  width: 100%; max-width: 344px; height: auto; max-height: 36vh;
+  object-fit: contain; display: block;
+  animation: vlBreathe 4s ease-in-out infinite;
+}
+.auth-copy { text-align: center; width: 100%; margin-bottom: 4px; }
+.auth-copy h1 {
+  margin: 0 0 6px; font-size: 25px; font-weight: 900; color: #1E293B;
+  letter-spacing: 0.4px; line-height: 1.22;
+}
+.auth-copy p {
+  margin: 0; font-size: 13px; font-weight: 600; color: #526478; line-height: 1.4;
+}
+.auth-upgrade-badge {
+  display: inline-block; margin-top: 8px;
+  background: rgba(255, 255, 255, 0.88); border: 1px solid #BAE6FD;
+  color: #0369A1; font-size: 11.5px; font-weight: 800;
+  padding: 4px 12px; border-radius: 999px;
+}
+.auth-upgrade-badge code { font-family: ui-monospace, monospace; font-weight: 900; }
+
+.auth-cta-stack {
+  width: 100%; display: flex; flex-direction: column; gap: 13px;
+  margin-top: 4px;
+}
+.auth-btn-google, .auth-btn-guest {
+  width: 100%; min-height: 60px; border-radius: 17px; padding: 10px 18px;
+  display: grid; grid-template-columns: 36px 1fr 36px; align-items: center;
+  cursor: pointer; transition: transform 0.12s ease, border-bottom-width 0.12s ease;
+}
+.auth-btn-google {
+  background: linear-gradient(180deg, #FFFFFF 0%, #F9FAFB 100%);
+  border: 1.5px solid #CBD5E1; border-bottom: 5px solid #CBD5E1;
+  box-shadow: 0 6px 16px -8px rgba(15, 23, 42, 0.22);
+}
+.auth-btn-guest {
+  background: linear-gradient(180deg, #E8F5FE 0%, #D7ECFA 100%);
+  border: 1.5px solid #96C8E8; border-bottom: 5px solid #8CC0E2;
+  box-shadow: 0 6px 16px -8px rgba(14, 116, 174, 0.22);
+}
+.auth-btn-google:active, .auth-btn-guest:active {
+  transform: translateY(2px); border-bottom-width: 2.5px;
+}
+.auth-btn-google.compact { min-height: 54px; padding: 8px 14px; }
+.auth-btn-ico { display: inline-flex; align-items: center; justify-content: center; }
+.auth-btn-txt { display: flex; flex-direction: column; align-items: center; text-align: center; line-height: 1.25; }
+.auth-btn-txt strong { font-size: 16.5px; font-weight: 900; color: #0F172A; }
+.auth-btn-txt small { font-size: 12px; font-weight: 600; color: #5B6E82; margin-top: 1px; }
+
+.auth-footer {
+  width: 100%; display: flex; flex-direction: column; align-items: center;
+  gap: 10px; margin-top: 8px; padding-bottom: 4px;
+}
+.auth-other-row {
+  background: transparent; border: none; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 10px;
+  font-size: 13px; font-weight: 700; color: #526478; padding: 4px 10px;
+}
+.auth-other-icos { display: inline-flex; align-items: center; gap: 8px; }
+.auth-legal {
+  font-size: 11.5px; font-weight: 600; color: #64748B; text-align: center;
+}
+.auth-legal-link {
+  background: transparent; border: none; padding: 0; cursor: pointer;
+  font-size: 11.5px; font-weight: 800; color: #3B82C4;
+}
+
+/* 「我的」页面顶部常驻 Google 绑定 / 云同步卡片 */
+.v16-sync-card {
+  border-radius: 17px; padding: 11px 12px; margin-bottom: 12px;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+}
+.v16-sync-card.guest {
+  background: linear-gradient(135deg, #FFFFFF 0%, #F0F9FF 100%);
+  border: 1.5px solid #BAE6FD; border-bottom: 3.5px solid #7DD3FC;
+  box-shadow: 0 5px 14px -8px rgba(2, 132, 199, 0.28);
+}
+.v16-sync-card.linked {
+  background: linear-gradient(135deg, #FFFFFF 0%, #ECFDF5 100%);
+  border: 1.5px solid #A7F3D0; border-bottom: 3.5px solid #6EE7B7;
+}
+.v16-sync-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+.v16-sync-g-badge, .v16-sync-ava-fallback {
+  width: 40px; height: 40px; border-radius: 12px; flex-shrink: 0;
+  background: #FFFFFF; border: 1.5px solid #E2E8F0;
+  display: inline-flex; align-items: center; justify-content: center;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+}
+.v16-sync-ava { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; flex-shrink: 0; border: 2px solid #A7F3D0; }
+.v16-sync-info { min-width: 0; flex: 1; }
+.v16-sync-info strong { display: block; font-size: 13.5px; font-weight: 900; color: #0F172A; line-height: 1.25; }
+.v16-sync-info small { display: block; font-size: 11px; font-weight: 700; color: #64748B; margin-top: 2px; line-height: 1.3; }
+.v16-sync-title { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.v16-sync-ok {
+  font-size: 10px; font-weight: 900; color: #047857;
+  background: #D1FAE5; padding: 1px 7px; border-radius: 999px;
+}
+.v16-bind-btn {
+  flex-shrink: 0; background: linear-gradient(180deg, #27B3FA 0%, #179BE8 100%);
+  border: none; border-bottom: 3.5px solid #0E78B6;
+  color: #FFFFFF; font-size: 12.5px; font-weight: 900;
+  padding: 8px 13px; border-radius: 12px; cursor: pointer; white-space: nowrap;
+}
+.v16-bind-btn:active { transform: translateY(1.5px); border-bottom-width: 2px; }
+.v16-sync-btns { display: flex; gap: 6px; flex-shrink: 0; }
+.v16-mini-btn {
+  background: #ECFDF5; border: 1.5px solid #6EE7B7; color: #047857;
+  font-size: 11.5px; font-weight: 900; padding: 6px 10px; border-radius: 10px; cursor: pointer;
+}
+.v16-mini-btn.ghost { background: #F8FAFC; border-color: #CBD5E1; color: #475569; }
+
+/* 首关/首奖轻量绑定引导弹窗 + 5 分钟配置框 */
+.v16-nudge-top { display: flex; align-items: center; gap: 11px; text-align: left; margin-bottom: 10px; }
+.v16-nudge-top img { width: 52px; height: 52px; object-fit: contain; flex-shrink: 0; }
+.v16-nudge-tag {
+  display: inline-block; font-size: 10.5px; font-weight: 900; color: #0284C7;
+  background: #E0F2FE; padding: 2px 8px; border-radius: 999px; margin-bottom: 3px;
+}
+.v16-nudge-top h3 { margin: 0; font-size: 17px; font-weight: 900; color: #0F172A; }
+.v16-nudge-desc {
+  margin: 0 0 14px; font-size: 13px; font-weight: 600; color: #475569;
+  line-height: 1.55; text-align: left;
+}
+.v16-nudge-actions { display: flex; flex-direction: column; gap: 9px; }
+.v16-nudge-skip {
+  background: transparent; border: none; color: #64748B;
+  font-size: 13px; font-weight: 800; padding: 8px; cursor: pointer;
+}
+.v16-cb-box {
+  background: #F8FAFC; border: 1.5px solid #E2E8F0; border-radius: 12px;
+  padding: 8px 10px; margin-bottom: 10px;
+}
+.v16-cb-box small { display: block; font-size: 11px; font-weight: 800; color: #64748B; margin-bottom: 3px; }
+.v16-cb-box code { display: block; font-size: 11.5px; font-weight: 800; color: #0369A1; word-break: break-all; }
+.v16-field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+.v16-field span { font-size: 11.5px; font-weight: 900; color: #334155; }
+.v16-field input {
+  width: 100%; padding: 9px 11px; border-radius: 11px;
+  border: 1.5px solid #CBD5E1; font-size: 13px; font-weight: 700; color: #0F172A;
+}

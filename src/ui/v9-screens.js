@@ -11,6 +11,7 @@ import { CALL_EPISODE_META } from '../../data/calls/call-300-engine.js';
 import { COUNTRY_HERO_META, renderCountryHeroMedia } from './country-heroes.js';
 import { renderErrorReviewCard } from '../engine/error-review.js';
 import { getVideoSceneVisual } from './video-lesson.js';
+import { renderProfileAuthCard } from './auth-view.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -1019,7 +1020,7 @@ export function renderV9CallOverlay(ac, hasRec, formatClockFn, profile = {}, don
   `;
 }
 
-export function renderV9ProfileView({ course, profile, items, cards, stats, achievements, voices, audioStatus, threeYearPlan, collectibleCards, rarityConfig, modals, modalLabels, isStandalone, weekCheckins, freezes, groqShowKey }) {
+export function renderV9ProfileView({ course, profile, authState, items, cards, stats, achievements, voices, audioStatus, threeYearPlan, collectibleCards, rarityConfig, modals, modalLabels, isStandalone, weekCheckins, freezes, groqShowKey }) {
   const lv = Math.floor((profile.xp || 0) / 100) + 1;
   const leagueTitle = lv >= 10 ? '👑 黄金联赛 · 大师组' : lv >= 5 ? '🥈 白银联赛 · 进阶组' : '🏆 青铜联赛 · 新秀组';
   const todayXp = profile.today_xp || 0;
@@ -1071,6 +1072,9 @@ export function renderV9ProfileView({ course, profile, items, cards, stats, achi
     </div>
 
     <div class="v15-body">
+    <!-- 入口 1：「我的」页面顶部常驻 Google 账号绑定 / 云同步卡片 -->
+    ${renderProfileAuthCard(authState)}
+
     <!-- 学习概览（1:1 复刻参考图手绘图标 + 柔和浅彩卡片）-->
     <div class="v15-sec-head">
       <strong>学习概览</strong>

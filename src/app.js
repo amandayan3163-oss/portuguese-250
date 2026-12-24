@@ -141,6 +141,21 @@ import {
   renderVideoLessonOverlay
 } from './ui/video-lesson.js';
 import {
+  createInitialAuthState,
+  initSilentAuth,
+  bindOrSignInWithGoogle,
+  signOutToGuest,
+  saveAuthConfig,
+  scheduleCloudSync,
+  pushCloudProgressNow,
+  mergeCloudProfile
+} from './engine/auth-sync.js';
+import {
+  renderAuthLoginPage,
+  renderFirstWinBindModal,
+  renderAuthSetupModal
+} from './ui/auth-view.js';
+import {
   playV9Sfx,
   burstConfetti,
   floatBadge,
@@ -290,6 +305,10 @@ const state = {
   // V15.0 实景视频通话课程
   activeVideoLesson: null,
   vlAutoTimerId: null,
+  // V16.0 默认静默游客 + Google 无感转正认证与云同步
+  authState: createInitialAuthState(),
+  authOverlay: null,      // null | { reason: 'profile' | 'first_win' | 'manual' }
+  authLoading: false,
   // 小游戏
   matchGame: null,
   matchTimerId: null,
@@ -410,6 +429,29 @@ async function init() {
   await db.init();
   await db.migrateLegacyLocalStorage();
   await reloadDb();
+
+  // V16.0 静默进游客：永不弹登录墙，后台自动静默分配匿名账号并恢复云端进度
+  initSilentAuth({
+    onAuthChange: (nextAuth) => {
+      state.authState = nextAuth;
+      if (nextAuth.isLinked) {
+        state.authOverlay = null;
+        state.authLoading = false;
+      }
+      render();
+    },
+    onCloudSnapshot: async (snap) => {
+      if (snap?.payload?.profile) {
+        state.profile = mergeCloudProfile(state.profile, snap.payload.profile);
+        await db.saveProfile(state.profile);
+        if (snap.updatedAt) state.authState.lastSyncedAt = snap.updatedAt;
+        render();
+      }
+    }
+  }).then((initialAuth) => {
+    state.authState = initialAuth;
+    render();
+  });
 
   const [mRes, aRes, vRes, oRes, tRes, wRes, lRes] = await Promise.all([
     fetch('./data/manifest.json'),
@@ -869,7 +911,8 @@ function render() {
 
   const widgets = renderRightWidgets(stats);
 
-  const overlay = state.activeVideoLesson ? renderVideoLessonOverlay(state.activeVideoLesson, (getGroqConfig().enabled && canUseMediaRecorder()) || hasSpeechRecognition())
+  const overlay = state.authOverlay ? renderAuthLoginPage(state.authState, { reason: state.authOverlay.reason, loading: state.authLoading })
+    : state.activeVideoLesson ? renderVideoLessonOverlay(state.activeVideoLesson, (getGroqConfig().enabled && canUseMediaRecorder()) || hasSpeechRecognition())
     : state.v8Lab ? renderV8LabOverlay(state.v8Lab, getCourseInfo(), state.profile)
     : state.session ? renderLessonOverlay()
     : state.activeCall ? renderCallOverlay()
@@ -2216,6 +2259,7 @@ function renderProfileTab(stats) {
   return renderV9ProfileView({
     course: getCourseInfo(),
     profile: state.profile,
+    authState: state.authState,
     items: state.items,
     cards: state.cards,
     stats,
@@ -3648,6 +3692,17 @@ async function nextQuestion() {
     state.items.soul_shards = (state.items.soul_shards || 0) + 5;
     await Promise.all([db.saveProfile(state.profile), db.saveItems(state.items)]);
     ses.done = true;
+    scheduleCloudSync(state.authState, () => ({ profile: state.profile, items: state.items }), (ts) => { state.authState.lastSyncedAt = ts; });
+    if (!state.authState?.isLinked && !state.profile.auth_nudge_shown) {
+      state.profile.auth_nudge_shown = true;
+      db.saveProfile(state.profile);
+      setTimeout(() => {
+        if (!state.authState?.isLinked && !state.modalDialog && !state.authOverlay) {
+          state.modalDialog = { type: 'v16_first_win_nudge', payload: { rewardText: '🎉 恭喜通关首节微课' } };
+          render();
+        }
+      }, 900);
+    }
     burstConfetti(34);
     playV9Sfx(newLv > prevLv ? 'level_up' : 'perfect', { enabled: state.profile.sound_fx });
     if (newLv > prevLv) floatBadge(`🎉 升至 Lv.${newLv}！`, 'gold');
@@ -3752,6 +3807,19 @@ function renderModal() {
   const { type, payload } = state.modalDialog;
   if (type && type.startsWith('v8_')) {
     return renderV8Modal(state.modalDialog, { state });
+  }
+  if (type === 'v16_first_win_nudge') {
+    return `<div class="modal-bg" data-action="close-modal-bg"><div class="modal-card" style="max-width:420px;padding:18px 16px">${renderFirstWinBindModal(state.authState, payload?.rewardText || '🎉 已存下首份学习成就')}</div></div>`;
+  }
+  if (type === 'v16_auth_setup') {
+    return `<div class="modal-bg" data-action="close-modal-bg"><div class="modal-card" style="max-width:440px;padding:18px 16px;text-align:left">${renderAuthSetupModal()}</div></div>`;
+  }
+  if (type === 'v16_legal') {
+    return `<div class="modal-bg" data-action="close-modal-bg"><div class="modal-card" style="max-width:430px;text-align:left">
+      <h3 style="margin:0 0 8px;font-size:18px">${esc(payload?.title || '服务条款与隐私政策')}</h3>
+      <p style="font-size:13px;color:#475569;line-height:1.65;margin:0 0 12px">${esc(payload?.body || 'Arara 默认以静默游客方式将你的学习进度保存在本地浏览器 IndexedDB 中。仅当你主动绑定 Google 账号时，才会通过加密通道将学习记录、连胜天数、错题本与宝石同步至你的个人云端账号，绝不向第三方出售个人数据。')}</p>
+      <button class="d-btn d-btn-green d-btn-sm" style="width:100%" data-action="close-modal">我知道了</button>
+    </div></div>`;
   }
   if (type === 'v15_game_guide' && payload) {
     const g = payload;
@@ -3920,6 +3988,106 @@ function bindEvents() {
 }
 
 async function handleAction(act, ds) {
+  if (act && act.startsWith('auth-')) {
+    if (act === 'auth-open-login') {
+      state.modalDialog = null;
+      state.authLoading = false;
+      state.authOverlay = { reason: ds.reason || 'manual' };
+      playSfx('tap', state.profile.sound_fx);
+      render();
+      return;
+    }
+    if (act === 'auth-close' || act === 'auth-guest') {
+      state.authOverlay = null;
+      state.authLoading = false;
+      playSfx('tap', state.profile.sound_fx);
+      if (act === 'auth-guest') toast('已以静默游客身份继续学习，进度自动保存');
+      render();
+      return;
+    }
+    if (act === 'auth-nudge-skip') {
+      state.profile.auth_nudge_shown = true;
+      await db.saveProfile(state.profile);
+      state.modalDialog = null;
+      playSfx('tap', state.profile.sound_fx);
+      toast('随时可在「我的」页面顶部绑定 Google 账号哦');
+      render();
+      return;
+    }
+    if (act === 'auth-google') {
+      state.authLoading = true;
+      render();
+      const res = await bindOrSignInWithGoogle();
+      state.authLoading = false;
+      if (res.needsSetup) {
+        state.modalDialog = { type: 'v16_auth_setup' };
+        render();
+        return;
+      }
+      if (!res.ok) {
+        toast(res.error || 'Google 登录启动失败，请稍后重试');
+        render();
+        return;
+      }
+      toast(res.method === 'linkIdentity' ? '🔗 正在无感绑定 Google 账号（保留全部游客数据）…' : '🔗 正在跳转 Google 登录…');
+      if (res.url && !res.url.startsWith('javascript:')) {
+        window.location.assign(res.url);
+      }
+      return;
+    }
+    if (act === 'auth-save-config') {
+      const urlEl = document.getElementById('v16-sb-url');
+      const keyEl = document.getElementById('v16-sb-key');
+      const supabaseUrl = urlEl?.value?.trim() || '';
+      const supabaseAnonKey = keyEl?.value?.trim() || '';
+      if (!/^https:\/\/.+\.supabase\.co$/i.test(supabaseUrl) || supabaseAnonKey.length < 20) {
+        toast('请填写有效的 Supabase Project URL (https://xxx.supabase.co) 与 Anon Key');
+        return;
+      }
+      saveAuthConfig({ supabaseUrl, supabaseAnonKey });
+      state.modalDialog = null;
+      state.authState = await initSilentAuth({
+        onAuthChange: (next) => { state.authState = next; render(); }
+      });
+      toast('✅ Supabase 配置已保存！现在点击「使用 Google 账号登录」即可一键绑定');
+      render();
+      return;
+    }
+    if (act === 'auth-sync-now') {
+      const r = await pushCloudProgressNow(
+        state.authState,
+        { profile: state.profile, items: state.items },
+        (ts) => { state.authState.lastSyncedAt = ts; }
+      );
+      if (r.ok) toast('☁️ 进度、连胜、错题本与宝石已同步到云端！');
+      else toast(r.error || '当前处于本地游客模式，绑定 Google 后自动云同步');
+      render();
+      return;
+    }
+    if (act === 'auth-signout') {
+      state.authState = await signOutToGuest();
+      toast('已退出 Google 账号，已切换回本地静默游客');
+      render();
+      return;
+    }
+    if (act === 'auth-other-tip') {
+      toast('现阶段优先开放「游客 + Google」一键极速登录；未来上架 App Store 时将同步开启 Apple 与邮箱登录');
+      return;
+    }
+    if (act === 'auth-terms' || act === 'auth-privacy') {
+      state.modalDialog = {
+        type: 'v16_legal',
+        payload: {
+          title: act === 'auth-terms' ? '《Arara 服务条款》' : '《Arara 隐私政策》',
+          body: act === 'auth-terms'
+            ? 'Arara 为多语言学习互动工具。你可免费以静默游客身份直接使用全部核心课程，也可自愿绑定 Google 账号以开启跨设备云同步。'
+            : '游客模式下所有学习进度仅存储于你的本机浏览器 IndexedDB；当你主动点击「使用 Google 账号登录」并通过 linkIdentity 完成绑定后，仅同步你的学习进度、连胜天数、错题本与钻石，绝不收集无关隐私。'
+        }
+      };
+      render();
+      return;
+    }
+  }
   if (act && act.startsWith('v8-')) { await handleV8Action(act, ds); return; }
   if (act && act.startsWith('vl-')) {
     const waitMs = (ms) => new Promise(r => setTimeout(r, ms));
@@ -4312,6 +4480,12 @@ async function handleAction(act, ds) {
       playV9Sfx('level_up', { enabled: state.profile.sound_fx });
       burstConfetti();
       toast('🎉 6 轮实景视频课通关！+45 XP · +20 💎');
+      scheduleCloudSync(state.authState, () => ({ profile: state.profile, items: state.items }), (ts) => { state.authState.lastSyncedAt = ts; });
+      if (!state.authState?.isLinked && !state.profile.auth_nudge_shown) {
+        state.profile.auth_nudge_shown = true;
+        db.saveProfile(state.profile);
+        state.modalDialog = { type: 'v16_first_win_nudge', payload: { rewardText: '🎉 完成首节实景视频课 +45 XP' } };
+      }
       render();
       return;
     }
@@ -4464,6 +4638,17 @@ async function handleAction(act, ds) {
       burstConfetti(34);
       floatBadge('+50 💎 本周宝箱大开！', 'gold');
       state.modalDialog = { type: 'chest_reveal', payload: { unitNo: ds.week || '?', gems: 50, shards: 15, xp: 25 } };
+      scheduleCloudSync(state.authState, () => ({ profile: state.profile, items: state.items }), (ts) => { state.authState.lastSyncedAt = ts; });
+      if (!state.authState?.isLinked && !state.profile.auth_nudge_shown) {
+        state.profile.auth_nudge_shown = true;
+        db.saveProfile(state.profile);
+        setTimeout(() => {
+          if (!state.authState?.isLinked && !state.authOverlay) {
+            state.modalDialog = { type: 'v16_first_win_nudge', payload: { rewardText: '🎁 已领取首个 +50 💎 宝箱奖励' } };
+            render();
+          }
+        }, 2600);
+      }
       render(); return;
     }
   }

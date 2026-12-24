@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'pt250-v15.3.0';
+const CACHE_VERSION = 'pt250-v16.0.0';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -71,6 +71,8 @@ const SHELL_ASSETS = [
   './assets/video/barista_stage.png',
   './assets/video/char_parrot_s1_daily.png',
   './assets/video/user_avatar_blue.png',
+  './assets/auth/arara_logo_head.png',
+  './assets/auth/arara_welcome_hero.png',
   './assets/avatars/parrot_chest_open.png',
   './assets/avatars/parrot_chest_gold.png',
   './assets/avatars/parrot_chest_blue.png',
@@ -128,6 +130,9 @@ const SHELL_ASSETS = [
   './src/ui/v8-views.js',
   './src/ui/v9-screens.js',
   './src/ui/video-lesson.js',
+  './src/ui/auth-view.js',
+  './src/engine/auth-sync.js',
+  './data/auth-config.js',
   './data/courses/video-course-engine.js',
   './src/ui/country-heroes.js',
   './src/engine/error-review.js',
