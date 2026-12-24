@@ -320,7 +320,7 @@ export const NATIVE_CORE_WEST = {
       v3: 'Perdone, ¿nos trae la cuenta cuando pueda?', v3_zh: '不好意思，您方便时能帮我们拿一下账单吗？',
       grammar: '西班牙酒吧/咖啡馆点单最地道不是 Quiero，而是 ¿Me pones...?（给我倒/来一份……）。',
       related: [{ text: 'Para tomar aquí.', zh: '堂食。' }, { text: 'Para llevar, gracias.', zh: '打包带走，谢谢。' }],
-      mistake: '千万别直译中文说 'Quiero un café' 给陌生服务员（语气偏硬），用 '¿Me pones...?' 或 'Quisiera...'。'
+      mistake: "千万别直译中文说 'Quiero un café' 给陌生服务员（语气偏硬），用 '¿Me pones...?' 或 'Quisiera...'。"
     },
     {
       sc: 9, lv: 'A2', reg: '礼貌',
@@ -329,7 +329,7 @@ export const NATIVE_CORE_WEST = {
       v3: '¿Está muy lejos a pie o mejor cojo el autobús?', v3_zh: '走路过去远吗，还是坐公交比较好？',
       grammar: '询问任何建筑、城市、地点的位置，一律用动词 estar（绝不用 ser）！',
       related: [{ text: 'Todo recto y a la derecha.', zh: '直走然后右转。' }, { text: 'A cinco minutos andando.', zh: '走路五分钟。' }],
-      mistake: '初学西语头号大坑：问位置错用 '¿Dónde es el metro?'！记住：位置永远用 está（¿Dónde está?）。'
+      mistake: "初学西语头号大坑：问位置错用 '¿Dónde es el metro?'！记住：位置永远用 está（¿Dónde está?）。"
     },
     {
       sc: 6, lv: 'A2', reg: '日常',
@@ -347,7 +347,7 @@ export const NATIVE_CORE_WEST = {
       v3: 'Te mando un mensaje cuando salga de casa.', v3_zh: '我一出门就给你发消息。',
       grammar: 'vale（好的）和 quedar（约见面）是西班牙人每天说几十遍的灵魂口语词！',
       related: [{ text: '¡Suena genial!', zh: '听起来超棒！' }, { text: 'Nos vemos a las ocho.', zh: '咱们八点见。' }],
-      mistake: '约朋友见面别说 'encontrar amigos'（那是偶遇或寻找），专门约见要用动词 quedar！'
+      mistake: "约朋友见面别说 'encontrar amigos'（那是偶遇或寻找），专门约见要用动词 quedar！"
     },
     {
       sc: 20, lv: 'B1', reg: '商务',
@@ -377,7 +377,7 @@ export const NATIVE_CORE_WEST = {
       v3: 'L’addition, s’il vous plaît ! On peut payer sans contact ?', v3_zh: '麻烦结账！请问可以感应刷卡吗？',
       grammar: 'Je voudrais...（我想要）或 Je vais prendre...（我点一份）是法国餐厅咖啡馆绝对标准点单句。',
       related: [{ text: 'Sur place ou à emporter ?', zh: '堂食还是打包？' }, { text: 'Une carafe d’eau, s’il vous plaît.', zh: '麻烦来一壶免费直饮水。' }],
-      mistake: '千万别说 'Je veux un café'（太像霸道命令），必须用条件式 'Je voudrais'！'
+      mistake: "千万别说 'Je veux un café'（太像霸道命令），必须用条件式 'Je voudrais'！"
     },
     {
       sc: 9, lv: 'A2', reg: '礼貌',
@@ -452,7 +452,7 @@ export const NATIVE_CORE_WEST = {
       v3: 'Ti scrivo su WhatsApp appena arrivo in piazza.', v3_zh: '我一到广场就在 WhatsApp 上发你。',
       grammar: 'aperitivo（傍晚小酒配小食）是意大利社交灵魂！Ci vediamo = 我们见面吧。',
       related: [{ text: 'Perfetto, a dopo!', zh: '完美，一会儿见！' }, { text: 'Non vedo l’ora!', zh: '我等不及啦/超期待！' }],
-      mistake: '‘不见不散/回头见’别说 'Vediamo'（我们看），一定要带反身代词 ci → 'Ci vediamo!'。'
+      mistake: "‘不见不散/回头见’别说 'Vediamo'（我们看），一定要带反身代词 ci → 'Ci vediamo!'。"
     }
   ],
 
@@ -464,7 +464,7 @@ export const NATIVE_CORE_WEST = {
       v3: 'Lange nicht gesehen! Was gibt’s Neues?', v3_zh: '好久不见！最近有什么新鲜事吗？',
       grammar: '德语严格区分平辈 du/dir 与尊称 Sie/Ihnen；口语 Wie geht’s? 缩合最自然。',
       related: [{ text: 'Mir geht’s super, danke!', zh: '我好极了，谢谢！' }, { text: 'Bis bald!', zh: '回头见！' }],
-      mistake: '回答“我很好”千万别说 'Ich bin gut'（那听起来像“我是好人/我很厉害”），必须用第三格 'Mir geht es gut'！'
+      mistake: "回答“我很好”千万别说 'Ich bin gut'（那听起来像“我是好人/我很厉害”），必须用第三格 'Mir geht es gut'！"
     },
     {
       sc: 2, lv: 'A1', reg: '礼貌',
@@ -500,7 +500,7 @@ export const NATIVE_CORE_WEST = {
       v3: 'Ich schicke Ihnen die Zusammenfassung noch heute Nachmittag.', v3_zh: '我今天下午就把会议纪要发给您。',
       grammar: '时间状语 Heute 放句首占据第 1 位，变位动词 lerne 必须紧贴排在第 2 位，主语 ich 退到第 3 位！',
       related: [{ text: 'Passt mir gut!', zh: '这个时间我很合适！' }, { text: 'Alles klar, vielen Dank.', zh: '明白，非常感谢。' }],
-      mistake: '中国人学德语最常犯错：写成 'Heute ich lerne...'（把英文语序照搬过来），必须倒装成 'Heute lerne ich...'！'
+      mistake: "中国人学德语最常犯错：写成 'Heute ich lerne...'（把英文语序照搬过来），必须倒装成 'Heute lerne ich...'！"
     }
   ]
 };
