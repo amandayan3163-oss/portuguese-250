@@ -280,6 +280,7 @@ const state = {
   memoryTimerId: null,
   clozeGame: null,
   guideUnit: null,
+  bankWordFocus: null,
   // 音频波形状态
   playing: false,
   playProgress: 0,
@@ -289,6 +290,91 @@ const state = {
 
 function esc(s = '') {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function normSearch(s = '') {
+  return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+}
+
+function speakGameWord(text, langOverride = null) {
+  const clean = String(text || '')
+    .replace(/\(.*?\)|（.*?）/g, '')
+    .replace(/[✓×✕★☆🔊💡⚡🏆]/g, '')
+    .replace(/^[-–—]+/, '')
+    .trim();
+  if (!clean || clean === '?' || clean === '_') return;
+  const lang = langOverride || getCourseInfo().ttsLang || 'pt-BR';
+  playTextOrSentence({ text: clean, rate: state.currentRate, lang });
+}
+
+function findExamplesForWord(word, entry = null, course = null) {
+  const c = course || getCourseInfo();
+  const isBr = c.id === 'pt-BR';
+  const raw = String(word || '').trim();
+  const nw = normSearch(raw);
+  const tokens = nw.split(/[\s/,;·]+/).filter(t => t.length >= 2);
+  const stem = tokens[0] ? tokens[0].slice(0, Math.max(3, Math.min(tokens[0].length, 5))) : nw;
+  const zhKey = String(entry?.zh || '').split(/[；;，,（(]/)[0].trim();
+
+  const out = [];
+  const seen = new Set();
+  const pushItem = (s) => {
+    if (!s || !s.pt_br) return;
+    const key = normSearch(s.pt_br);
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push(s);
+  };
+
+  if (entry?.example_pt) {
+    pushItem({
+      id: `dict_ex_${entry.id || nw}`,
+      tier: '词典精选',
+      scene: 'dict',
+      sceneIcon: '📖',
+      pt_br: entry.example_pt,
+      zh: entry.example_zh || entry.zh || '',
+      ipa_hint: entry.ipa_hint || ''
+    });
+  }
+
+  const matchesSent = (s, loose = false) => {
+    const pt = normSearch(s.pt_br || '');
+    const zh = String(s.zh || '');
+    if (nw && pt.includes(nw)) return true;
+    if (tokens.length && tokens.every(t => pt.includes(t))) return true;
+    if (loose) {
+      if (stem && stem.length >= 3 && pt.includes(stem)) return true;
+      if (zhKey && zhKey.length >= 2 && zh.includes(zhKey)) return true;
+    }
+    return false;
+  };
+
+  if (isBr) {
+    if (entry?.id && state.vocabToSentences?.get(entry.id)) {
+      state.vocabToSentences.get(entry.id).forEach(pushItem);
+    }
+    state.allSentences.filter(s => matchesSent(s, false)).forEach(pushItem);
+    if (out.length < 6) {
+      state.allSentences.filter(s => matchesSent(s, true)).slice(0, 12).forEach(pushItem);
+    }
+    if (out.length < 8) {
+      const mx = generateMatrixSentences({ count: 80, seed: 17 });
+      mx.filter(s => matchesSent(s, true)).slice(0, 10).forEach(pushItem);
+    }
+    if (out.length < 3) {
+      state.allSentences.slice(0, 5).forEach(pushItem);
+    }
+  } else {
+    c.sentences.filter(s => matchesSent(s, false)).forEach(pushItem);
+    if (out.length < 6) {
+      c.sentences.filter(s => matchesSent(s, true)).slice(0, 12).forEach(pushItem);
+    }
+    if (out.length < 3) {
+      c.sentences.slice(0, 5).forEach(pushItem);
+    }
+  }
+  return out.slice(0, 24);
 }
 
 function toast(msg, ms = 2200) {
@@ -1867,8 +1953,14 @@ function renderBankTab(stats) {
                   <div><strong>${esc(d.example_pt)}</strong><div style="font-size:12px;color:var(--ink-500)">${esc(d.example_zh || '')}</div></div>
                   <button class="spk-flat-btn" data-action="speak-text" data-lang="${course.ttsLang}" data-text="${esc(d.example_pt)}" title="朗读例句">${SPEAKER_SVG}</button>
                 </div>` : ''}
+                <div style="display:flex;gap:8px;margin-top:8px">
+                  <button class="d-btn d-btn-blue d-btn-sm" style="flex:1" data-action="jump-word-examples" data-id="${esc(d.id)}" data-word="${esc(d.word)}" data-zh="${esc(d.zh)}">📚 跳看全部相关例句 →</button>
+                </div>
               </div>
-            ` : `<button class="dict-expand-hint" data-action="dict-lookup" data-id="${esc(d.id)}">查看用法与例句（查完自动入回炉）▾</button>`}
+            ` : `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px">
+                <button class="dict-expand-hint" style="margin-top:0" data-action="dict-lookup" data-id="${esc(d.id)}">查看用法（入回炉）▾</button>
+                <button class="f-chip" style="padding:3px 10px;font-size:11.5px;background:#E8F6FE;border-color:#93D5FB;color:#0369A1" data-action="jump-word-examples" data-id="${esc(d.id)}" data-word="${esc(d.word)}" data-zh="${esc(d.zh)}">📚 相关例句 →</button>
+              </div>`}
           </div>`;
         }).join('')}</div>
       `;
@@ -1897,12 +1989,26 @@ function renderBankTab(stats) {
         `).join('')}</div>
       `;
     } else {
-      const filtered = course.sentences.filter(s => !q || `${s.pt_br} ${s.zh} ${s.scene}`.toLowerCase().includes(q));
+      const focus = state.bankWordFocus && state.bankWordFocus.lang === course.id ? state.bankWordFocus : null;
+      const filtered = focus ? focus.sentences : course.sentences.filter(s => !q || `${s.pt_br} ${s.zh} ${s.scene}`.toLowerCase().includes(q));
       listHtml = `
-        <div class="w-card" style="margin-bottom:10px;background:${course.pastel.bg};border:1.5px solid ${course.pastel.bd};padding:10px 13px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-          <span style="font-size:12.5px;font-weight:800;color:${course.pastel.ink}">当前抽样 <b>${filtered.length}</b> / <strong>${POLYGLOT_TOTAL_PER_LANG.toLocaleString()}</strong> 句（40 细场景全覆盖）</span>
-          <button class="f-chip active" data-action="shuffle-poly-preview">🎲 换一批场景</button>
-        </div>
+        ${focus ? `
+          <div class="w-card" style="margin-bottom:10px;background:#E8F6FE;border:2px solid #29B6F6;padding:11px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <div>
+              <strong style="font-size:14.5px;color:#0369A1;display:block">📖 词典联动：「${esc(focus.word)}」（${esc(focus.zh)}）相关例句 · 共 ${filtered.length} 句</strong>
+              <span style="font-size:12px;color:#0C4A6E;font-weight:700">点击句子中任意词可继续查词拆解，点喇叭立即跟读</span>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button class="d-btn d-btn-green d-btn-sm" data-action="practice-word-examples">🚀 一键精练这组例句</button>
+              <button class="d-btn d-btn-ghost d-btn-sm" data-action="back-to-dict">← 返回词典</button>
+            </div>
+          </div>
+        ` : `
+          <div class="w-card" style="margin-bottom:10px;background:${course.pastel.bg};border:1.5px solid ${course.pastel.bd};padding:10px 13px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <span style="font-size:12.5px;font-weight:800;color:${course.pastel.ink}">当前抽样 <b>${filtered.length}</b> / <strong>${POLYGLOT_TOTAL_PER_LANG.toLocaleString()}</strong> 句（40 细场景全覆盖）</span>
+            <button class="f-chip active" data-action="shuffle-poly-preview">🎲 换一批场景</button>
+          </div>
+        `}
         <div class="grid-2">${filtered.map(s => `
           <div class="v9-bank-card">
             <div class="v9-bank-strip" style="--stripe-col:${course.pastel.node}">${s.sceneIcon || '💬'}</div>
@@ -1975,8 +2081,14 @@ function renderBankTab(stats) {
                 <div><strong>${esc(d.example_pt)}</strong><div style="font-size:12px;color:var(--ink-500)">${esc(d.example_zh || '')}</div></div>
                 <button class="spk-flat-btn" data-action="speak-text" data-text="${esc(d.example_pt)}" title="朗读例句">${SPEAKER_SVG}</button>
               </div>` : ''}
+              <div style="display:flex;gap:8px;margin-top:8px">
+                <button class="d-btn d-btn-blue d-btn-sm" style="flex:1" data-action="jump-word-examples" data-id="${esc(d.id)}" data-word="${esc(d.word)}" data-zh="${esc(d.zh)}">📚 跳看全部相关例句 →</button>
+              </div>
             </div>
-          ` : `<button class="dict-expand-hint" data-action="dict-lookup" data-id="${esc(d.id)}">查看用法与例句（查完自动入回炉）▾</button>`}
+          ` : `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px">
+              <button class="dict-expand-hint" style="margin-top:0" data-action="dict-lookup" data-id="${esc(d.id)}">查看用法（入回炉）▾</button>
+              <button class="f-chip" style="padding:3px 10px;font-size:11.5px;background:#E8F6FE;border-color:#93D5FB;color:#0369A1" data-action="jump-word-examples" data-id="${esc(d.id)}" data-word="${esc(d.word)}" data-zh="${esc(d.zh)}">📚 相关例句 →</button>
+            </div>`}
         </div>`;
       }).join('')}</div>
       ${liveExamples.length ? `
@@ -2022,9 +2134,10 @@ function renderBankTab(stats) {
             <button class="spk-flat-btn" data-action="speak-text" data-text="${esc(v.word)}" title="朗读">${SPEAKER_SVG}</button>
           </div>
           <div style="font-size:11.5px;color:var(--ink-500);margin-top:5px">词根：<b>${esc(v.root)}</b> · ${esc((v.collocations || []).slice(0, 2).join(' / '))}</div>
-          <div style="display:flex;gap:6px;margin-top:8px">
+          <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
             <button class="d-btn ${mastered ? 'd-btn-ghost' : 'd-btn-green'} d-btn-sm" data-action="toggle-vocab-master" data-id="${v.id}">${mastered ? '✓ 已掌握' : '掌握'}</button>
-            ${ex.length ? `<button class="d-btn d-btn-blue d-btn-sm" data-action="jump-vocab" data-id="${v.id}">练例句(${ex.length})</button>` : ''}
+            <button class="d-btn d-btn-blue d-btn-sm" data-action="jump-word-examples" data-id="${esc(v.id)}" data-word="${esc(v.word)}" data-zh="${esc(v.zh)}">📚 看例句</button>
+            ${ex.length ? `<button class="d-btn d-btn-orange d-btn-sm" data-action="jump-vocab" data-id="${v.id}">🚀 练例句(${ex.length})</button>` : ''}
           </div>
         </div>`;
       }).join('')}</div>`;
@@ -2056,19 +2169,33 @@ function renderBankTab(stats) {
       `).join('')}</div>
     `;
   } else {
-    const src = state.bankSub === 'starred'
+    const focus = state.bankSub === 'sentences' && state.bankWordFocus && state.bankWordFocus.lang === 'pt-BR' ? state.bankWordFocus : null;
+    const src = focus
+      ? focus.sentences
+      : state.bankSub === 'starred'
       ? state.allSentences.filter(s => (state.profile.starred_ids || []).includes(s.id))
       : state.allSentences;
-    const filtered = src.filter(s => !q || `${s.id} ${s.pt_br} ${s.zh}`.toLowerCase().includes(q)).slice(0, 60);
-    listHtml = filtered.length ? `<div class="grid-2">${filtered.map(s => {
+    const filtered = focus ? src : src.filter(s => !q || `${s.id} ${s.pt_br} ${s.zh}`.toLowerCase().includes(q)).slice(0, 60);
+    const focusBanner = focus ? `
+      <div class="w-card" style="margin-bottom:10px;background:#E8F6FE;border:2px solid #29B6F6;padding:11px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <div>
+          <strong style="font-size:14.5px;color:#0369A1;display:block">📖 词典联动：「${esc(focus.word)}」（${esc(focus.zh)}）相关例句 · 共 ${filtered.length} 句</strong>
+          <span style="font-size:12px;color:#0C4A6E;font-weight:700">点句中任意词继续拆解，点金色喇叭立即跟读</span>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="d-btn d-btn-green d-btn-sm" data-action="practice-word-examples">🚀 一键精练这组例句</button>
+          <button class="d-btn d-btn-ghost d-btn-sm" data-action="back-to-dict">← 返回词典</button>
+        </div>
+      </div>` : '';
+    listHtml = focusBanner + (filtered.length ? `<div class="grid-2">${filtered.map(s => {
       const starred = (state.profile.starred_ids || []).includes(s.id);
       const col = SCENE_STRIPE_COLORS[s.scene] || '#58CC02';
-      const scIco = FINE_SCENE_MAP[s.scene]?.icon || '💬';
+      const scIco = FINE_SCENE_MAP[s.scene]?.icon || (s.sceneIcon || '💬');
       return `<div class="v9-bank-card">
         <div class="v9-bank-strip" style="--stripe-col:${col}">${scIco}</div>
         <div class="v9-bank-body">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;margin-bottom:3px">
-            <span class="c-tag" style="background:#F1F5F9;color:#334155">${s.tier} · ${SCENE_LABELS[s.scene] || s.scene}</span>
+            <span class="c-tag" style="background:#F1F5F9;color:#334155">${esc(s.tier || '核心')} · ${esc(SCENE_LABELS[s.scene] || (s.scene === 'dict' ? '词典例句' : s.scene))}</span>
             <button style="font-size:17px;color:#94A3B8;padding:0 3px" data-action="toggle-star" data-id="${s.id}" title="星标收藏">${starred ? '⭐' : '☆'}</button>
           </div>
           <div style="font-size:14.5px;font-weight:900;color:#0F172A">${renderClickableWords(s.pt_br, 'pt-BR')}</div>
@@ -2078,7 +2205,7 @@ function renderBankTab(stats) {
           <button class="v9-gold-spk" data-action="speak-text" data-text="${esc(s.pt_br)}" title="朗读">${SPEAKER_SVG}</button>
         </div>
       </div>`;
-    }).join('')}</div>` : `<div class="w-card" style="text-align:center;padding:24px;color:var(--ink-500);font-weight:800">还没有星标收藏句子，点任意句子右上角的 ☆ 即可加入！</div>`;
+    }).join('')}</div>` : `<div class="w-card" style="text-align:center;padding:24px;color:var(--ink-500);font-weight:800">还没有星标收藏句子，点任意句子右上角的 ☆ 即可加入！</div>`);
   }
 
   return `
@@ -2651,6 +2778,8 @@ async function handleFlashPick(idx) {
   if (res.result === 'correct') playSfx('correct', state.profile.sound_fx);
   else if (res.result === 'wrong') playSfx('wrong', state.profile.sound_fx);
   else return;
+  const curS = g.rounds[g.roundIdx]?.sentence;
+  if (curS?.pt_br) speakGameWord(curS.pt_br, g.lang || getCourseInfo().ttsLang);
   render();
   setTimeout(async () => {
     if (!state.flashGame) return;
@@ -2755,7 +2884,7 @@ async function handleMemoryFlip(uid) {
   if (!g || g.finished) return;
   const res = flipMemoryCard(g, uid);
   if (res.result === 'ignored') return;
-  if (res.card?.lang === 'pt') playTextOrSentence({ text: res.card.text, rate: state.currentRate });
+  if (res.card?.lang === 'pt') speakGameWord(res.card.text, getCourseInfo().ttsLang);
   else playSfx('tap', state.profile.sound_fx);
 
   if (res.result === 'match') {
@@ -2865,9 +2994,11 @@ async function handleClozePick(idx) {
   const res = answerCloze(g, idx);
   if (res.result === 'correct') {
     playSfx('correct', state.profile.sound_fx);
-    playTextOrSentence({ text: r.sentence.pt_br, rate: state.currentRate, lang: g.lang || state.activeCourse });
+    speakGameWord(r.sentence.pt_br, g.lang || getCourseInfo().ttsLang);
   } else if (res.result === 'wrong') {
     playSfx('wrong', state.profile.sound_fx);
+    const pickedOpt = r.options?.[idx];
+    if (pickedOpt?.text) speakGameWord(pickedOpt.text, g.lang || getCourseInfo().ttsLang);
   } else return;
   render();
   setTimeout(async () => {
@@ -3624,6 +3755,7 @@ function bindEvents() {
     bs.oninput = (e) => {
       const pos = e.target.selectionStart;
       state.bankQuery = e.target.value;
+      state.bankWordFocus = null;
       render();
       const el = document.getElementById('bank-search');
       if (el) { el.focus(); el.setSelectionRange(pos, pos); }
@@ -3999,7 +4131,12 @@ async function handleAction(act, ds) {
     case 'sel-opt': state.session.selectedOpt = Number(ds.idx); playSfx('tap', state.profile.sound_fx); render(); break;
     case 'add-tok': {
       const tok = state.session.queue[state.session.index].wordBank[Number(ds.idx)];
-      if (tok && !state.session.placedTokens.find(x => x.uid === tok.uid)) { state.session.placedTokens.push(tok); playSfx('tap', state.profile.sound_fx); render(); }
+      if (tok && !state.session.placedTokens.find(x => x.uid === tok.uid)) {
+        state.session.placedTokens.push(tok);
+        playSfx('tap', state.profile.sound_fx);
+        speakGameWord(tok.text, state.session.courseLang || getCourseInfo().ttsLang);
+        render();
+      }
       break;
     }
     case 'rm-tok': state.session.placedTokens.splice(Number(ds.idx), 1); render(); break;
@@ -4069,6 +4206,7 @@ async function handleAction(act, ds) {
       state.activeCourse = target;
       state.expandPolyLessons = false;
       state.bankQuery = '';
+      state.bankWordFocus = null;
       state.dictOpenId = null;
       state.bankSub = 'dict';
       if (state.activeTab === 'citizenship' && target !== 'pt-BR') state.activeTab = 'learn';
@@ -4172,6 +4310,7 @@ async function handleAction(act, ds) {
       const entry = all.find(x => x.id === ds.id);
       if (!entry) break;
       state.dictOpenId = state.dictOpenId === entry.id ? null : entry.id;
+      speakGameWord(entry.word, course.ttsLang);
       if (state.dictOpenId) {
         const list = getCourseDictFurnace(course.id);
         const existing = list.find(x => x.id === entry.id);
@@ -4262,8 +4401,63 @@ async function handleAction(act, ds) {
       state.matchGame = null; state.bubbleGame = null;
       state.flashGame = null; state.memoryGame = null; state.clozeGame = null;
       render(); break;
+    case 'jump-word-examples': {
+      const course = getCourseInfo();
+      const entry = (ds.id ? course.dict.find(x => x.id === ds.id) : null)
+        || course.dict.find(x => normSearch(x.word) === normSearch(ds.word || ''));
+      const word = ds.word || entry?.word || '';
+      const zh = ds.zh || entry?.zh || '';
+      const sentences = findExamplesForWord(word, entry, course);
+      state.modalDialog = null;
+      state.activeTab = 'bank';
+      state.bankSub = 'sentences';
+      state.bankQuery = word;
+      state.bankWordFocus = { word, zh, lang: course.id, entry, sentences };
+      speakGameWord(word, course.ttsLang);
+      toast(`📚 已跳转至「${word}」的 ${sentences.length} 条相关例句！`);
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      break;
+    }
+    case 'practice-word-examples': {
+      const focus = state.bankWordFocus;
+      if (!focus || !focus.sentences?.length) { toast('暂无可练例句'); break; }
+      const course = getCourseInfo();
+      const subset = focus.sentences.slice(0, 6);
+      if (course.id === 'pt-BR') {
+        const queue = buildSessionQueue({
+          sentences: subset,
+          metaMap: state.metaMap,
+          mode: 'slice',
+          subset,
+          size: subset.length,
+          speedChallenge: state.profile.speed_challenge,
+          defaultRate: state.currentRate
+        });
+        state.session = {
+          mode: 'slice', nodeKey: null, queue, vocabWarmup: [], stage: 'practice',
+          index: 0, placedTokens: [], selectedOpt: null, feedback: null,
+          results: [], wrongs: [], done: false, courseLang: 'pt-BR'
+        };
+      } else {
+        startCourseLesson(course.id, null, subset);
+      }
+      render();
+      break;
+    }
+    case 'back-to-dict': {
+      state.bankWordFocus = null;
+      state.bankQuery = '';
+      state.bankSub = 'dict';
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      break;
+    }
     case 'match-tap': {
-      const res = attemptMatch(state.matchGame, ds.side, Number(ds.idx));
+      const g = state.matchGame;
+      const tappedSlot = ds.side === 'L' ? g?.leftSlots?.[Number(ds.idx)] : g?.rightSlots?.[Number(ds.idx)];
+      if (ds.side === 'L' && tappedSlot?.text) speakGameWord(tappedSlot.text, getCourseInfo().ttsLang);
+      const res = attemptMatch(g, ds.side, Number(ds.idx));
       if (res.result === 'match') playSfx('correct', state.profile.sound_fx);
       else if (res.result === 'miss') playSfx('wrong', state.profile.sound_fx);
       else playSfx('tap', state.profile.sound_fx);
@@ -4271,23 +4465,27 @@ async function handleAction(act, ds) {
       break;
     }
     case 'bubble-tap': {
+      const bObj = state.bubbleGame?.rounds?.[state.bubbleGame.roundIdx]?.bubbles?.find(x => x.uid === ds.uid);
+      if (bObj?.text) speakGameWord(bObj.text, getCourseInfo().ttsLang);
       const res = tapBubble(state.bubbleGame, ds.uid);
       if (res.result === 'pop') playSfx('tap', state.profile.sound_fx);
       else if (res.result === 'wrong') playSfx('wrong', state.profile.sound_fx);
       else if (res.result === 'round_clear') {
+        const sent = state.bubbleGame?.rounds?.[state.bubbleGame.roundIdx]?.sentence;
+        if (sent?.pt_br) setTimeout(() => speakGameWord(sent.pt_br, getCourseInfo().ttsLang), 180);
         playSfx('combo', state.profile.sound_fx);
         render();
         setTimeout(async () => {
           if (!state.bubbleGame) return;
           if (state.bubbleGame.roundIdx + 1 >= state.bubbleGame.rounds.length) await finishBubbleGame();
           else { state.bubbleGame.roundIdx++; render(); }
-        }, 420);
+        }, 680);
         return;
       }
       render();
       break;
     }
-    case 'bank-sub': if (ds.val === 'langs' || ds.val === 'dict') state.bankQuery = ''; state.bankSub = ds.val; render(); break;
+    case 'bank-sub': if (ds.val === 'langs' || ds.val === 'dict') state.bankQuery = ''; state.bankWordFocus = null; state.bankSub = ds.val; render(); break;
     case 'toggle-vocab-celpe': state.vocabCelpeOnly = ds.val === '1'; render(); break;
     case 'matrix-scene': state.matrixScene = ds.val; state.matrixSeed++; state.matrixPreview = generateMatrixSentences({ count: 16, seed: state.matrixSeed * 7, scene: state.matrixScene }); render(); break;
     case 'shuffle-matrix': state.matrixSeed++; state.matrixPreview = generateMatrixSentences({ count: 16, seed: state.matrixSeed * 7, scene: state.matrixScene }); render(); break;
@@ -4510,7 +4708,7 @@ function startV8Lab(mode, customPayload = null) {
     Object.assign(base, { items: SPOT_ERROR_ITEMS, total: SPOT_ERROR_ITEMS.length });
   } else if (mode === 'maze') {
     const mz = MAZE_PUZZLES.map(m => ({ ...m, paths: [m.ans, ...m.decoys].sort(() => Math.random() - 0.5) }));
-    Object.assign(base, { items: mz, total: mz.length });
+    Object.assign(base, { items: mz, total: mz.length, mazeDeadEnds: [] });
   } else if (mode === 'hex_conj') {
     Object.assign(base, { items: HEX_VERBS, total: HEX_VERBS.length, tiles: makePairTiles(HEX_VERBS[0].pairs), selUid: null, matched: [] });
   } else if (mode === 'verb_matrix') {
@@ -4714,14 +4912,20 @@ async function handleV8Action(act, ds) {
     }
     case 'v8-start-lab': startV8Lab(ds.mode); break;
     case 'v8-close-lab': stopMetronome(); stopBubbleTimer(); stopPlayback(); state.v8Lab = null; render(); break;
-    case 'v8-lab-flip': if (lab) { lab.flipped = !lab.flipped; playV9Sfx('flip', { enabled: state.profile.sound_fx }); render(); } break;
-    case 'v8-lab-prev': if (lab && lab.idx > 0) { lab.idx--; lab.flipped = false; lab.feedback = null; render(); } break;
+    case 'v8-lab-flip': if (lab) {
+      lab.flipped = !lab.flipped;
+      playV9Sfx('flip', { enabled: state.profile.sound_fx });
+      const curItem = lab.items?.[lab.idx];
+      if (lab.mode === 'flashcard' && curItem?.word) speakGameWord(curItem.example_pt && lab.flipped ? curItem.example_pt : curItem.word, getCourseInfo().ttsLang);
+      render();
+    } break;
+    case 'v8-lab-prev': if (lab && lab.idx > 0) { lab.idx--; lab.flipped = false; lab.feedback = null; lab.mazeDeadEnds = []; render(); } break;
     case 'v8-lab-next': {
       if (!lab) break;
       stopMetronome();
       if (lab.idx + 1 >= lab.total) await finishV8Lab();
       else {
-        lab.idx++; lab.flipped = false; lab.feedback = null; lab.picked = null; lab.popped = []; lab.spellFilled = {}; lab.selUid = null; lab.matched = []; lab.lastDmg = 0; lab.wrongBubble = ''; lab.hintBubble = ''; lab.bubbleMsg = '';
+        lab.idx++; lab.flipped = false; lab.feedback = null; lab.picked = null; lab.popped = []; lab.spellFilled = {}; lab.selUid = null; lab.matched = []; lab.lastDmg = 0; lab.wrongBubble = ''; lab.hintBubble = ''; lab.bubbleMsg = ''; lab.mazeDeadEnds = [];
         if (lab.mode === 'cat_bubble') { lab.timeLeft = 45; startBubbleTimer(); }
         if (lab.mode === 'hex_conj' && lab.items[lab.idx]) lab.tiles = makePairTiles(lab.items[lab.idx].pairs);
         render();
@@ -4784,6 +4988,7 @@ async function handleV8Action(act, ds) {
       if (!lab || lab.feedback) break;
       const p = lab.items[0];
       const ok = ds.word === p.ans;
+      speakGameWord(ok ? p.sent.replace(/\[\s*\?\s*\]/, p.ans) : ds.word, getCourseInfo().ttsLang);
       if (ok) { lab.score++; playV9Sfx('pop', { enabled: state.profile.sound_fx }); } else playSfx('wrong', state.profile.sound_fx);
       lab.feedback = { ok, msg: ok ? `✓ 选对啦！${p.tip}` : `正确答案：${p.ans}。${p.tip}` };
       render(); break;
@@ -4791,6 +4996,7 @@ async function handleV8Action(act, ds) {
     case 'v8-ff-pick': {
       if (!lab || lab.feedback) break;
       const it = lab.items[lab.idx];
+      speakGameWord(it.word, it.lang || getCourseInfo().ttsLang);
       const ok = (ds.val === '1') === Boolean(it.isTrue);
       if (ok) { lab.score++; playV9Sfx('pop', { enabled: state.profile.sound_fx }); } else playSfx('wrong', state.profile.sound_fx);
       lab.feedback = { ok, msg: (ok ? '✓ 判断准确！' : '✕ 掉陷阱啦！') + it.hint };
@@ -4800,16 +5006,43 @@ async function handleV8Action(act, ds) {
       if (!lab || lab.feedback) break;
       const it = lab.items[lab.idx];
       lab.picked = ds.word;
-      playTextOrSentence({ text: ds.word, rate: state.currentRate, lang: 'pt-BR' });
+      speakGameWord(ds.word, getCourseInfo().ttsLang);
       const ok = ds.word === it.ans;
       if (ok) { lab.score++; playV9Sfx('pop', { enabled: state.profile.sound_fx }); } else playSfx('wrong', state.profile.sound_fx);
       lab.feedback = { ok, msg: ok ? `✓ 没错！${it.mnemonic}` : `应该是 ${it.ans}。${it.mnemonic}` };
+      render(); break;
+    }
+    case 'v8-maze-pick': {
+      if (!lab || lab.feedback?.ok) break;
+      const it = lab.items[lab.idx];
+      const val = ds.val || '';
+      const ok = val === it.ans;
+      if (ok) {
+        lab.score++;
+        speakGameWord(it.fullPhrase || `${it.start.split('(')[0].trim()} ${it.ans}`, 'pt-BR');
+        playV9Sfx('pop', { enabled: state.profile.sound_fx });
+        burstConfetti(14);
+        floatBadge('🏆 迷宫贯通！', 'green');
+        lab.feedback = { ok: true, msg: `✓ 走通啦！${it.fullPhrase || ''} — ${it.tip}` };
+      } else {
+        speakGameWord(val, 'pt-BR');
+        playSfx('wrong', state.profile.sound_fx);
+        lab.mazeDeadEnds = Array.from(new Set([...(lab.mazeDeadEnds || []), val]));
+        lab.feedback = { ok: false, msg: `✕ 「${val}」是死胡同！再试试别的出口通向「${it.goalHint}」~` };
+      }
       render(); break;
     }
     case 'v8-mcq-pick': {
       if (!lab || lab.feedback) break;
       const it = lab.items[lab.idx];
       const ok = ds.val === it.ans;
+      const cLang = getCourseInfo().ttsLang;
+      if (lab.mode === 'price_listen') speakGameWord(it.spoken || ds.val, cLang);
+      else if (lab.mode === 'timeline') speakGameWord(it.pt, 'pt-BR');
+      else if (lab.mode === 'balance') speakGameWord(ok ? `${it.left} ${it.ans}` : ds.val, 'pt-BR');
+      else if (lab.mode === 'contraction') speakGameWord(ds.val, 'pt-BR');
+      else if (lab.mode === 'conj_lab') speakGameWord(ds.val.startsWith('-') ? (it.prompt.replace(/^路牌：\s*/, '').replace(/\[\s*\?\s*\]/, ds.val.slice(1))) : ds.val, 'pt-BR');
+      else speakGameWord(ds.val, cLang);
       if (ok) { lab.score++; playV9Sfx('pop', { enabled: state.profile.sound_fx }); } else playSfx('wrong', state.profile.sound_fx);
       lab.feedback = { ok, msg: (ok ? '✓ 太棒啦！' : `正确答案：${it.ans}。`) + (it.tip || it.hint || '') };
       render(); break;
@@ -4818,6 +5051,7 @@ async function handleV8Action(act, ds) {
       if (!lab || lab.feedback) break;
       const q = lab.items[lab.idx];
       const ok = ds.val === q.ans;
+      speakGameWord(q.prompt.includes('[ ? ]') ? q.prompt.replace(/\[\s*\?\s*\]/, ds.val) : ds.val, 'pt-BR');
       if (ok) {
         lab.score++; lab.lastDmg = 25; lab.bossHp = Math.max(0, lab.bossHp - 25);
         playV9Sfx('boss_hit', { enabled: state.profile.sound_fx });
@@ -4832,6 +5066,7 @@ async function handleV8Action(act, ds) {
       const it = lab.items[lab.idx];
       lab.picked = Number(ds.idx);
       const ok = lab.picked === it.badIdx;
+      speakGameWord(ok ? it.fix : (it.tokens[lab.picked] || ''), 'pt-BR');
       if (ok) { lab.score++; playV9Sfx('pop', { enabled: state.profile.sound_fx }); } else playSfx('wrong', state.profile.sound_fx);
       lab.feedback = { ok, msg: ok ? `✓ 火眼金睛！应改为「${it.fix}」。${it.tip}` : `再看看第 ${it.badIdx + 1} 个词「${it.tokens[it.badIdx]}」应改为「${it.fix}」。` };
       render(); break;
@@ -4839,10 +5074,12 @@ async function handleV8Action(act, ds) {
     case 'v8-bin-pick': {
       if (!lab || lab.feedback) break;
       const it = lab.items[lab.idx];
+      const binObj = lab.bins?.find(b => b.id === ds.bin);
+      speakGameWord(`${binObj?.badge || ''} ${it.w}`, getCourseInfo().ttsLang);
       const ok = ds.bin === it.bin;
       if (ok) { lab.score++; lab.binItems[ds.bin] = [...(lab.binItems[ds.bin] || []), it.w]; playSfx('correct', state.profile.sound_fx); }
       else playSfx('wrong', state.profile.sound_fx);
-      lab.feedback = { ok, msg: ok ? `✓ 分类正确！「${it.w}」归入 ${ds.bin.toUpperCase()} 篮子。` : `「${it.w}」应该放进另一个篮子哦！` };
+      lab.feedback = { ok, msg: ok ? `✓ 分类正确！「${binObj?.badge || ''} ${it.w}」归入 ${ds.bin.toUpperCase()} 篮子。` : `「${it.w}」应该放进另一个篮子哦！` };
       render(); break;
     }
     case 'v8-spell-key': {
@@ -4854,8 +5091,11 @@ async function handleV8Action(act, ds) {
       if (it.blanks.every(bi => lab.spellFilled[bi])) {
         const built = it.word.split('').map((c, i) => lab.spellFilled[i] || c).join('');
         const ok = built.toLowerCase() === it.word.toLowerCase();
+        speakGameWord(it.word, getCourseInfo().ttsLang);
         if (ok) { lab.score++; playV9Sfx('pop', { enabled: state.profile.sound_fx }); } else playSfx('wrong', state.profile.sound_fx);
         lab.feedback = { ok, msg: ok ? `✓ 拼写满分：${it.word}！` : `正确拼写：${it.word}（你拼成了 ${built}）` };
+      } else {
+        speakGameWord(ds.ch, getCourseInfo().ttsLang);
       }
       render(); break;
     }
@@ -4864,16 +5104,24 @@ async function handleV8Action(act, ds) {
       if (!lab) break;
       const t = lab.tiles.find(x => x.uid === ds.uid);
       if (!t || lab.matched.includes(t.uid)) break;
-      if (!lab.selUid) { lab.selUid = t.uid; playSfx('tap', state.profile.sound_fx); }
-      else if (lab.selUid === t.uid) { lab.selUid = null; }
-      else {
+      if (!lab.selUid) {
+        lab.selUid = t.uid;
+        playSfx('tap', state.profile.sound_fx);
+        speakGameWord(t.text.split('/')[0].trim(), 'pt-BR');
+      } else if (lab.selUid === t.uid) {
+        lab.selUid = null;
+      } else {
         const prev = lab.tiles.find(x => x.uid === lab.selUid);
         if (prev && prev.side !== t.side && prev.pid === t.pid) {
           lab.matched.push(prev.uid, t.uid);
           lab.score++;
           playSfx('correct', state.profile.sound_fx);
+          const lText = (prev.side === 'L' ? prev.text : t.text).split('/')[0].trim();
+          const rText = (prev.side === 'R' ? prev.text : t.text).split('/')[0].trim();
+          speakGameWord(`${lText} ${rText}`, 'pt-BR');
         } else {
           playSfx('wrong', state.profile.sound_fx);
+          speakGameWord(t.text.split('/')[0].trim(), 'pt-BR');
         }
         lab.selUid = null;
       }

@@ -245,9 +245,10 @@ export function renderV8Modal(modal, ctx) {
           <div><strong>${esc(ex.pt_br)}</strong><div style="color:#64748B">${esc(ex.zh)}</div></div>
           <button class="spk-flat-btn" data-action="speak-text" data-lang="${esc(lang)}" data-text="${esc(ex.pt_br)}">🔊</button>
         </div>`).join('')}` : ''}
-      <div style="display:flex;gap:8px;margin-top:12px">
-        <button class="d-btn d-btn-orange d-btn-sm" style="flex:1" data-action="v8-add-word-furnace" data-word="${esc(clean)}" data-zh="${esc(hit?.zh || '')}">🔥 加入回炉</button>
-        <button class="d-btn d-btn-ghost d-btn-sm" style="flex:1" data-action="close-modal">关闭</button>
+      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+        <button class="d-btn d-btn-blue d-btn-sm" style="flex:1;min-width:120px" data-action="jump-word-examples" data-word="${esc(clean)}" data-zh="${esc(hit?.zh || '')}">📚 跳看全部例句 →</button>
+        <button class="d-btn d-btn-orange d-btn-sm" style="flex:1;min-width:110px" data-action="v8-add-word-furnace" data-word="${esc(clean)}" data-zh="${esc(hit?.zh || '')}">🔥 加入回炉</button>
+        <button class="d-btn d-btn-ghost d-btn-sm" style="width:100%" data-action="close-modal">关闭</button>
       </div>
     </div></div>`;
   }
@@ -434,11 +435,11 @@ export function renderV8LabOverlay(lab, course, profile = {}) {
           <span class="v12-top-pill" style="--tp-bg:#E8F6FE;--tp-bd:#93D5FB;--tp-ink:#0369A1">${esc(lab.flipped ? g.backTitle : g.frontTitle)}</span>
           <div class="v12-gram-grid">
             ${rows.map(r => `
-              <div class="v12-gram-cell">
+              <button class="v12-gram-cell" style="cursor:pointer" data-action="speak-text" data-lang="${esc(course.ttsLang)}" data-text="${esc(String(r[2] || r[1]).replace(/\(.*?\)/g, '').split('/')[0].trim())}" title="点击发音">
                 <small>${esc(r[0])}</small>
                 <strong>${esc(r[1])}</strong>
-                <small style="color:#334155">${esc(r[2])}</small>
-              </div>
+                <small style="color:#334155">🔊 ${esc(r[2])}</small>
+              </button>
             `).join('')}
           </div>
           <div style="display:flex;align-items:center;justify-content:space-between;width:100%;gap:8px;background:#F8FAFC;border-radius:12px;padding:8px 10px;font-size:12px;color:#475569;font-weight:800">
@@ -890,43 +891,43 @@ export function renderV8LabOverlay(lab, course, profile = {}) {
     const item = lab.items[lab.idx];
     const ys = [36, 98, 160, 222];
     const ansIdx = Math.max(0, item.paths.indexOf(item.ans));
-    const solved = Boolean(lab.feedback);
+    const solved = Boolean(lab.feedback?.ok);
+    const deadEnds = lab.mazeDeadEnds || [];
     const ansY = ys[ansIdx] ?? 36;
     const winPathD = `M 94 129 L 116 129 Q 124 129 124 ${ansY < 129 ? 121 : 137} L 124 ${ansY + (ansY < 129 ? 8 : -8)} Q 124 ${ansY} 134 ${ansY} L 286 ${ansY} Q 298 ${ansY} 298 ${ansY < 129 ? ansY + 12 : ansY - 12} L 298 ${ansY < 129 ? 117 : 141} Q 298 129 310 129 L 332 129`;
+    const goalLabel = solved ? item.ans : (item.goalHint || '寻找正确出口');
     body = `
       <div style="text-align:center;margin-bottom:6px">
         <span class="v12-top-pill" style="--tp-bg:#E8F6FE;--tp-bd:#93D5FB;--tp-ink:#0369A1">🏆 ${esc(item.tag)}</span>
-        <h2 style="margin:6px 0 2px;font-size:20px;color:#0F172A">走通迷宫：连接 ${esc(item.start)} 的正确形式</h2>
-        <div style="font-size:12.5px;color:#64748B;font-weight:800">动词 ${esc(item.verb)} · 引导绿鹦鹉走到正确出口</div>
+        <h2 style="margin:6px 0 2px;font-size:20px;color:#0F172A">走通迷宫：选出「${esc(item.goalHint || '正确出口')}」</h2>
+        <div style="font-size:12.5px;color:#64748B;font-weight:800">动词 ${esc(item.verb)} · 点击任意分支管道试路并听发音</div>
       </div>
       <div class="v12-maze-wrap">
         <svg class="v12-maze-svg" viewBox="0 0 430 264" fill="none" role="img" aria-label="SVG 路径迷宫">
-          <!-- Main trunk & 4 hollow white double-wall branches -->
+          <!-- Symmetric 4-to-1 white double-wall pipe network (ZERO answer spoilers before solving!) -->
           <path d="M 94 129 L 124 129" stroke="#CBD5E1" stroke-width="18" stroke-linecap="round"/>
           <path d="M 124 36 L 124 222" stroke="#CBD5E1" stroke-width="18" stroke-linecap="round"/>
+          <path d="M 298 36 L 298 222" stroke="#CBD5E1" stroke-width="18" stroke-linecap="round"/>
+          <path d="M 298 129 L 334 129" stroke="#CBD5E1" stroke-width="18" stroke-linecap="round"/>
           ${item.paths.map((p, idx) => {
             const cy = ys[idx];
-            const isWin = idx === ansIdx;
-            const endX = isWin ? 298 : 272;
-            return `
-              <path d="M 124 ${cy} L ${endX} ${cy}" stroke="#CBD5E1" stroke-width="18" stroke-linecap="round"/>
-              ${isWin ? `<path d="M 298 ${cy} L 298 129 L 334 129" stroke="#CBD5E1" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
-            `;
+            const isDead = deadEnds.includes(p) || (solved && idx !== ansIdx);
+            const endX = isDead ? 270 : 298;
+            return `<path d="M 124 ${cy} L ${endX} ${cy}" stroke="${isDead ? '#E2E8F0' : '#CBD5E1'}" stroke-width="18" stroke-linecap="round"/>`;
           }).join('')}
-          <!-- Inner white tube fill -->
+          <!-- Inner white hollow tube fill -->
           <path d="M 94 129 L 124 129" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round"/>
           <path d="M 124 36 L 124 222" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round"/>
+          <path d="M 298 36 L 298 222" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round"/>
+          <path d="M 298 129 L 334 129" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round"/>
           ${item.paths.map((p, idx) => {
             const cy = ys[idx];
-            const isWin = idx === ansIdx;
-            const endX = isWin ? 298 : 272;
-            return `
-              <path d="M 124 ${cy} L ${endX} ${cy}" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round"/>
-              ${isWin ? `<path d="M 298 ${cy} L 298 129 L 334 129" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
-            `;
+            const isDead = deadEnds.includes(p) || (solved && idx !== ansIdx);
+            const endX = isDead ? 270 : 298;
+            return `<path d="M 124 ${cy} L ${endX} ${cy}" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round"/>`;
           }).join('')}
 
-          <!-- Animated glowing sky-blue dashed trail when answered! -->
+          <!-- Animated glowing sky-blue dashed trail ONLY after solving! -->
           ${solved ? `
             <path d="${winPathD}" stroke="#BAE6FD" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" opacity="0.72"/>
             <path d="${winPathD}" stroke="#1CB0F6" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" class="v12-maze-dash-flow"/>
@@ -940,27 +941,29 @@ export function renderV8LabOverlay(lab, course, profile = {}) {
           <text x="50" y="132" text-anchor="middle" fill="#0F172A" font-size="12.5" font-weight="900">${esc(item.start.split(' ')[0])}</text>
           <text x="50" y="152" text-anchor="middle" fill="#475569" font-size="11" font-weight="800">${esc(item.start.split(' ').slice(1).join(' ') || '起点 →')}</text>
 
-          <!-- Right Golden Trophy Goal Card -->
-          <rect x="336" y="88" width="88" height="84" rx="16" fill="#FFFDF5" stroke="#F59E0B" stroke-width="2.5"/>
+          <!-- Right Golden Trophy Goal Card (shows Chinese goal hint BEFORE solving, reveals answer AFTER!) -->
+          <rect x="336" y="88" width="88" height="84" rx="16" fill="${solved ? '#EDF9E7' : '#FFFDF5'}" stroke="${solved ? '#58CC02' : '#F59E0B'}" stroke-width="2.5"/>
           <image href="./assets/props/prop_trophy.png" x="353" y="52" width="54" height="54"/>
-          <text x="380" y="128" text-anchor="middle" fill="#B45309" font-size="11" font-weight="900">🏆 目标</text>
-          <text x="380" y="149" text-anchor="middle" fill="#0F172A" font-size="11.5" font-weight="900">${esc(item.goal)}</text>
+          <text x="380" y="128" text-anchor="middle" fill="${solved ? '#166534' : '#B45309'}" font-size="11" font-weight="900">${solved ? '✓ 通关出口' : '🏆 目标含义'}</text>
+          <text x="380" y="149" text-anchor="middle" fill="#0F172A" font-size="11.5" font-weight="900">${esc(goalLabel)}</text>
 
-          <!-- 4 Interactive Branch Verb Pills + Dead-End × Stoppers -->
+          <!-- 4 Interactive Branch Verb Pills + Dead-End × Stoppers (revealed on try / solve) -->
           ${item.paths.map((p, idx) => {
             const cy = ys[idx];
             const isWin = idx === ansIdx;
-            const strokeC = solved ? (isWin ? '#1CB0F6' : '#CBD5E1') : '#CBD5E1';
-            const fillC = solved ? (isWin ? '#E8F6FE' : '#F8FAFC') : '#FFFFFF';
-            const txtC = solved ? (isWin ? '#0369A1' : '#64748B') : '#0F172A';
+            const isTriedBad = deadEnds.includes(p);
+            const isDead = isTriedBad || (solved && !isWin);
+            const strokeC = solved && isWin ? '#1CB0F6' : isTriedBad ? '#EF4444' : '#CBD5E1';
+            const fillC = solved && isWin ? '#E8F6FE' : isTriedBad ? '#FFF1F2' : isDead ? '#F8FAFC' : '#FFFFFF';
+            const txtC = solved && isWin ? '#0369A1' : isTriedBad ? '#B91C1C' : isDead ? '#94A3B8' : '#0F172A';
             return `
-              <g style="cursor:pointer" data-action="v8-mcq-pick" data-val="${esc(p)}">
-                <rect x="150" y="${cy - 18}" width="118" height="36" rx="11" fill="${fillC}" stroke="${strokeC}" stroke-width="${solved && isWin ? 2.8 : 2}"/>
-                <text x="209" y="${cy + 5}" text-anchor="middle" fill="${txtC}" font-size="13.5" font-weight="900">${esc(p)}</text>
+              <g style="cursor:pointer" data-action="v8-maze-pick" data-val="${esc(p)}">
+                <rect x="148" y="${cy - 18}" width="120" height="36" rx="11" fill="${fillC}" stroke="${strokeC}" stroke-width="${(solved && isWin) || isTriedBad ? 2.6 : 2}"/>
+                <text x="208" y="${cy + 5}" text-anchor="middle" fill="${txtC}" font-size="13.5" font-weight="900">🔊 ${esc(p)}</text>
               </g>
-              ${(solved && !isWin) ? `
-                <rect x="272" y="${cy - 14}" width="26" height="28" rx="7" fill="#E2E8F0"/>
-                <text x="285" y="${cy + 5}" text-anchor="middle" fill="#64748B" font-size="14" font-weight="900">×</text>
+              ${isDead ? `
+                <rect x="272" y="${cy - 14}" width="24" height="28" rx="7" fill="${isTriedBad ? '#FEE2E2' : '#E2E8F0'}"/>
+                <text x="284" y="${cy + 5}" text-anchor="middle" fill="${isTriedBad ? '#DC2626' : '#64748B'}" font-size="14" font-weight="900">×</text>
               ` : ''}
             `;
           }).join('')}
@@ -969,18 +972,19 @@ export function renderV8LabOverlay(lab, course, profile = {}) {
       <div class="v12-maze-grid-opts">
         ${(item.opts || item.paths.slice(0, 3).map(v => ({ v, s: '' }))).map(o => {
           const isOk = solved && o.v === item.ans;
-          return `<button class="v12-maze-opt ${isOk ? 'picked' : ''}" data-action="v8-mcq-pick" data-val="${esc(o.v)}">
-            ${isOk ? `<span class="v11-check-dot">✓</span>` : ''}
-            <strong>${esc(o.v)}</strong>
+          const isBad = deadEnds.includes(o.v);
+          return `<button class="v12-maze-opt ${isOk ? 'picked' : ''}" style="${isBad ? 'border-color:#FCA5A5;background:#FFF5F5;opacity:0.62' : ''}" data-action="v8-maze-pick" data-val="${esc(o.v)}">
+            ${isOk ? `<span class="v11-check-dot">✓</span>` : isBad ? `<span class="v11-check-dot" style="background:#EF4444">×</span>` : ''}
+            <strong>🔊 ${esc(o.v)}</strong>
             <small>${esc(o.s || '')}</small>
           </button>`;
         }).join('')}
       </div>
       ${renderCompanionBar(
-        lab.feedback?.ok ? 'parrot_trophy.png' : 'parrot_point.png',
-        lab.feedback ? esc(lab.feedback.msg) : `💡 ${esc(item.tip)}`
+        solved ? 'parrot_trophy.png' : 'parrot_point.png',
+        lab.feedback ? esc(lab.feedback.msg) : `💡 4 条管道全连通，快找哪一条表达「${esc(item.goalHint || '')}」！（点击选项即可听发音）`
       )}
-      ${lab.feedback ? `<button class="d-btn d-btn-green" style="width:100%;margin-top:10px" data-action="v8-lab-next">冲出迷宫 →</button>` : ''}`;
+      ${solved ? `<button class="d-btn d-btn-green" style="width:100%;margin-top:10px" data-action="v8-lab-next">冲出迷宫 →</button>` : ''}`;
   } else if (lab.mode === 'hex_conj') {
     const curSet = lab.items[lab.idx];
     const col0 = [], col1 = [], col2 = [];
@@ -1126,7 +1130,7 @@ export function renderV8LabOverlay(lab, course, profile = {}) {
       <div class="w-card" style="text-align:center;padding:18px 14px;border:2px solid #E2E8F0;border-bottom:4.5px solid #CBD5E1">
         <span class="v12-top-pill" style="--tp-bg:#EDF9E7;--tp-bd:#BBF7D0;--tp-ink:#166534;margin-bottom:10px">🎵 节拍器节奏 (${lab.bpm} BPM)</span>
         <div style="font-size:21px;font-weight:900;line-height:1.5;margin:6px 0">
-          ${words.map((w, wi) => `<span style="display:inline-block;margin:0 3px;color:${wi === activeWordIdx ? '#0284C7' : wi < activeWordIdx ? '#58CC02' : '#0F172A'};transform:${wi === activeWordIdx ? 'scale(1.12) translateY(-2px)' : 'none'};transition:all 0.12s ease">${esc(w)}</span>`).join('')}
+          ${words.map((w, wi) => `<button style="display:inline-block;margin:0 3px;padding:1px 3px;border-radius:6px;font-size:21px;font-weight:900;color:${wi === activeWordIdx ? '#0284C7' : wi < activeWordIdx ? '#58CC02' : '#0F172A'};transform:${wi === activeWordIdx ? 'scale(1.12) translateY(-2px)' : 'none'};transition:all 0.12s ease" data-action="speak-text" data-lang="${esc(course.ttsLang)}" data-text="${esc(w.replace(/[?!.,;:()"]/g, ''))}" title="点击单词发音">${esc(w)}</button>`).join('')}
         </div>
         <div style="font-size:13.5px;color:#64748B;font-weight:700;margin-bottom:8px">${esc(item.zh)}</div>
         <div class="v12-rhythm-waves">
