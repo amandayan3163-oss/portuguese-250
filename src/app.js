@@ -3600,6 +3600,23 @@ function bindEvents() {
 async function handleAction(act, ds) {
   if (act && act.startsWith('v8-')) { await handleV8Action(act, ds); return; }
   if (act && act.startsWith('v11-')) {
+    if (act === 'v11-bubble-hint') {
+      const lab = state.v8Lab;
+      if (!lab || lab.mode !== 'cat_bubble' || lab.done) return;
+      const r = lab.items[lab.idx];
+      const nextTarget = r?.targets?.find(w => !(lab.popped || []).includes(w));
+      if (!nextTarget) return;
+      if ((state.profile.gems || 0) >= 10) {
+        state.profile.gems -= 10;
+        await db.saveProfile(state.profile);
+      }
+      lab.hintBubble = nextTarget;
+      lab.wrongBubble = '';
+      lab.bubbleMsg = `✨ 提示已点亮！快点击发光的「${nextTarget}」泡泡吧！`;
+      playV9Sfx('flip', { enabled: state.profile.sound_fx });
+      haptic(12);
+      render(); return;
+    }
     if (act === 'v11-switch-year') {
       const y = Number(ds.year) || 1;
       state.v11Year = y;
@@ -4358,8 +4375,33 @@ function makePairTiles(pairs) {
   return out.sort(() => Math.random() - 0.5);
 }
 
+let bubbleTimerId = null;
+function stopBubbleTimer() {
+  if (bubbleTimerId) { clearInterval(bubbleTimerId); bubbleTimerId = null; }
+}
+function startBubbleTimer() {
+  stopBubbleTimer();
+  bubbleTimerId = setInterval(() => {
+    const lab = state.v8Lab;
+    if (!lab || lab.mode !== 'cat_bubble' || lab.done) { stopBubbleTimer(); return; }
+    if (typeof lab.timeLeft === 'number' && lab.timeLeft > 0) {
+      lab.timeLeft -= 1;
+      const el = document.querySelector('.v11-timer-pill');
+      if (el) {
+        el.textContent = `⏱ 00:${String(lab.timeLeft).padStart(2, '0')}`;
+        el.classList.toggle('low', lab.timeLeft <= 10);
+      }
+      if (lab.timeLeft === 0) {
+        stopBubbleTimer();
+        lab.bubbleMsg = '⏱ 时间到！没关系，继续点完剩下的泡泡就能通关！';
+        render();
+      }
+    }
+  }, 1000);
+}
+
 function startV8Lab(mode, customPayload = null) {
-  stopPlayback(); stopMetronome(); stopMicMonitor();
+  stopPlayback(); stopMetronome(); stopMicMonitor(); stopBubbleTimer();
   const course = getCourseInfo();
   const lang = course.id;
   playSfx('tap', state.profile.sound_fx);
@@ -4372,11 +4414,12 @@ function startV8Lab(mode, customPayload = null) {
     Object.assign(base, { items: GRAMMAR_FLIP_CARDS, total: GRAMMAR_FLIP_CARDS.length });
   } else if (mode === 'cat_bubble') {
     const rounds = (CATEGORY_BUBBLES[lang] || CATEGORY_BUBBLES['pt-BR']).map(r => {
-      const cols = ['#1CB0F6', '#58CC02', '#FF9600', '#A568CC', '#EC4899', '#14B8A6', '#6366F1', '#64748B'];
+      const cols = ['#1CB0F6', '#58CC02', '#FF9600', '#0EA5E9', '#14B8A6', '#F59E0B', '#3B82F6', '#64748B'];
       const pool = [...r.targets, ...r.decoys].sort(() => Math.random() - 0.5).map((w, i) => ({ w, ico: r.icons[w] || '✨', c: cols[i % cols.length] }));
       return { ...r, pool };
     });
-    Object.assign(base, { items: rounds, total: rounds.length, popped: [] });
+    Object.assign(base, { items: rounds, total: rounds.length, popped: [], timeLeft: 45, hearts: state.profile.hearts ?? 5, wrongBubble: '', hintBubble: '', bubbleMsg: '' });
+    setTimeout(startBubbleTimer, 80);
   } else if (mode === 'particle_bubble') {
     const p = PARTICLE_BUBBLES[lang] || PARTICLE_BUBBLES['pt-BR'];
     Object.assign(base, { items: [p], total: 1 });
@@ -4431,7 +4474,7 @@ function startV8Lab(mode, customPayload = null) {
 async function finishV8Lab() {
   const lab = state.v8Lab;
   if (!lab || lab.done) return;
-  stopMetronome();
+  stopMetronome(); stopBubbleTimer();
   lab.done = true;
   lab.xpEarned = Math.max(15, lab.score * 10 + 10);
   lab.gemsEarned = Math.max(5, Math.round(lab.xpEarned / 5));
@@ -4609,7 +4652,7 @@ async function handleV8Action(act, ds) {
       break;
     }
     case 'v8-start-lab': startV8Lab(ds.mode); break;
-    case 'v8-close-lab': stopMetronome(); stopPlayback(); state.v8Lab = null; render(); break;
+    case 'v8-close-lab': stopMetronome(); stopBubbleTimer(); stopPlayback(); state.v8Lab = null; render(); break;
     case 'v8-lab-flip': if (lab) { lab.flipped = !lab.flipped; playV9Sfx('flip', { enabled: state.profile.sound_fx }); render(); } break;
     case 'v8-lab-prev': if (lab && lab.idx > 0) { lab.idx--; lab.flipped = false; lab.feedback = null; render(); } break;
     case 'v8-lab-next': {
@@ -4617,7 +4660,8 @@ async function handleV8Action(act, ds) {
       stopMetronome();
       if (lab.idx + 1 >= lab.total) await finishV8Lab();
       else {
-        lab.idx++; lab.flipped = false; lab.feedback = null; lab.picked = null; lab.popped = []; lab.spellFilled = {}; lab.selUid = null; lab.matched = []; lab.lastDmg = 0;
+        lab.idx++; lab.flipped = false; lab.feedback = null; lab.picked = null; lab.popped = []; lab.spellFilled = {}; lab.selUid = null; lab.matched = []; lab.lastDmg = 0; lab.wrongBubble = ''; lab.hintBubble = ''; lab.bubbleMsg = '';
+        if (lab.mode === 'cat_bubble') { lab.timeLeft = 45; startBubbleTimer(); }
         if (lab.mode === 'hex_conj' && lab.items[lab.idx]) lab.tiles = makePairTiles(lab.items[lab.idx].pairs);
         render();
       }
@@ -4644,17 +4688,34 @@ async function handleV8Action(act, ds) {
     case 'v8-cat-pop': {
       if (!lab) break;
       const r = lab.items[lab.idx];
+      const course = getCourseInfo();
+      playTextOrSentence({ text: ds.word, rate: state.currentRate, lang: course.ttsLang });
       if (r.targets.includes(ds.word)) {
-        if (!lab.popped.includes(ds.word)) lab.popped.push(ds.word);
-        lab.score++;
-        playV9Sfx('pop', { enabled: state.profile.sound_fx });
+        if (!lab.popped.includes(ds.word)) {
+          lab.popped.push(ds.word);
+          lab.score++;
+          lab.hintBubble = '';
+          lab.wrongBubble = '';
+          lab.bubbleMsg = `💥 戳爆「${ds.word}」+10 分！再找 ${Math.max(0, r.targets.length - lab.popped.length)} 个「${r.cat}」泡泡！`;
+          playV9Sfx('pop', { enabled: state.profile.sound_fx });
+          haptic(14);
+          burstConfetti(10);
+          floatBadge('+10 🫧', 'green');
+        }
         if (lab.popped.length >= r.targets.length) {
-          toast('🎉 本组饮品/词类全消除！');
-          setTimeout(() => handleV8Action('v8-lab-next', {}), 420);
+          stopBubbleTimer();
+          lab.bubbleMsg = `🎉 完美爆破！全部 ${r.targets.length} 个「${r.cat}」泡泡一网打尽！`;
+          toast('🎉 本组词类泡泡全消除！');
+          setTimeout(() => { if (state.v8Lab?.mode === 'cat_bubble' && !state.v8Lab.done) handleV8Action('v8-lab-next', {}); }, 850);
         }
       } else {
+        lab.wrongBubble = ds.word;
+        lab.hearts = Math.max(1, (lab.hearts ?? 5) - 1);
+        lab.bubbleMsg = `哎呀！「${ds.word}」不是「${r.cat}」哦，别点错干扰泡泡！`;
         playSfx('wrong', state.profile.sound_fx);
+        haptic([24, 30, 24]);
         toast(`「${ds.word}」不属于「${r.cat}」哦！`);
+        setTimeout(() => { if (state.v8Lab?.wrongBubble === ds.word) state.v8Lab.wrongBubble = ''; }, 480);
       }
       render(); break;
     }
