@@ -21,6 +21,9 @@
   --v9-purple-deep: #8B35E0;
 }
 
+html, body {
+  overflow-x: clip !important;
+}
 body {
   background: #FFFFFF !important;
   color: #1E293B;
@@ -253,18 +256,18 @@ body {
   border: 2px solid #E5E7EB;
   border-bottom: 3px solid #D1D5DB;
   border-radius: 13px;
-  padding: 4px 11px;
+  padding: 5px 13px;
   font-size: 11.5px;
   font-weight: 900;
   color: #334155;
-  margin-bottom: 9px;
+  margin-bottom: 10px;
   position: relative;
   white-space: nowrap;
 }
 .v9-status-pill.done { color: #16A34A; border-color: #BBF7D0; }
 .v9-xp-float {
   position: absolute;
-  top: -12px;
+  top: -15px;
   right: -12px;
   background: #FDE68A;
   color: #92400E;
