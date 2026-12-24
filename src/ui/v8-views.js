@@ -158,7 +158,7 @@ export function renderV8Modal(modal, ctx) {
     const guide = PRON_GUIDES[lang] || PRON_GUIDES['pt-BR'];
     return `<div class="modal-bg" data-action="close-modal-bg"><div class="modal-card" style="max-width:480px">
       <div style="background:#EDF9E7;border:1.5px solid #C4E8B6;border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:10px;margin-bottom:12px">
-        ${renderCharacter('arara', 'happy', 64)}
+        <img src="./assets/avatars/parrot_teacher.png" alt="Arara 发音导师" width="76" height="76" style="width:76px;height:76px;object-fit:contain;flex-shrink:0"/>
         <div>
           <strong style="font-size:17px;color:#166534">${esc(payload.label || lang)} · 发音指南</strong>
           <div style="font-size:12px;color:#4D7C0F;font-weight:700">零基础必看 · 点击每个例词直接听原生发音</div>
@@ -272,7 +272,7 @@ export function renderV8LabOverlay(lab, course) {
   if (lab.done) {
     body = `
       <div style="text-align:center;padding:18px 8px">
-        ${renderCharacter('arara', 'cheer', 108)}
+        <img src="./assets/avatars/parrot_trophy.png" alt="Arara 冠军" width="118" height="118" style="width:118px;height:118px;object-fit:contain"/>
         <h2 style="margin:6px 0 4px;font-size:24px;color:#166534">挑战完成！太棒啦！</h2>
         <div class="xp-bill-row" style="max-width:320px;margin:10px auto"><span>答对 / 完成</span><strong>${lab.score} 题</strong></div>
         <div class="xp-bill-row" style="max-width:320px;margin:0 auto"><span>基础 + 连击奖励</span><strong style="color:#0369A1">+${lab.xpEarned} XP</strong></div>
@@ -449,12 +449,12 @@ export function renderV8LabOverlay(lab, course) {
     body = `
       <div class="boss-stage">
         <div class="boss-side">
-          <img src="./assets/avatars/arara_boss_cutout.png" onerror="this.onerror=null;this.src='./assets/avatars/arara_cutout.png'" alt="Arara 格斗态" width="76" height="76" style="width:76px;height:76px;object-fit:contain;filter:drop-shadow(0 6px 10px rgba(15,23,42,0.14))"/>
+          <img src="./assets/avatars/parrot_champ_leap.png" alt="Arara 出击" width="84" height="84" style="width:84px;height:84px;object-fit:contain;filter:drop-shadow(0 6px 10px rgba(15,23,42,0.14))"/>
           <div style="font-size:12px;font-weight:900;color:#DC2626">${'❤️'.repeat(Math.max(0, lab.playerHp))}</div>
         </div>
         <div class="boss-vs">VS</div>
         <div class="boss-side">
-          <div style="font-size:52px">🤖</div>
+          <img src="./assets/avatars/parrot_boss_robot.png" alt="紫冠齿轮 Boss" width="84" height="84" style="width:84px;height:84px;object-fit:contain;filter:drop-shadow(0 6px 10px rgba(109,40,217,0.22))"/>
           <div class="boss-hp-bar"><div class="boss-hp-fill" style="width:${bossPct}%"></div></div>
           <div style="font-size:11px;font-weight:900;color:#6D28D9">BOSS ${lab.bossHp}/100 ${lab.lastDmg ? `<span class="boss-dmg">-${lab.lastDmg}!</span>` : ''}</div>
         </div>

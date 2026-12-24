@@ -675,7 +675,7 @@ function render() {
     { id: 'games', icon: '🎮', label: '小游戏', badge: 0 },
     { id: 'furnace', icon: '🔥', label: '回炉', badge: getCourseDictFurnace().length + (state.activeCourse === 'pt-BR' ? stats.furnace : 0) },
     { id: 'bank', icon: '📚', label: '词库', badge: 0 },
-    { id: 'profile', icon: `<img src="./assets/avatars/arara_cutout.png" alt="我的" class="ui-emblem" width="26" height="26"/>`, label: '我的', badge: state.items.blind_boxes || 0 }
+    { id: 'profile', icon: `<img src="./assets/avatars/parrot_s1_daily.png" alt="我的" width="26" height="26" style="width:26px;height:26px;object-fit:contain"/>`, label: '我的', badge: state.items.blind_boxes || 0 }
   ];
 
   const xp = state.profile.xp || 0;
@@ -684,7 +684,7 @@ function render() {
   const sidebar = `
     <aside class="duo-sidebar">
       <div class="brand-lockup">
-        ${renderAraraPose('./assets/avatars/arara_cutout.png', 48, 'Arara')}
+        ${renderAraraPose('./assets/avatars/parrot_s1_daily.png', 48, 'Arara')}
         <div style="min-width:0;flex:1">
           <strong>Arara</strong>
           <span class="lv-pill">Lv.${trainerLv} · ${course.ttsLang}</span>
@@ -699,7 +699,7 @@ function render() {
       `).join('')}
       ${state.activeCourse === 'pt-BR' ? `
       <button class="side-cit-btn ${state.activeTab === 'citizenship' ? 'active' : ''}" data-action="tab" data-val="citizenship">
-        <img src="./assets/ui/emblem_celpe.png" alt="入籍" class="ui-emblem" width="28" height="28"/>
+        <img src="./assets/avatars/parrot_s10_grad.png" alt="入籍" width="30" height="30" style="width:30px;height:30px;object-fit:contain"/>
         <span style="line-height:1.15;text-align:left">入籍专区<br/><small style="font-size:10px;opacity:.85">Celpe-Bras</small></span>
       </button>` : ''}
       <button class="side-pwa-btn ${isStandalonePwa() ? 'installed' : ''}" data-action="pwa-install">
@@ -793,7 +793,7 @@ function renderRightWidgets(stats) {
 
       <div class="w-card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-          <strong style="font-size:15px;display:inline-flex;align-items:center;gap:6px"><img src="./assets/ui/emblem_box.png" alt="" class="ui-emblem" width="26" height="26"/>每日三大任务</strong>
+          <strong style="font-size:15px;display:inline-flex;align-items:center;gap:6px"><img src="./assets/avatars/parrot_chest_gold.png" alt="" width="26" height="26" style="width:26px;height:26px;object-fit:contain"/>每日三大任务</strong>
           <span style="font-size:11px;font-weight:800;color:var(--duo-orange-dark)">点宝箱领奖</span>
         </div>
         ${quests.map(q => {
@@ -818,7 +818,7 @@ function renderRightWidgets(stats) {
 
       <div class="w-card" style="background:linear-gradient(125deg,#58CC02 0%,#39B948 100%);border:none;border-bottom:5px solid #46A302;color:#fff">
         <div style="display:flex;align-items:center;gap:9px;margin-bottom:8px">
-          <img src="./assets/ui/emblem_celpe.png" alt="Celpe-Bras" class="ui-emblem float" width="44" height="44"/>
+          <img src="./assets/avatars/parrot_s10_grad.png" alt="Celpe-Bras" width="52" height="52" style="width:52px;height:52px;object-fit:contain;flex-shrink:0"/>
           <div style="min-width:0">
             <strong style="font-size:14px;display:block;color:#FFFFFF">巴西入籍 · Celpe-Bras</strong>
             <div style="font-size:11px;font-weight:700;color:rgba(255,255,255,0.92)">口试 ${state.citizenshipProgress.oral.length}/${state.citizenshipData.oral.length || 20} · 议题 ${state.citizenshipProgress.topics.length}/${state.citizenshipData.topics.length || 10} · 模板 ${state.citizenshipProgress.writing.length}/${state.citizenshipData.writing.length || 4} · 听写 ${state.citizenshipProgress.listening.length}/${state.citizenshipData.listening.length || 5}</div>
@@ -829,9 +829,9 @@ function renderRightWidgets(stats) {
 
       <div class="w-card" style="background:#FFFFFF;border-color:#E5E5E5">
         <div style="display:flex;align-items:center;gap:11px;margin-bottom:9px">
-          ${renderCharacter('leo', 'talk', 54)}
+          ${renderAraraPose('./assets/avatars/parrot_megaphone.png', 56, 'Arara 通话')}
           <div>
-            <strong style="font-size:14.5px;display:flex;align-items:center;gap:5px;color:#A568CC"><img src="./assets/ui/emblem_call.png" alt="" class="ui-emblem" width="24" height="24"/>里奥树蛙陪你打电话</strong>
+            <strong style="font-size:14.5px;display:flex;align-items:center;gap:5px;color:#7C3AED">📞 Arara 陪你打实战电话</strong>
             <span style="font-size:11.5px;font-weight:700;color:var(--ink-500)">${VOICE_CALLS.length} 套真实巴西生活对话</span>
           </div>
         </div>
@@ -840,9 +840,9 @@ function renderRightWidgets(stats) {
 
       <div class="w-card" style="background:#FFFFFF;border-color:#E5E5E5">
         <div style="display:flex;align-items:center;gap:11px;margin-bottom:9px">
-          ${renderCharacter('sami', 'cheer', 54)}
+          ${renderAraraPose('./assets/avatars/parrot_champ_leap.png', 56, 'Arara 小游戏')}
           <div>
-            <strong style="font-size:14.5px;display:flex;align-items:center;gap:5px;color:#E08600"><img src="./assets/ui/emblem_games.png" alt="" class="ui-emblem" width="24" height="24"/>积累小游戏段位</strong>
+            <strong style="font-size:14.5px;display:flex;align-items:center;gap:5px;color:#E08600">🎮 积累小游戏段位</strong>
             <span style="font-size:12px;font-weight:900;color:${rank.color}">${rank.label} · ${getAllGamePoints(state.profile)} 分</span>
           </div>
         </div>
@@ -1504,7 +1504,7 @@ function renderCitizenshipTab() {
           <h1>${BR_FLAG_SVG} 巴西入籍专区 · Celpe-Bras</h1>
           <p style="margin-bottom:4px">独立分片数据（不混入日常句库），复用纯 pt-BR 三档语速音频引擎，离线可用、自动纳入 JSON 备份。</p>
         </div>
-        <img src="./assets/ui/emblem_celpe.png" alt="Celpe-Bras" class="ui-emblem float" width="72" height="72" style="display:block"/>
+        <img src="./assets/avatars/parrot_s10_grad.png" alt="Celpe-Bras" width="84" height="84" style="width:84px;height:84px;object-fit:contain;display:block"/>
       </div>
       <div class="cit-prog-pills">
         <span class="cit-prog-pill">口试 ${oralDone}/${oralTot}</span>
@@ -1546,7 +1546,7 @@ function renderCallsTab() {
         <div class="v9-stage-hero-sub">${isBr ? '覆盖 Y1 生存 / Y2 职场生活 / Y3 深度社交，已完成 ' + (state.profile.calls_completed || 0) + ' 通' : `原生 ${course.ttsLang} 播报 · 每通奖励 +35 XP`}</div>
       </div>
       <button style="padding:0;flex-shrink:0" data-action="v9-pet-arara" data-cheer="Alô! 点任意情景卡片立即接通真实对话！" data-lang="${course.id}">
-        ${renderAraraPose('./assets/avatars/arara_travel_cutout.png', 82, '通话领航 Arara')}
+        ${renderAraraPose('./assets/avatars/parrot_megaphone.png', 86, '通话绿鹦鹉')}
       </button>
     </div>
     ${isBr ? `<div class="chip-row">
@@ -1902,8 +1902,8 @@ function renderBankTab(stats) {
           <h1>${course.dictLabel} & 万句库</h1>
           <div class="v9-stage-hero-sub">点句中任意单词即拆解用法 · 查过的词自动送回炉</div>
         </div>
-        <button style="padding:0;flex-shrink:0" data-action="v9-pet-arara" data-cheer="戴上眼镜查字典，点任意单词即可拆解！" data-lang="${course.id}">
-          ${renderAraraPose('./assets/avatars/arara_biz_cutout.png', 76, '学者 Arara')}
+        <button style="padding:0;flex-shrink:0" data-action="v9-pet-arara" data-cheer="戴上领带查字典，点任意单词即可拆解！" data-lang="${course.id}">
+          ${renderAraraPose('./assets/avatars/parrot_s7_biz.png', 80, '学者 Arara')}
         </button>
       </div>
       <input class="search-in" id="bank-search" type="search" placeholder="搜索${course.fullLabel}、中文或用法…" value="${esc(state.bankQuery)}" />
@@ -2062,8 +2062,8 @@ function renderBankTab(stats) {
         <h1>句库 & 高频词典</h1>
         <div class="v9-stage-hero-sub">点句中任意单词即拆解用法 · 查过的词自动送回炉</div>
       </div>
-      <button style="padding:0;flex-shrink:0" data-action="v9-pet-arara" data-cheer="戴上眼镜查字典，点任意单词即可拆解！" data-lang="${course.id}">
-        ${renderAraraPose('./assets/avatars/arara_biz_cutout.png', 76, '学者 Arara')}
+      <button style="padding:0;flex-shrink:0" data-action="v9-pet-arara" data-cheer="戴上领带查字典，点任意单词即可拆解！" data-lang="${course.id}">
+        ${renderAraraPose('./assets/avatars/parrot_s7_biz.png', 80, '学者 Arara')}
       </button>
     </div>
     <input class="search-in" id="bank-search" type="search" placeholder="搜索巴西葡语、中文或词根…（点句中单词可拆解）" value="${esc(state.bankQuery)}" />
@@ -3113,7 +3113,7 @@ function renderLessonOverlay() {
 
       <div class="v9-speak-card">
         <div style="display:flex;gap:12px;align-items:center">
-          ${renderAraraPose('./assets/avatars/arara_cutout.png', 68, 'Arara')}
+          ${renderAraraPose('./assets/avatars/parrot_megaphone.png', 72, 'Arara 跟读')}
           <div style="flex:1;min-width:0">
             <div style="font-size:20px;font-weight:900;color:#0F172A;line-height:1.35">${renderClickableWords(item.sentence.pt_br, curLangId)}</div>
           </div>
@@ -3423,7 +3423,7 @@ function renderModal() {
     const { card, rarityMeta, isNew, bonusGems, bonusShards } = payload;
     return `<div class="modal-bg" data-action="close-modal-bg"><div class="modal-card" style="text-align:center">
       <span class="c-tag" style="background:${rarityMeta.color};color:#fff">${rarityMeta.label} · ${isNew ? '新收集!' : '重复转词魂'}</span>
-      <div style="margin:8px 0;display:flex;justify-content:center">${card.id === 'c_toucan' ? `<img src="./assets/avatars/arara_cutout.png" alt="Arara" width="84" height="84" style="object-fit:contain"/>` : `<span style="font-size:66px">${card.icon}</span>`}</div>
+      <div style="margin:8px 0;display:flex;justify-content:center">${card.id === 'c_toucan' ? `<img src="./assets/avatars/parrot_party.png" alt="Arara" width="94" height="94" style="object-fit:contain"/>` : `<span style="font-size:66px">${card.icon}</span>`}</div>
       <h2 style="margin:0 0 4px">${esc(card.name)}</h2>
       <div style="color:var(--duo-blue-dark);font-weight:900;margin-bottom:6px">${esc(card.pt)}</div>
       <p style="font-size:13px;color:var(--ink-500);font-weight:700">${esc(card.desc)}</p>

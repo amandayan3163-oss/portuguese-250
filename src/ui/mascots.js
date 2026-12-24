@@ -1,19 +1,23 @@
 /**
- * 无边框融底「口袋萌宠风」动物伙伴组件（Arara V5.1）
- * - bobo / arara: Arara 金刚鹦鹉（无边框透明全身立绘）
- * - sami: 萨米金狮猴（无边框透明全身立绘）
- * - leo : 里奥树蛙（无边框透明全身立绘）
- * - mia : 米娅小虎猫（无边框透明半身立绘）
+ * Arara V10.0 — 100% 统一参考 UI 绿色鹦鹉宇宙（24 套无边框透明立绘）
+ * 告别杂糅红鹦鹉与旧风格动物，全站角色、伙伴、导师、宝箱与城堡风格高度统一！
  */
 
-const ARARA_META = { label: 'Arara', src: './assets/avatars/arara_cutout.png', cutout: true, emoji: '🦜' };
+const ARARA_DAILY = { label: 'Arara 绿鹦鹉', src: './assets/avatars/parrot_s1_daily.png', cutout: true, emoji: '🦜' };
 
 const META = {
-  bobo:  ARARA_META,
-  arara: ARARA_META,
-  sami:  { label: '萨米', src: './assets/avatars/sami_cutout.png', cutout: true, emoji: '🐒' },
-  leo:   { label: '里奥', src: './assets/avatars/leo_cutout.png', cutout: true, emoji: '🐸' },
-  mia:   { label: '米娅', src: './assets/avatars/mia_cutout.png', cutout: true, emoji: '🐱' }
+  bobo:      ARARA_DAILY,
+  arara:     ARARA_DAILY,
+  leo:       { label: 'Arara 通话官', src: './assets/avatars/parrot_megaphone.png', cutout: true, emoji: '🦜' },
+  sami:      { label: 'Arara 竞技星', src: './assets/avatars/parrot_champ_leap.png', cutout: true, emoji: '🦜' },
+  mia:       { label: 'Arara 听音官', src: './assets/avatars/parrot_speaker.png', cutout: true, emoji: '🦜' },
+  megaphone: { label: 'Arara 喊话官', src: './assets/avatars/parrot_megaphone.png', cutout: true, emoji: '🦜' },
+  speaker:   { label: 'Arara 播音官', src: './assets/avatars/parrot_speaker.png', cutout: true, emoji: '🦜' },
+  teacher:   { label: 'Arara 发音导师', src: './assets/avatars/parrot_teacher.png', cutout: true, emoji: '🦜' },
+  victory:   { label: 'Arara 欢呼', src: './assets/avatars/parrot_victory.png', cutout: true, emoji: '🦜' },
+  trophy:    { label: 'Arara 冠军', src: './assets/avatars/parrot_trophy.png', cutout: true, emoji: '🦜' },
+  party:     { label: 'Arara 派对', src: './assets/avatars/parrot_party.png', cutout: true, emoji: '🦜' },
+  diamond:   { label: 'Arara 宝石', src: './assets/avatars/parrot_diamond.png', cutout: true, emoji: '🦜' }
 };
 
 export function renderCharacter(name = 'arara', mood = 'happy', size = 80) {

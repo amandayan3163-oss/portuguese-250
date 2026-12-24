@@ -11,29 +11,29 @@ import { renderClickableWords, renderV8StreakChainCard } from './v8-views.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export const V9_TEN_STAGES = [
-  { n: 1, tier: 'T1', short: '日常', title: '第 1 阶段：日常对话与高频表达', sub: '日常入门', cta: '开始测验 ⚡', col: '#58CC02', deep: '#46A302', ring: 'rgba(88,204,2,0.34)', ambient: 'radial-gradient(circle at 50% 0%, #ECFDF5 0%, #FFFFFF 68%)', xp: 15, propL: '🌴', propR: '☀️', chest: '限时宝箱', end: '日常终点测试', mascotImg: './assets/avatars/arara_cutout.png', mascotName: '活力 Arara', buddy: 'sami', cheer: 'Bora lá! 每天 5 句轻松开口！', sceneIdxs: [0, 1, 2, 3], enSubs: ['Greetings', 'Intro', 'Café', 'Dining'] },
-  { n: 2, tier: 'T1', short: '美食', title: '第 2 阶段：美食点餐与集市采买', sub: '美食文化', cta: '开始点单 🍽️', col: '#FF9600', deep: '#DB7E00', ring: 'rgba(255,150,0,0.34)', ambient: 'radial-gradient(circle at 50% 0%, #FFF7ED 0%, #FFFFFF 68%)', xp: 18, propL: '🥐', propR: '☕', chest: '美食宝箱', end: '美食终点测验', mascotImg: './assets/avatars/arara_chef_cutout.png', mascotName: '主厨 Arara', buddy: 'mia', cheer: 'Que delícia! 点杯拿铁配牛角包吧！', sceneIdxs: [4, 5, 6, 7], enSubs: ['Delivery', 'Market', 'Shopping', 'Time'] },
-  { n: 3, tier: 'T2', short: '出行', title: '第 3 阶段：城市出行与交通路线', sub: '出行指南', cta: '去乘车 🚇', col: '#1CB0F6', deep: '#1899D6', ring: 'rgba(28,176,246,0.34)', ambient: 'radial-gradient(circle at 50% 0%, #F0F9FF 0%, #FFFFFF 68%)', xp: 20, propL: '🚏', propR: '✈️', chest: '交通宝箱', end: '出行终点测验', mascotImg: './assets/avatars/arara_travel_cutout.png', mascotName: '领航 Arara', buddy: 'leo', cheer: 'Boa viagem! 系好围巾出发探索！', sceneIdxs: [8, 9, 10, 11], enSubs: ['Weather', 'Directions', 'Transit', 'Airport'] },
-  { n: 4, tier: 'T2', short: '度假', title: '第 4 阶段：酒店入住与海滩度假', sub: '度假休闲', cta: '去冲浪 🏄', col: '#10B981', deep: '#059669', ring: 'rgba(16,185,129,0.34)', ambient: 'radial-gradient(circle at 50% 0%, #ECFDF5 0%, #FFFFFF 68%)', xp: 22, propL: '🌴', propR: '🏄', chest: '海滩宝箱', end: '度假终点测验', mascotImg: './assets/avatars/arara_surf_cutout.png', mascotName: '冲浪 Arara', buddy: 'sami', cheer: 'Tudo joia! 戴上墨镜去里约海滩！', sceneIdxs: [12, 30, 31, 38], enSubs: ['Hotel', 'Beach', 'Cooking', 'Photos'] },
-  { n: 5, tier: 'T2', short: '居家', title: '第 5 阶段：租房居家与维修服务', sub: '日常生活', cta: '看房子 🏠', col: '#C026D3', deep: '#9333EA', ring: 'rgba(192,38,211,0.34)', ambient: 'radial-gradient(circle at 50% 0%, #FAF5FF 0%, #FFFFFF 68%)', xp: 25, propL: '🏡', propR: '🔧', chest: '居家宝箱', end: '居家终点测验', mascotImg: './assets/avatars/arara_home_cutout.png', mascotName: '巧手 Arara', buddy: 'mia', cheer: 'Mãos à obra! 租房装修全搞定！', sceneIdxs: [13, 14, 27, 28], enSubs: ['Home', 'Repair', 'Laundry', 'Moving'] },
-  { n: 6, tier: 'T3', short: '娱乐', title: '第 6 阶段：社交聚会与桑巴音乐', sub: '文化艺术', cta: '去跳舞 💃', col: '#8B5CF6', deep: '#6D28D9', ring: 'rgba(139,92,246,0.34)', ambient: 'radial-gradient(circle at 50% 0%, #F5F3FF 0%, #FFFFFF 68%)', xp: 28, propL: '🎸', propR: '🎵', chest: '音乐宝箱', end: '音乐终点测验', mascotImg: './assets/avatars/arara_samba_cutout.png', mascotName: '桑巴 Arara', buddy: 'leo', cheer: 'Viva o samba! 跟着节拍嗨起来！', sceneIdxs: [21, 22, 23, 37], enSubs: ['Emotion', 'Social', 'Music', 'Party'] },
-  { n: 7, tier: 'T3', short: '职场', title: '第 7 阶段：工作职场与商务交流', sub: '职场商务', cta: '入职场 💼', col: '#2563EB', deep: '#1D4ED8', ring: 'rgba(37,99,235,0.34)', ambient: 'radial-gradient(circle at 50% 0%, #EFF6FF 0%, #FFFFFF 68%)', xp: 30, propL: '💻', propR: '📋', chest: '职场宝箱', end: '职场终点测验', mascotImg: './assets/avatars/arara_biz_cutout.png', mascotName: '精英 Arara', buddy: 'bobo', cheer: 'Sucesso total! 职场会议自信发言！', sceneIdxs: [19, 20, 32, 33], enSubs: ['Phone', 'Work', 'Tech', 'Study'] },
-  { n: 8, tier: 'T3', short: '健康', title: '第 8 阶段：医疗健康与应急求助', sub: '健康生活', cta: '看医生 🏥', col: '#059669', deep: '#047857', ring: 'rgba(5,150,105,0.34)', ambient: 'radial-gradient(circle at 50% 0%, #ECFDF5 0%, #FFFFFF 68%)', xp: 32, propL: '🩺', propR: '💊', chest: '健康宝箱', end: '健康终点测验', mascotImg: './assets/avatars/arara_doctor_cutout.png', mascotName: '医师 Arara', buddy: 'mia', cheer: 'Saúde em primeiro lugar! 应急不慌张！', sceneIdxs: [16, 24, 25, 35], enSubs: ['Health', 'Gym', 'Pets', 'Emergency'] },
-  { n: 9, tier: 'T4', short: '定居', title: '第 9 阶段：银行开户与预约维权', sub: '定居生活', cta: '办业务 🔑', col: '#65A30D', deep: '#4D7C0F', ring: 'rgba(101,163,13,0.34)', ambient: 'radial-gradient(circle at 50% 0%, #F7FEE7 0%, #FFFFFF 68%)', xp: 35, propL: '🔑', propR: '🏦', chest: '定居宝箱', end: '定居终点测验', mascotImg: './assets/avatars/arara_bank_cutout.png', mascotName: '理财 Arara', buddy: 'leo', cheer: 'Tudo certo! 银行开户定居一把罩！', sceneIdxs: [15, 17, 29, 36], enSubs: ['Bank', 'Booking', 'Driving', 'Rights'] },
-  { n: 10, tier: 'T4', short: '毕业', title: '第 10 阶段：家庭育儿与文化毕业', sub: '终极通关', cta: '毕业测试 🎓', col: '#F59E0B', deep: '#D97706', ring: 'rgba(245,158,11,0.38)', ambient: 'radial-gradient(circle at 50% 0%, #FFFBEB 0%, #FFFFFF 68%)', xp: 40, propL: '🏆', propR: '🎓', chest: '毕业宝箱', end: '终极毕业测试', mascotImg: './assets/avatars/arara_grad_cutout.png', mascotName: '学士 Arara', buddy: 'sami', cheer: 'Parabéns! 距离流利毕业一步之遥！', sceneIdxs: [18, 26, 34, 39], enSubs: ['Family', 'Beauty', 'Kids', 'Culture'] }
+  { n: 1, tier: 'T1', short: '日常', title: '第 1 阶段：日常对话与高频表达', sub: '日常入门', cta: '开始测验 ⚡', col: '#58CC02', deep: '#46A302', ring: 'rgba(88,204,2,0.34)', ambient: 'radial-gradient(circle at 50% 0%, #ECFDF5 0%, #FFFFFF 68%)', xp: 15, propL: '🌴', propR: '☀️', chest: '限时宝箱', chestImg: './assets/avatars/parrot_chest_gold.png', end: '日常终点测试', mascotImg: './assets/avatars/parrot_s1_daily.png', mascotName: '活力 Arara', buddy: 'speaker', cheer: 'Bora lá! 每天 5 句轻松开口！', sceneIdxs: [0, 1, 2, 3], enSubs: ['Greetings', 'Intro', 'Café', 'Dining'] },
+  { n: 2, tier: 'T1', short: '美食', title: '第 2 阶段：美食点餐与集市采买', sub: '美食文化', cta: '开始点单 🍽️', col: '#FF9600', deep: '#DB7E00', ring: 'rgba(255,150,0,0.34)', ambient: 'radial-gradient(circle at 50% 0%, #FFF7ED 0%, #FFFFFF 68%)', xp: 18, propL: '🥐', propR: '☕', chest: '美食宝箱', chestImg: './assets/avatars/parrot_chest_gold.png', end: '美食终点测验', mascotImg: './assets/avatars/parrot_s2_chef.png', mascotName: '主厨 Arara', buddy: 'megaphone', cheer: 'Que delícia! 点杯拿铁配牛角包吧！', sceneIdxs: [4, 5, 6, 7], enSubs: ['Delivery', 'Market', 'Shopping', 'Time'] },
+  { n: 3, tier: 'T2', short: '出行', title: '第 3 阶段：城市出行与交通路线', sub: '出行指南', cta: '去乘车 🚇', col: '#1CB0F6', deep: '#1899D6', ring: 'rgba(28,176,246,0.34)', ambient: 'radial-gradient(circle at 50% 0%, #F0F9FF 0%, #FFFFFF 68%)', xp: 20, propL: '🚏', propR: '✈️', chest: '交通宝箱', chestImg: './assets/avatars/parrot_chest_blue.png', end: '出行终点测验', mascotImg: './assets/avatars/parrot_s3_travel.png', mascotName: '领航 Arara', buddy: 'speaker', cheer: 'Boa viagem! 戴上护目镜出发探索！', sceneIdxs: [8, 9, 10, 11], enSubs: ['Weather', 'Directions', 'Transit', 'Airport'] },
+  { n: 4, tier: 'T2', short: '度假', title: '第 4 阶段：酒店入住与海滩度假', sub: '度假休闲', cta: '去冲浪 🏄', col: '#10B981', deep: '#059669', ring: 'rgba(16,185,129,0.34)', ambient: 'radial-gradient(circle at 50% 0%, #ECFDF5 0%, #FFFFFF 68%)', xp: 22, propL: '🌴', propR: '🏄', chest: '海滩宝箱', chestImg: './assets/avatars/parrot_chest_gold.png', end: '度假终点测验', mascotImg: './assets/avatars/parrot_s4_surf.png', mascotName: '冲浪 Arara', buddy: 'party', cheer: 'Tudo joia! 戴上墨镜去里约海滩！', sceneIdxs: [12, 30, 31, 38], enSubs: ['Hotel', 'Beach', 'Cooking', 'Photos'] },
+  { n: 5, tier: 'T2', short: '居家', title: '第 5 阶段：购物集市与居家生活', sub: '日常生活', cta: '去购物 🛍️', col: '#C026D3', deep: '#9333EA', ring: 'rgba(192,38,211,0.34)', ambient: 'radial-gradient(circle at 50% 0%, #FAF5FF 0%, #FFFFFF 68%)', xp: 25, propL: '🛒', propR: '🏡', chest: '购物宝箱', chestImg: './assets/avatars/parrot_chest_purple.png', end: '居家终点测验', mascotImg: './assets/avatars/parrot_s5_shop.png', mascotName: '逛街 Arara', buddy: 'megaphone', cheer: 'Mãos à obra! 采购居家全搞定！', sceneIdxs: [13, 14, 27, 28], enSubs: ['Home', 'Repair', 'Laundry', 'Moving'] },
+  { n: 6, tier: 'T3', short: '娱乐', title: '第 6 阶段：社交聚会与桑巴音乐', sub: '文化艺术', cta: '去跳舞 💃', col: '#8B5CF6', deep: '#6D28D9', ring: 'rgba(139,92,246,0.34)', ambient: 'radial-gradient(circle at 50% 0%, #F5F3FF 0%, #FFFFFF 68%)', xp: 28, propL: '🎸', propR: '🎵', chest: '音乐宝箱', chestImg: './assets/avatars/parrot_chest_purple.png', end: '音乐终点测验', mascotImg: './assets/avatars/parrot_s6_samba.png', mascotName: '桑巴 Arara', buddy: 'party', cheer: 'Viva o samba! 跟着节拍嗨起来！', sceneIdxs: [21, 22, 23, 37], enSubs: ['Emotion', 'Social', 'Music', 'Party'] },
+  { n: 7, tier: 'T3', short: '职场', title: '第 7 阶段：工作职场与商务交流', sub: '职场商务', cta: '入职场 💼', col: '#2563EB', deep: '#1D4ED8', ring: 'rgba(37,99,235,0.34)', ambient: 'radial-gradient(circle at 50% 0%, #EFF6FF 0%, #FFFFFF 68%)', xp: 30, propL: '💻', propR: '📋', chest: '职场宝箱', chestImg: './assets/avatars/parrot_chest_blue.png', end: '职场终点测验', mascotImg: './assets/avatars/parrot_s7_biz.png', mascotName: '精英 Arara', buddy: 'teacher', cheer: 'Sucesso total! 职场会议自信发言！', sceneIdxs: [19, 20, 32, 33], enSubs: ['Phone', 'Work', 'Tech', 'Study'] },
+  { n: 8, tier: 'T3', short: '健康', title: '第 8 阶段：医疗健康与应急求助', sub: '健康生活', cta: '看医生 🏥', col: '#059669', deep: '#047857', ring: 'rgba(5,150,105,0.34)', ambient: 'radial-gradient(circle at 50% 0%, #ECFDF5 0%, #FFFFFF 68%)', xp: 32, propL: '🩺', propR: '💊', chest: '健康宝箱', chestImg: './assets/avatars/parrot_chest_med.png', end: '健康终点测验', mascotImg: './assets/avatars/parrot_s8_doctor.png', mascotName: '医师 Arara', buddy: 'speaker', cheer: 'Saúde em primeiro lugar! 应急不慌张！', sceneIdxs: [16, 24, 25, 35], enSubs: ['Health', 'Gym', 'Pets', 'Emergency'] },
+  { n: 9, tier: 'T4', short: '定居', title: '第 9 阶段：租房定居与银行开户', sub: '定居生活', cta: '看房子 🔑', col: '#65A30D', deep: '#4D7C0F', ring: 'rgba(101,163,13,0.34)', ambient: 'radial-gradient(circle at 50% 0%, #F7FEE7 0%, #FFFFFF 68%)', xp: 35, propL: '🔑', propR: '🏦', chest: '定居宝箱', chestImg: './assets/avatars/parrot_chest_gold.png', end: '定居终点测验', mascotImg: './assets/avatars/parrot_s9_home.png', mascotName: '定居 Arara', buddy: 'megaphone', cheer: 'Tudo certo! 租房开户一把罩！', sceneIdxs: [15, 17, 29, 36], enSubs: ['Bank', 'Booking', 'Driving', 'Rights'] },
+  { n: 10, tier: 'T4', short: '毕业', title: '第 10 阶段：文化深度游与终极通关', sub: '终极通关', cta: '毕业测试 🎓', col: '#F59E0B', deep: '#D97706', ring: 'rgba(245,158,11,0.38)', ambient: 'radial-gradient(circle at 50% 0%, #FFFBEB 0%, #FFFFFF 68%)', xp: 40, propL: '🏆', propR: '🎓', chest: '毕业宝箱', chestImg: './assets/avatars/parrot_chest_gold.png', end: '终极毕业测试', mascotImg: './assets/avatars/parrot_s10_grad.png', mascotName: '学士 Arara', buddy: 'trophy', cheer: 'Parabéns! 距离流利毕业一步之遥！', sceneIdxs: [18, 26, 34, 39], enSubs: ['Family', 'Beauty', 'Kids', 'Culture'] }
 ];
 
 export function getLevelAraraImg(lv = 1) {
-  if (lv >= 10) return './assets/avatars/arara_grad_cutout.png';
-  if (lv >= 8) return './assets/avatars/arara_bank_cutout.png';
-  if (lv >= 6) return './assets/avatars/arara_biz_cutout.png';
-  if (lv >= 4) return './assets/avatars/arara_samba_cutout.png';
-  if (lv >= 2) return './assets/avatars/arara_travel_cutout.png';
-  return './assets/avatars/arara_cutout.png';
+  if (lv >= 10) return './assets/avatars/parrot_s10_grad.png';
+  if (lv >= 8) return './assets/avatars/parrot_s9_home.png';
+  if (lv >= 6) return './assets/avatars/parrot_trophy.png';
+  if (lv >= 4) return './assets/avatars/parrot_s6_samba.png';
+  if (lv >= 2) return './assets/avatars/parrot_s3_travel.png';
+  return './assets/avatars/parrot_s1_daily.png';
 }
 
 export function renderAraraPose(src, size = 96, alt = 'Arara') {
-  return `<img src="${src || './assets/avatars/arara_cutout.png'}" onerror="this.onerror=null;this.src='./assets/avatars/arara_cutout.png'" alt="${esc(alt)}" width="${size}" height="${size}" style="width:${size}px;height:${size}px;object-fit:contain"/>`;
+  return `<img src="${src || './assets/avatars/parrot_s1_daily.png'}" onerror="this.onerror=null;this.src='./assets/avatars/parrot_s1_daily.png'" alt="${esc(alt)}" width="${size}" height="${size}" style="width:${size}px;height:${size}px;object-fit:contain"/>`;
 }
 
 export function renderV9TopBar({ course, profile, isStandalone }) {
@@ -160,7 +160,7 @@ export function renderV9StageMap({ course, stageIdx, allSentences, metaMap, prof
     ${isBr ? `
       <button class="cit-entry-card" style="margin-bottom:10px" data-action="tab" data-val="citizenship">
         <div style="display:flex;align-items:center;gap:11px;min-width:0">
-          <img src="./assets/ui/emblem_celpe.png" alt="Celpe-Bras" class="ui-emblem" width="44" height="44"/>
+          <img src="./assets/avatars/parrot_s10_grad.png" alt="Celpe-Bras" width="48" height="48" style="width:48px;height:48px;object-fit:contain;flex-shrink:0"/>
           <div style="min-width:0">
             <div class="cit-entry-badge">${course.flag}<span>巴西入籍 · Celpe-Bras</span></div>
             <div style="font-size:14.5px;font-weight:900;color:#1F3D2B">口试 / 议题 / 写作模板 / 盲听（${citDone}/${citTotal}）</div>
@@ -189,22 +189,22 @@ export function renderV9StageMap({ course, stageIdx, allSentences, metaMap, prof
         )}
         ${connectorSvg(true, doneCnt >= 1)}
 
-        <!-- 3D Golden Oak Treasure Chest Row (Zero Metal Square Box!) -->
+        <!-- 4 Color-Coded Reference Treasure Chests (Gold / Blue / Purple / Medical) -->
         <div class="v9-map-row shift-l" style="min-height:106px">
           <button class="chest-node-btn ${chestState}" data-action="v9-claim-chest" data-lang="${course.id}" data-key="${chestKey}" data-stage="${st.n}" data-done="${doneCnt}">
             ${chestState === 'unopened' ? `<span class="chest-aura"></span><span class="chest-sp sp1">✨</span><span class="chest-sp sp2">🌟</span><span class="chest-sp sp3">💎</span>` : ''}
             ${chestState === 'locked' ? `<span class="chest-lock-badge">🔒</span>` : ''}
-            <img src="./assets/avatars/arara_chest_cutout.png" alt="${esc(st.chest)}" class="v9-chest-img" width="96" height="96"/>
+            <img src="${st.chestImg || './assets/avatars/parrot_chest_gold.png'}" alt="${esc(st.chest)}" class="v9-chest-img" width="96" height="96"/>
             <span class="chest-label">${chestState === 'opened' ? '✓ 已开启' : chestState === 'unopened' ? `🎁 ${st.chest} +50💎` : `🔒 ${doneCnt}/2 场景解锁`}</span>
           </button>
-          <div class="v9-map-buddy" title="学习伙伴助威">${renderCharacter(st.buddy || 'sami', 'cheer', 78)}</div>
+          <div class="v9-map-buddy" title="绿鹦鹉伙伴助威">${renderCharacter(st.buddy || 'speaker', 'cheer', 78)}</div>
         </div>
 
         ${connectorSvg(false, doneCnt >= 2)}
         ${renderNode(enriched[2], '', `<span class="v9-map-prop" style="left:7%;bottom:18px">${st.propL}</span>`, '')}
         ${connectorSvg(true, doneCnt >= 3)}
 
-        <!-- Scene 4 + Storybook Fortress Castle Endpoint (Boss Battle!) -->
+        <!-- Scene 4 + Golden Laurel Fortress Castle Endpoint (Boss Battle!) -->
         <div class="v9-map-row" style="justify-content:space-around">
           <div class="v9-node-wrap">
             <button class="v9-circle-node ${enriched[3].stateKind === 'pending' ? 'pending' : ''}" style="--st-col:${st.col};--st-deep:${st.deep}" ${makeLaunchAttrs(enriched[3])}>
@@ -217,7 +217,7 @@ export function renderV9StageMap({ course, stageIdx, allSentences, metaMap, prof
 
           <button class="v9-castle-btn" data-action="v8-start-lab" data-mode="boss" title="开启本阶段 Boss 终极战">
             <span class="v9-castle-flag">${course.flag}</span>
-            <img src="./assets/avatars/arara_castle_cutout.png" alt="${esc(st.end)}" class="v9-castle-img" width="96" height="96"/>
+            <img src="./assets/avatars/parrot_castle_gold.png" alt="${esc(st.end)}" class="v9-castle-img" width="96" height="96"/>
             <span class="v9-node-zh" style="margin-top:2px">${esc(st.end)}</span>
             <span class="c-tag" style="background:#FEF3C7;color:#92400E">⚔️ Boss 终极战</span>
           </button>
@@ -289,7 +289,9 @@ export function renderV9GamesHub({ course, profile, gameGroup, totalPts, rank })
         <h1>小游戏 & 语法竞技场</h1>
         <div class="v9-stage-hero-sub">${rank.label} · 总积分 ${totalPts} · 24 种不重复玩法</div>
       </div>
-      ${renderAraraPose('./assets/avatars/arara_boss_cutout.png', 74, 'Arara Boss')}
+      <button style="padding:0;flex-shrink:0" data-action="v9-pet-arara" data-cheer="24 种语法街机与 Boss 战，快来刷新最高纪录！" data-lang="${course.id}">
+        ${renderAraraPose('./assets/avatars/parrot_party.png', 82, 'Arara 派对')}
+      </button>
     </div>
 
     <div class="v9-stage-strip">
@@ -392,7 +394,7 @@ export function renderV9FurnaceHub({ course, isBr, subTab, wrongLog, errFilterSc
   return `
     <div class="v9-error-hero">
       <button style="padding:0;flex-shrink:0" data-action="v9-pet-arara" data-cheer="医师 Arara 专治易错盲区，复诊一遍记得超牢！" data-lang="${course.id}">
-        ${renderAraraPose('./assets/avatars/arara_doctor_cutout.png', 86, '医师 Arara')}
+        ${renderAraraPose('./assets/avatars/parrot_s8_doctor.png', 86, '医师 Arara')}
       </button>
       <div style="flex:1;min-width:0">
         <h1>错题急救诊所 · Caderno de Erros</h1>
@@ -447,7 +449,7 @@ export function renderV9CallOverlay(ac, hasRec, formatClockFn) {
                 <div class="v9-chat-me-top">${renderClickableWords(m.pt, ac.lang)}</div>
                 <div class="v9-chat-me-bot"><span class="rp-zh-hl">${esc(m.zh)}</span></div>
               </div>
-              ${renderAraraPose('./assets/avatars/arara_cutout.png', 40, '你')}
+              ${renderAraraPose('./assets/avatars/parrot_megaphone.png', 42, '你')}
             </div>
           `).join('')}
         </div>
@@ -611,7 +613,7 @@ export function renderV9ProfileView({ course, profile, items, cards, stats, achi
           const own = cards.collected.find(x => x.id === c.id);
           const r = rarityConfig[c.rarity];
           return `<div class="badge-tile ${own ? '' : 'locked'}" style="${own ? `background:${r.bg};border-color:${r.color}` : ''}">
-            <div style="height:34px;display:flex;align-items:center;justify-content:center">${own ? (c.id === 'c_toucan' ? renderAraraPose('./assets/avatars/arara_cutout.png', 34) : `<span style="font-size:24px">${c.icon}</span>`) : `<span style="font-size:24px">❓</span>`}</div>
+            <div style="height:34px;display:flex;align-items:center;justify-content:center">${own ? (c.id === 'c_toucan' ? renderAraraPose('./assets/avatars/parrot_s1_daily.png', 34) : `<span style="font-size:24px">${c.icon}</span>`) : `<span style="font-size:24px">❓</span>`}</div>
             <div style="font-size:11.5px;font-weight:900">${own ? esc(c.name) : '未解锁'}</div>
           </div>`;
         }).join('')}
@@ -676,9 +678,9 @@ export function renderV9VictoryCard({ ses, acc, isBlitz, prevBest }) {
   const wrongCnt = (ses.wrongs || []).length;
   const comboBonus = (ses.maxCombo || 0) * 2;
   const ribbonText = acc >= 95 ? 'PERFEITO! 完美过关' : acc >= 75 ? 'EXCELENTE! 干得漂亮' : 'BOM TRABALHO! 继续加油';
-  const mascot = isBlitz ? './assets/avatars/arara_boss_cutout.png'
-    : stars === 3 ? './assets/avatars/arara_samba_cutout.png'
-    : './assets/avatars/arara_grad_cutout.png';
+  const mascot = isBlitz ? './assets/avatars/parrot_party.png'
+    : stars === 3 ? './assets/avatars/parrot_victory.png'
+    : './assets/avatars/parrot_trophy.png';
   const starSvg = (lit, cls, sz) => `<svg class="v9-star-svg ${cls} ${lit ? '' : 'dim'}" width="${sz}" height="${sz}" viewBox="0 0 64 64" fill="none" aria-hidden="true">
     <path d="M32 4L40.2 21.1L59 23.6L45.2 36.7L48.7 55.4L32 46.3L15.3 55.4L18.8 36.7L5 23.6L23.8 21.1L32 4Z" fill="url(#v9sg)" stroke="#D97706" stroke-width="3.2" stroke-linejoin="round"/>
     <defs><linearGradient id="v9sg" x1="12" y1="6" x2="52" y2="56"><stop stop-color="#FEF08A"/><stop offset="0.5" stop-color="#FACC15"/><stop offset="1" stop-color="#F59E0B"/></linearGradient></defs>
@@ -721,9 +723,8 @@ export function renderV9ChestModal({ unitNo, gems, shards, xp }) {
   return `<div class="modal-bg" data-action="close-modal-bg"><div class="modal-card chest-modal" style="overflow:hidden;position:relative">
     <div class="v9-sunburst-bg" style="top:-80px"></div>
     <span class="c-tag" style="position:relative;z-index:2;background:#FFC800;color:#5C4300">🎁 BAÚ DE RECOMPENSA · 第 ${unitNo} 阶段宝箱</span>
-    <div class="v9-chest-duo-stage">
-      <img src="./assets/avatars/arara_samba_cutout.png" alt="Arara 惊喜" class="v9-peeker" width="96" height="96"/>
-      <img src="./assets/avatars/arara_chest_cutout.png" alt="黄金宝箱" class="v9-chest-front" width="112" height="112"/>
+    <div style="position:relative;z-index:2;display:flex;justify-content:center;margin:8px 0 4px">
+      <img src="./assets/avatars/parrot_chest_open.png" alt="开启神秘宝箱" width="168" height="168" style="width:168px;height:168px;object-fit:contain;filter:drop-shadow(0 10px 18px rgba(180,83,9,0.22));animation:v9PeekPop 0.6s var(--ease-spring) both"/>
     </div>
     <h2 style="position:relative;z-index:2;margin:0 0 6px;font-size:23px;color:#0F172A">开启神秘黄金宝箱！</h2>
     <div style="position:relative;z-index:2;text-align:left;margin:10px 0 12px">
