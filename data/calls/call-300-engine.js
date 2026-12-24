@@ -376,9 +376,9 @@ const EXTRA_LANG_DOMAINS = {
 // 60 大主题原型 × 5 细分话题 = 精确 300 套实景通话（Y1: 100 / Y2: 100 / Y3: 100）
 const CALL_ARCHETYPES = [
   // === Y1 生存 (20 组 × 5 = 100 套) ===
-  { y: 1, t: 'T1', scIdx: 2,  ico: '☕', role: '咖啡师',   ava: 'parrot_call_barista.png', incoming: false, topics: ['咖啡馆早间点单', '定制燕麦拿铁少冰', '甜品柜挑选羊角包', '打包两杯美式带走', '堂食询问Wi-Fi密码'] },
-  { y: 1, t: 'T1', scIdx: 10, ico: '🚕', role: '司机',     ava: 'parrot_call_driver.png',  incoming: false, topics: ['打电话协调网约车', '机场到达层确认车牌', '雨天改约路口上车', '请司机走快速路', '下车核对行李物品'] },
-  { y: 1, t: 'T1', scIdx: 4,  ico: '🛵', role: '骑手',     ava: 'parrot_call_rider.png',   incoming: true,  topics: ['接听外卖小哥电话', '告知门禁取餐密码', '拜托放楼下门卫处', '核对少送的一份饮料', '临时修改收餐地址'] },
+  { y: 1, t: 'T1', scIdx: 2,  ico: '☕', role: '咖啡师',   ava: 'parrot_barista_hd.png', incoming: false, topics: ['咖啡馆早间点单', '定制燕麦拿铁少冰', '甜品柜挑选羊角包', '打包两杯美式带走', '堂食询问Wi-Fi密码'] },
+  { y: 1, t: 'T1', scIdx: 10, ico: '🚕', role: '司机',     ava: 'parrot_driver_hd.png',  incoming: false, topics: ['打电话协调网约车', '机场到达层确认车牌', '雨天改约路口上车', '请司机走快速路', '下车核对行李物品'] },
+  { y: 1, t: 'T1', scIdx: 4,  ico: '🛵', role: '骑手',     ava: 'parrot_rider_hd.png',   incoming: true,  topics: ['接听外卖小哥电话', '告知门禁取餐密码', '拜托放楼下门卫处', '核对少送的一份饮料', '临时修改收餐地址'] },
   { y: 1, t: 'T1', scIdx: 3,  ico: '🍽️', role: '餐厅领班', ava: 'parrot_s2_chef.png',      incoming: false, topics: ['电话预订周五晚餐', '询问招牌菜与忌口', '确认靠窗四人位', '到店前通知稍晚十分钟', '咨询儿童座椅与停车'] },
   { y: 1, t: 'T1', scIdx: 5,  ico: '🛒', role: '超市店员', ava: 'parrot_s5_shop.png',      incoming: false, topics: ['询问生鲜补货时间', '预订整箱新鲜水果', '核对超市配送清单', '咨询会员折扣积分', '寻找无糖燕麦片货架'] },
   { y: 1, t: 'T1', scIdx: 6,  ico: '🛍️', role: '门店顾问', ava: 'parrot_s5_shop.png',      incoming: false, topics: ['电话留货大一号外套', '询问周末折扣活动', '确认退换货小票要求', '咨询礼品包装服务', '核对门店营业时间'] },
@@ -394,7 +394,7 @@ const CALL_ARCHETYPES = [
   { y: 1, t: 'T1', scIdx: 27, ico: '🧺', role: '干洗店员', ava: 'parrot_s5_shop.png',      incoming: false, topics: ['电话询问西装干洗价', '沟通衬衫领口去渍', '预约上门收送厚被褥', '确认周五取衣时间', '加急24小时熨烫服务'] },
   { y: 1, t: 'T1', scIdx: 26, ico: '💇', role: '发型师',   ava: 'parrot_wand.png',         incoming: false, topics: ['预约周六剪发修发尾', '沟通洗吹自然造型', '询问染发护发套餐价', '临时推迟半小时到店', '推荐适合日常短发'] },
   { y: 1, t: 'T1', scIdx: 25, ico: '🐶', role: '宠物美容师', ava: 'parrot_s8_doctor.png',  incoming: false, topics: ['预约小狗洗澡修毛', '询问宠物寄养周末价', '预约兽医年度疫苗', '核对驱虫药领取时间', '确认接回毛孩子时间'] },
-  { y: 1, t: 'T1', scIdx: 29, ico: '⛽', role: '租车顾问', ava: 'parrot_call_driver.png',  incoming: false, topics: ['预约周末自驾小车', '确认满油还车与保险', '询问高速自动缴费卡', '报修雨刷器与胎压', '办理机场异地还车'] },
+  { y: 1, t: 'T1', scIdx: 29, ico: '⛽', role: '租车顾问', ava: 'parrot_driver_hd.png',  incoming: false, topics: ['预约周末自驾小车', '确认满油还车与保险', '询问高速自动缴费卡', '报修雨刷器与胎压', '办理机场异地还车'] },
   { y: 1, t: 'T1', scIdx: 38, ico: '📸', role: '旅拍摄影师', ava: 'parrot_s4_surf.png',    incoming: false, topics: ['预约老城日落跟拍', '沟通穿搭风格与路线', '确认精修照片交付日', '雨天调整室内备选地', '加订全家福合影套餐'] },
 
   // === Y2 职场生活 (20 组 × 5 = 100 套) ===
@@ -406,7 +406,7 @@ const CALL_ARCHETYPES = [
   { y: 2, t: 'T2', scIdx: 20, ico: '💼', role: '项目主管', ava: 'parrot_s7_biz.png',       incoming: true,  topics: ['早会同步项目排期', '紧急协调客户新需求', '推迟周三评审会半小时', '汇报本周关键数据报表', '确认季度上线里程碑'] },
   { y: 2, t: 'T2', scIdx: 20, ico: '🤝', role: '面试官',   ava: 'parrot_s7_biz.png',       incoming: true,  topics: ['电话初面自我介绍', '阐述过往核心项目经验', '询问远程混合办公制度', '沟通期望薪资与入职日', '确认终面视频链接'] },
   { y: 2, t: 'T2', scIdx: 19, ico: '📞', role: '商务客户', ava: 'parrot_s7_biz.png',       incoming: true,  topics: ['信号不好请放慢语速', '逐字核对邮箱与拼写', '会后补发文字纪要确认', '婉拒推销并礼貌挂断', '约下周二视频复盘'] },
-  { y: 2, t: 'T2', scIdx: 28, ico: '📦', role: '搬家领队', ava: 'parrot_call_rider.png',   incoming: false, topics: ['预约跨区搬家厢货车', '确认钢琴与易碎品打包', '核对新小区电梯预约', '寄送跨国包裹查询单号', '申报快递破损理赔'] },
+  { y: 2, t: 'T2', scIdx: 28, ico: '📦', role: '搬家领队', ava: 'parrot_rider_hd.png',   incoming: false, topics: ['预约跨区搬家厢货车', '确认钢琴与易碎品打包', '核对新小区电梯预约', '寄送跨国包裹查询单号', '申报快递破损理赔'] },
   { y: 2, t: 'T2', scIdx: 32, ico: '📱', role: '运营商客服', ava: 'parrot_headphones.png', incoming: false, topics: ['办理本地手机流量卡', '升级千兆家庭光纤宽带', '查询国际漫游资费包', '取消多余增值扣费项', '携号转网核对验证码'] },
   { y: 2, t: 'T2', scIdx: 24, ico: '🏋️', role: '健身私教', ava: 'parrot_fighter.png',      incoming: false, topics: ['预约首节体测体验课', '定制每周三次增肌计划', '临时调整周四训练时间', '咨询团课瑜伽与泳池', '办理寒暑假停卡顺延'] },
   { y: 2, t: 'T2', scIdx: 33, ico: '🎓', role: '教务老师', ava: 'parrot_teacher.png',      incoming: false, topics: ['报名晚间口语进阶班', '测试定级分班预约', '请假一次申请补课录像', '咨询语言等级考试报名', '领取结业证书与成绩单'] },
@@ -414,8 +414,8 @@ const CALL_ARCHETYPES = [
   { y: 2, t: 'T2', scIdx: 18, ico: '👨‍👩‍👧', role: '家政阿姨', ava: 'parrot_s9_home.png',    incoming: false, topics: ['预约每周一次深度保洁', '沟通厨房油烟重点清洁', '临时增加擦窗与换床单', '确认门锁临时密码时间', '节假日调整上门日期'] },
   { y: 2, t: 'T2', scIdx: 20, ico: '🧾', role: '会计师',   ava: 'parrot_cash.png',         incoming: false, topics: ['咨询年度个税申报截止', '核对自由职业发票开具', '提交租房抵税凭证清单', '查询退税款项预计到账', '预约报税前资料复核'] },
   { y: 2, t: 'T2', scIdx: 15, ico: '🛡️', role: '保险顾问', ava: 'parrot_scale.png',        incoming: false, topics: ['咨询家庭医疗险方案', '比较租房财产险理赔额', '核对出境旅游险保障单', '提交门诊发票在线报销', '办理保单自动续费调整'] },
-  { y: 2, t: 'T2', scIdx: 14, ico: '🪑', role: '家具配送', ava: 'parrot_call_rider.png',   incoming: true,  topics: ['确认沙发大件送货时段', '沟通现场安装书桌费用', '发现桌面划痕协商换货', '确认旧家具顺带回收', '核对收货签字保修卡'] },
-  { y: 2, t: 'T2', scIdx: 29, ico: '🚗', role: '汽修厂长', ava: 'parrot_call_driver.png',  incoming: false, topics: ['预约一万公里常规保养', '报修刹车异响安全检查', '核对更换机油滤芯报价', '询问下午能否提车回家', '确认年检尾气检测流程'] },
+  { y: 2, t: 'T2', scIdx: 14, ico: '🪑', role: '家具配送', ava: 'parrot_rider_hd.png',   incoming: true,  topics: ['确认沙发大件送货时段', '沟通现场安装书桌费用', '发现桌面划痕协商换货', '确认旧家具顺带回收', '核对收货签字保修卡'] },
+  { y: 2, t: 'T2', scIdx: 29, ico: '🚗', role: '汽修厂长', ava: 'parrot_driver_hd.png',  incoming: false, topics: ['预约一万公里常规保养', '报修刹车异响安全检查', '核对更换机油滤芯报价', '询问下午能否提车回家', '确认年检尾气检测流程'] },
   { y: 2, t: 'T2', scIdx: 20, ico: '💻', role: 'IT支持',   ava: 'parrot_headphones.png',   incoming: false, topics: ['求助公司VPN连不上', '重置办公邮箱双因素验证', '申请开通新项目权限', '报修笔记本电池鼓包', '预约会议室投影仪调试'] },
   { y: 2, t: 'T2', scIdx: 12, ico: '🏢', role: '物业经理', ava: 'parrot_s9_home.png',      incoming: false, topics: ['申请补办小区门禁卡', '报备周末装修施工时间', '预约公共烧烤露台场地', '咨询地下车位月租排队', '核对本月水电公摊账单'] },
 
@@ -522,9 +522,9 @@ export function getCallsCatalogForLang(lang = 'pt-BR') {
 
   if (lang === 'pt-BR') {
     const VOICE_CALL_OUTFIT_MAP = {
-      call_cafe:            { ava: 'parrot_call_barista.png', scIdx: 2 },
-      call_uber:            { ava: 'parrot_call_driver.png',  scIdx: 10 },
-      call_ifood:           { ava: 'parrot_call_rider.png',   scIdx: 4 },
+      call_cafe:            { ava: 'parrot_barista_hd.png', scIdx: 2 },
+      call_uber:            { ava: 'parrot_driver_hd.png',  scIdx: 10 },
+      call_ifood:           { ava: 'parrot_rider_hd.png',   scIdx: 4 },
       call_rent:            { ava: 'parrot_s9_home.png',      scIdx: 13 },
       call_doctor:          { ava: 'parrot_s8_doctor.png',    scIdx: 16 },
       call_friend:          { ava: 'parrot_party.png',        scIdx: 22 },
@@ -537,13 +537,13 @@ export function getCallsCatalogForLang(lang = 'pt-BR') {
       call_airport_luggage: { ava: 'parrot_s3_travel.png',    scIdx: 11 },
       call_sim:             { ava: 'parrot_headphones.png',   scIdx: 32 },
       call_barber:          { ava: 'parrot_wand.png',         scIdx: 26 },
-      call_post:            { ava: 'parrot_call_rider.png',   scIdx: 28 },
+      call_post:            { ava: 'parrot_rider_hd.png',   scIdx: 28 },
       call_gym:             { ava: 'parrot_fighter.png',      scIdx: 24 },
       call_train:           { ava: 'parrot_s3_travel.png',    scIdx: 10 },
       call_plumber:         { ava: 'parrot_s9_home.png',      scIdx: 14 },
       call_refund:          { ava: 'parrot_cash.png',         scIdx: 36 },
       call_neighbor:        { ava: 'parrot_s9_home.png',      scIdx: 13 },
-      call_car_rental:      { ava: 'parrot_call_driver.png',  scIdx: 29 },
+      call_car_rental:      { ava: 'parrot_driver_hd.png',  scIdx: 29 },
       call_pet:             { ava: 'parrot_s8_doctor.png',    scIdx: 25 },
       call_client:          { ava: 'parrot_s7_biz.png',       scIdx: 20 },
       call_risk:            { ava: 'parrot_s7_biz.png',       scIdx: 20 },

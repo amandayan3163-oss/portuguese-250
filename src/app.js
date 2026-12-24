@@ -4870,7 +4870,7 @@ function buildMiniStoryFromCall(call) {
     opts,
     tip: r.hint || '结合上下文选择最自然的母语表达！',
     lines: [
-      { who: call.partner, ava: call.avatarImg || './assets/avatars/parrot_call_barista.png', pt: t.partner_pt, zh: t.partner_zh },
+      { who: call.partner, ava: call.avatarImg || './assets/avatars/parrot_barista_hd.png', pt: t.partner_pt, zh: t.partner_zh },
       { who: '你', ava: './assets/avatars/parrot_megaphone.png', blank: true, before, after, zh: r.zh }
     ]
   };

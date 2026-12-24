@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'pt250-v14.4.4';
+const CACHE_VERSION = 'pt250-v14.5.0';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -34,9 +34,11 @@ const SHELL_ASSETS = [
   './assets/avatars/parrot_wand.png',
   './assets/avatars/parrot_fighter.png',
   './assets/avatars/parrot_bubbles.png',
-  './assets/avatars/parrot_call_barista.png',
-  './assets/avatars/parrot_call_driver.png',
-  './assets/avatars/parrot_call_rider.png',
+  './assets/avatars/parrot_barista_hd.png',
+  './assets/avatars/parrot_driver_hd.png',
+  './assets/avatars/parrot_rider_hd.png',
+  './assets/avatars/parrot_duel_boss_hd.png',
+  './assets/avatars/parrot_flash_hd.png',
   './assets/heroes/hero_pt_br_v14.jpg',
   './assets/heroes/hero_en_us.jpg',
   './assets/heroes/hero_es_es.jpg',
@@ -62,8 +64,6 @@ const SHELL_ASSETS = [
   './assets/ui/call_hero_stadium.png',
   './assets/ui/furnace_hero_clinic.png',
   './assets/ui/games_hero_arcade.png',
-  './assets/avatars/parrot_game_boss.png',
-  './assets/avatars/parrot_game_flash.png',
   './assets/avatars/parrot_chest_open.png',
   './assets/avatars/parrot_chest_gold.png',
   './assets/avatars/parrot_chest_blue.png',
