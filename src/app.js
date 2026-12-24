@@ -798,8 +798,8 @@ function renderAltCourseLearnTab(course) {
   const tierPills = POLYGLOT_TIERS.map(t => {
     const isAct = t.tier === activeTier;
     const cols = TIER_PILL_COLORS[t.tier] || ['#EDF8EE', '#CBE8CD', '#256430'];
-    const style = isAct ? `background:${cols[0]};border-color:${cols[1]};color:${cols[2]};font-weight:900` : '';
-    return `<button class="tier-pill ${isAct ? 'active' : ''}" style="${style}" data-action="switch-poly-tier" data-tier="${t.tier}">${t.tier} ${t.name}<small>10场景</small></button>`;
+    const style = isAct ? `background:${cols[0]};border:1.5px solid ${cols[1]};color:${cols[2]}` : '';
+    return `<button class="t-pill ${isAct ? 'active' : ''}" style="${style}" data-action="switch-poly-tier" data-tier="${t.tier}">${t.tier} · ${t.name}</button>`;
   }).join('');
 
   const visibleScenes = state.expandPolyLessons ? tierObj.scenes : tierObj.scenes.slice(0, 4);
@@ -881,7 +881,7 @@ function renderAltCourseLearnTab(course) {
   }).join('');
 
   return `
-    <div class="tier-pills">${tierPills}</div>
+    <div class="tier-strip">${tierPills}</div>
     <div class="hero-banner" style="background:${course.pastel.bg};border:1.5px solid ${course.pastel.bd};border-bottom:1.5px solid ${course.pastel.bd};box-shadow:none;color:${course.pastel.ink}">
       <div class="hero-top-row">
         <div style="flex:1;min-width:0">
@@ -912,7 +912,7 @@ function renderAltCourseLearnTab(course) {
       </div>
     ` : ''}
     ${pack ? `
-      <div class="snake-path">${rowsHtml}</div>
+      <div class="snake-area">${rowsHtml}</div>
       <div style="text-align:center;margin:10px 0 18px">
         <button class="d-btn d-btn-ghost d-btn-sm" style="min-width:220px" data-action="toggle-more-poly">
           ${state.expandPolyLessons ? `收起至前 4 单元（当前 10/10）` : `展开本阶段全部 40 节微课（还有 6 个场景） ▾`}
@@ -921,13 +921,8 @@ function renderAltCourseLearnTab(course) {
     ` : ''}
   `;
 }
-      </div>
-    ` : ''}
-    <div class="snake-area">${rowsHtml}</div>
-  `;
-}
 
-// === TAB 1: 学习（多语言统一入口：巴西葡语 / 实用英语 / 欧洲葡语）===
+// === TAB 1: 学习（11 门语言统一入口）===
 function renderLearnTab(stats) {
   if (state.activeCourse !== 'pt-BR') {
     return renderAltCourseLearnTab(getCourseInfo());
