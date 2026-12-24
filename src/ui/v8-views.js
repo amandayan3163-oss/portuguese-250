@@ -976,7 +976,7 @@ export function renderV8LabOverlay(lab, course, profile = {}) {
           return `<button class="v12-maze-opt ${isOk ? 'picked' : ''}" style="${isBad ? 'border-color:#FCA5A5;background:#FFF5F5;opacity:0.62' : ''}" data-action="v8-maze-pick" data-val="${esc(o.v)}">
             ${isOk ? `<span class="v11-check-dot">✓</span>` : isBad ? `<span class="v11-check-dot" style="background:#EF4444">×</span>` : ''}
             <strong>🔊 ${esc(o.v)}</strong>
-            <small>${esc(o.s || '')}</small>
+            <small>${(solved || isBad) ? esc(o.s || '') : '点击试路听音'}</small>
           </button>`;
         }).join('')}
       </div>
