@@ -1336,13 +1336,13 @@ function renderProfileTab(stats) {
   const dayInfo = getDayPlan(getJourneyDay(state.profile));
 
   return `
-    <div class="hero-banner">
+    <div class="hero-banner" style="background:#F1FAF4;border:1.5px solid #CBEAD6;border-bottom:1.5px solid #CBEAD6;box-shadow:none;color:#1F3D2B">
       <div style="display:flex;align-items:center;gap:15px">
         ${renderCharacter('bobo', 'cheer', 96)}
         <div>
-          <div class="hero-lv-ribbon"><span>🏆 个人拍组档案</span><span>·</span><span>第 ${dayInfo.day} 天</span></div>
-          <h1 style="margin:5px 0 3px">葡语探险家 · Lv.${Math.floor((state.profile.xp || 0) / 100) + 1}</h1>
-          <p style="margin:0;font-size:13px">累计 <strong>${state.profile.xp || 0} XP</strong> · 最高连击 <strong>${state.profile.best_streak || 0} 天</strong> · 通话 <strong>${state.profile.calls_completed || 0} 次</strong></p>
+          <div class="hero-lv-ribbon" style="background:#FFF4C7;color:#6E5000"><span>🏆 个人拍组档案</span><span>·</span><span>第 ${dayInfo.day} 天</span></div>
+          <h1 style="margin:5px 0 3px;color:#1F3D2B">葡语探险家 · Lv.${Math.floor((state.profile.xp || 0) / 100) + 1}</h1>
+          <p style="margin:0;font-size:13px;color:#52725F">累计 <strong>${state.profile.xp || 0} XP</strong> · 最高连击 <strong>${state.profile.best_streak || 0} 天</strong> · 通话 <strong>${state.profile.calls_completed || 0} 次</strong></p>
         </div>
       </div>
     </div>
