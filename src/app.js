@@ -556,6 +556,24 @@ function renderRightWidgets(stats) {
   `;
 }
 
+function getUnitChestProgress(tier, unitNo) {
+  const tierList = state.tierData.get(tier) || [];
+  const startLesson = (unitNo - 1) * 10;
+  let done = 0;
+  let req = 0;
+  for (let j = 0; j < 5; j++) {
+    const startIdx = (startLesson + j) * 5;
+    if (startIdx >= tierList.length) break;
+    req++;
+    const slice = tierList.slice(startIdx, startIdx + 5);
+    const pct = getSlicePct(slice);
+    const key = `${tier}_${startIdx}`;
+    const stars = Math.max(state.profile.node_stars?.[key] || 0, pct >= 90 ? 3 : pct >= 55 ? 2 : pct >= 20 ? 1 : 0);
+    if (stars >= 1) done++;
+  }
+  return { done, req, unlocked: req > 0 && done >= req };
+}
+
 // === TAB 1: 学习（多邻国卡通蛇形关卡 + 星级复习）===
 function renderLearnTab(stats) {
   const dayInfo = getDayPlan(getJourneyDay(state.profile));
@@ -696,13 +714,16 @@ function renderLearnTab(stats) {
       ` : showChar ? `
         <div class="side-mascot ${sideClass}">${renderCharacter(sideMascotKey, 'cheer', 68)}<span class="mascot-bubble">${mascotQuotes[k % 4]}</span></div>
       ` : '';
+      const chestProg = rowInUnit === 5 ? getUnitChestProgress(tierObj.tier, n.unitNo) : null;
+      const chestState = chestOpened ? 'opened' : (chestProg?.unlocked ? 'unopened' : 'locked');
       const chestRow = rowInUnit === 5 ? `
         <div class="snake-row chest-row">
           <div class="node-box off-${offs[(k + 2) % offs.length]}">
-            <button class="chest-node-btn ${chestOpened ? 'opened' : 'unopened'}" data-action="claim-unit-chest" data-key="${chestKey}" data-unit="${n.unitNo}">
-              ${chestOpened ? '' : `<span class="chest-aura"></span><span class="chest-sp sp1">✨</span><span class="chest-sp sp2">🌟</span><span class="chest-sp sp3">✨</span>`}
+            <button class="chest-node-btn ${chestState}" data-action="claim-unit-chest" data-key="${chestKey}" data-tier="${tierObj.tier}" data-unit="${n.unitNo}">
+              ${chestState === 'unopened' ? `<span class="chest-aura"></span><span class="chest-sp sp1">✨</span><span class="chest-sp sp2">🌟</span><span class="chest-sp sp3">✨</span>` : ''}
+              ${chestState === 'locked' ? `<span class="chest-lock-badge">🔒</span>` : ''}
               <img src="./assets/ui/emblem_box.png" alt="单元惊喜宝箱" class="ui-emblem chest-img" width="108" height="108"/>
-              <span class="chest-label">${chestOpened ? '✓ 已开启' : '🎁 惊喜宝箱 +20💎'}</span>
+              <span class="chest-label">${chestState === 'opened' ? '✓ 已开启' : chestState === 'unopened' ? '🎁 点开惊喜 +20💎' : `🔒 ${chestProg.done}/${chestProg.req} 课解锁`}</span>
             </button>
           </div>
         </div>
@@ -2575,6 +2596,12 @@ async function handleAction(act, ds) {
     case 'claim-unit-chest': {
       state.profile.unit_chests = state.profile.unit_chests || {};
       if (state.profile.unit_chests[ds.key]) { toast('这个单元宝箱已经领过啦！'); break; }
+      const prog = getUnitChestProgress(ds.tier || state.activeTier, Number(ds.unit) || 1);
+      if (!prog.unlocked) {
+        playSfx('soft_retry', state.profile.sound_fx);
+        toast(`🔒 再完成 ${Math.max(1, prog.req - prog.done)} 节前面微课即可解锁本单元宝箱！`);
+        break;
+      }
       state.profile.unit_chests[ds.key] = true;
       state.profile.gems = (state.profile.gems || 0) + 20;
       state.profile.xp = (state.profile.xp || 0) + 15;
