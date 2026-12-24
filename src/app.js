@@ -71,6 +71,49 @@ import {
   PTPT_GRAMMAR_TIPS
 } from '../data/courses/registry.js';
 import {
+  PRON_GUIDES,
+  GENDER_BASKETS,
+  CATEGORY_BUBBLES,
+  PARTICLE_BUBBLES,
+  FALSE_FRIENDS,
+  PIC_QUIZ_ITEMS,
+  PRICE_DRILLS,
+  TIMELINE_ITEMS,
+  CONTRACTION_PUZZLES,
+  BALANCE_SCALES,
+  SPOT_ERROR_ITEMS,
+  MAZE_PUZZLES,
+  HEX_VERBS,
+  CONJ_LAB_QUIZ,
+  VERB_MATRIX_3X3,
+  BOSS_QUESTIONS,
+  GRAMMAR_FLIP_CARDS,
+  SCENE_STRIPE_COLORS
+} from '../data/v8/grammar-arcade-data.js';
+import {
+  hasRecordedClip,
+  playMyRecording,
+  startSelfRecord,
+  stopSelfRecord,
+  startMicMonitor,
+  stopMicMonitor,
+  startMetronome,
+  stopMetronome,
+  filterVoiceByGender,
+  getStorageReport,
+  clearAudioCacheOnly,
+  clearRecordedClip,
+  buildSharePosterCanvas,
+  shareOrDownloadPoster
+} from './engine/v8-audio-tools.js';
+import {
+  renderClickableWords,
+  renderV8ArcadeHub,
+  renderV8StreakChainCard,
+  renderV8Modal,
+  renderV8LabOverlay
+} from './ui/v8-views.js';
+import {
   THREE_YEAR_PLAN,
   FINE_SCENES,
   FINE_SCENE_MAP,
@@ -162,6 +205,14 @@ const state = {
   activePolyTier: 'T1',
   expandPolyLessons: false,
   polyPreviewSeed: 1,
+  // V8.0 91 页参考全能态
+  v8Lab: null,
+  wrongLog: [],
+  errFilterScene: 'all',
+  v8VoiceGender: 'female',
+  v8StreakFreezes: 1,
+  v8WeekCheckins: [],
+  v8PosterCanvas: null,
   dictFurnace: [],
   dictFurnaceByLang: Object.fromEntries(ALL_COURSE_IDS.map(id => [id, []])),
   courseStars: Object.fromEntries(ALL_COURSE_IDS.filter(id => id !== 'pt-BR').map(id => [id, {}])),
@@ -354,6 +405,16 @@ async function reloadDb() {
       ptpt: Array.isArray(lp?.ptpt) ? lp.ptpt : []
     };
   } catch (_) { state.langProgress = { en: [], ptpt: [] }; }
+  try {
+    const wl = await db.get('inventory', 'wrong_log_v8');
+    state.wrongLog = Array.isArray(wl?.items) ? wl.items : [];
+  } catch (_) { state.wrongLog = []; }
+  try {
+    const vp = await db.get('inventory', 'v8_prefs');
+    if (vp?.gender) state.v8VoiceGender = vp.gender;
+    if (typeof vp?.freezes === 'number') state.v8StreakFreezes = vp.freezes;
+    if (Array.isArray(vp?.weekCheckins)) state.v8WeekCheckins = vp.weekCheckins;
+  } catch (_) {}
 }
 
 function buildPolyglotVocabPool(pack) {
@@ -652,7 +713,8 @@ function render() {
 
   const widgets = renderRightWidgets(stats);
 
-  const overlay = state.session ? renderLessonOverlay()
+  const overlay = state.v8Lab ? renderV8LabOverlay(state.v8Lab, getCourseInfo())
+    : state.session ? renderLessonOverlay()
     : state.activeCall ? renderCallOverlay()
     : state.matchGame ? renderMatchOverlay()
     : state.bubbleGame ? renderBubbleOverlay()
@@ -1449,9 +1511,12 @@ function renderCallsTab() {
             <span class="c-tag">${call.turns.length} 轮对话</span>
             <span class="c-tag">⏱ ${esc(call.duration)}</span>
           </div>
-          <button class="d-btn d-btn-sm" style="width:100%;min-height:42px;background:${call.color};color:#fff;border-bottom:4px solid ${call.deep}" data-action="start-call" data-id="${call.id}">
-            📞 拨通对话
-          </button>
+          <div style="display:flex;gap:7px">
+            <button class="d-btn d-btn-sm" style="flex:1;min-height:42px;background:${call.color};color:#fff;border-bottom:4px solid ${call.deep}" data-action="start-call" data-id="${call.id}">
+              📞 拨通对话
+            </button>
+            <button class="d-btn d-btn-ghost d-btn-sm" style="min-height:42px;padding:0 11px" data-action="v8-call-story" data-id="${call.id}" title="以迷你故事阅读填空方式练习本套剧本">📖 故事</button>
+          </div>
         </div>
       `).join('')}
     </div>
@@ -1536,6 +1601,7 @@ function renderGamesTab() {
         <button class="d-btn d-btn-purple d-btn-sm" data-action="start-speak-drill">🎙️ 跟读得分挑战</button>
       </div>
     </div>
+    ${renderV8ArcadeHub(course)}
   `;
 }
 
@@ -1597,6 +1663,32 @@ function renderFurnaceTab(stats) {
       </div>
     `).join('')}</div>` : `<div class="w-card" style="text-align:center;padding:18px;margin-bottom:16px;color:var(--ink-500);font-weight:700">去「词库 → 📖 ${course.dictLabel}」查过任意单词后，会自动收进这里方便复习！</div>`}
 
+    ${(() => {
+      const langErrs = state.wrongLog.filter(x => (x.lang || 'pt-BR') === course.id);
+      const scenes = Array.from(new Set(langErrs.map(x => x.scene).filter(Boolean)));
+      const shownErrs = state.errFilterScene === 'all' ? langErrs : langErrs.filter(x => x.scene === state.errFilterScene);
+      return `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0 8px">
+          <strong style="font-size:15.5px">📕 错题复习本 · Caderno de Erros（${langErrs.length}）</strong>
+          <span class="c-tag" style="background:#FFE4E6;color:#BE123C">⚡ 巩固错题双倍 XP</span>
+        </div>
+        ${scenes.length ? `<div class="chip-row" style="margin-bottom:8px">
+          <button class="f-chip ${state.errFilterScene === 'all' ? 'active' : ''}" data-action="v8-err-scene" data-val="all">全部 (${langErrs.length})</button>
+          ${scenes.map(sc => `<button class="f-chip ${state.errFilterScene === sc ? 'active' : ''}" data-action="v8-err-scene" data-val="${esc(sc)}">${esc(SCENE_LABELS[sc] || sc)} (${langErrs.filter(x => x.scene === sc).length})</button>`).join('')}
+        </div>` : ''}
+        ${shownErrs.length ? `<div class="grid-2" style="margin-bottom:16px">${shownErrs.map(e => `
+          <div class="w-card stripe-card" style="--stripe-color:#F87171;display:flex;flex-direction:column;gap:5px">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px">
+              <strong style="font-size:14.5px">${esc(e.pt_br)}</strong>
+              <button class="d-btn d-btn-orange d-btn-sm" style="min-height:30px;padding:3px 10px;font-size:11.5px;white-space:nowrap" data-action="v8-retry-wrong" data-id="${esc(e.id)}">练习 🎤</button>
+            </div>
+            <div style="font-size:12.5px;color:var(--ink-500);font-weight:700">${esc(e.zh)}</div>
+            <span class="err-note">⚠️ ${esc(e.reason || '待巩固')} · 上次 ${e.score ?? 55} 分</span>
+          </div>
+        `).join('')}</div>` : `<div class="w-card" style="text-align:center;padding:14px;margin-bottom:14px;color:var(--ink-500);font-weight:700">✨ 暂无错题记录！练习中失误或跟读低分的句子会自动归类到这里。</div>`}
+      `;
+    })()}
+
     ${isBr ? `<strong style="font-size:15px;display:block;margin-bottom:8px">待回炉句子（${furnaceList.length}）</strong>
     ${furnaceList.length ? `<div class="grid-2">${furnaceList.map(s => `
       <div class="w-card">
@@ -1635,7 +1727,7 @@ function renderBankTab(stats) {
         <div class="grid-2 dict-grid">${matches.map(d => {
           const isOpen = state.dictOpenId === d.id || Boolean(q && matches.length <= 4);
           const inFurnace = dfList.some(x => x.id === d.id);
-          return `<div class="w-card dict-card ${isOpen ? 'open' : ''}">
+          return `<div class="w-card stripe-card dict-card ${isOpen ? 'open' : ''}" style="--stripe-color:${course.pastel.node}">
             <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px">
               <button style="flex:1;text-align:left;padding:0" data-action="dict-lookup" data-id="${esc(d.id)}">
                 <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
@@ -1881,10 +1973,23 @@ function renderProfileTab(stats) {
       </div>
     </div>
 
-    <div class="grid-3" style="margin-bottom:14px">
-      <div class="w-card" style="text-align:center"><div style="font-size:24px;font-weight:900;color:var(--duo-green-dark)">${stats.familiar + stats.master}</div><div style="font-size:11.5px;font-weight:800;color:var(--ink-500)">熟词 + 大师句</div></div>
-      <div class="w-card" style="text-align:center"><div style="font-size:24px;font-weight:900;color:var(--duo-blue-dark)">${stats.vocabMastered}</div><div style="font-size:11.5px;font-weight:800;color:var(--ink-500)">已掌握高频词</div></div>
-      <div class="w-card" style="text-align:center"><div style="font-size:24px;font-weight:900;color:var(--duo-gold-dark)">${stats.totalNodeStars} ⭐</div><div style="font-size:11.5px;font-weight:800;color:var(--ink-500)">关卡总星级</div></div>
+    <div class="profile-kpi-grid">
+      <div class="kpi-card"><span style="font-size:26px">🔥</span><div><strong>${state.profile.streak_days || 0} 天</strong><span>连胜天数</span></div></div>
+      <div class="kpi-card"><span style="font-size:26px">⚡</span><div><strong>${(state.profile.xp || 0).toLocaleString()}</strong><span>总经验值 XP</span></div></div>
+      <div class="kpi-card"><span style="font-size:26px">📚</span><div><strong>${stats.familiar + stats.master} 句</strong><span>熟词 + 大师句</span></div></div>
+      <div class="kpi-card"><span style="font-size:26px">⭐</span><div><strong>${stats.totalNodeStars} 星</strong><span>关卡总星级</span></div></div>
+    </div>
+
+    ${renderV8StreakChainCard({ streak: state.profile.streak_days || 0, freezes: state.v8StreakFreezes, gems: state.profile.gems || 0, weekCheckins: state.v8WeekCheckins })}
+
+    <div class="w-card" style="margin-bottom:14px">
+      <strong style="font-size:15px;display:block;margin-bottom:8px">🛠️ V8 语音自检、离线管理与战报</strong>
+      <div class="grid-2">
+        <button class="d-btn d-btn-blue d-btn-sm" data-action="v8-open-mic">🎙️ 麦克风测试 (dB)</button>
+        <button class="d-btn d-btn-purple d-btn-sm" data-action="v8-open-voice">🎚️ 5档语速 & 男女声</button>
+        <button class="d-btn d-btn-ghost d-btn-sm" data-action="v8-open-storage">💾 离线缓存管理</button>
+        <button class="d-btn d-btn-gold d-btn-sm" data-action="v8-open-poster">📸 生成分享战报</button>
+      </div>
     </div>
 
     <div class="w-card" style="margin-bottom:14px">
@@ -2027,7 +2132,7 @@ function renderCallOverlay() {
           <div style="font-size:12.5px;opacity:.75;font-weight:700">${esc(ac.call.title)} · 第 ${Math.min(ac.turnIdx + 1, ac.call.turns.length)}/${ac.call.turns.length} 轮</div>
         </div>
         <div class="call-transcript" id="call-scroll">
-          ${ac.history.map(m => `<div class="msg-bubble ${m.who}">${esc(m.pt)}<small>${esc(m.zh)}</small></div>`).join('')}
+          ${ac.history.map(m => `<div class="msg-bubble ${m.who}">${m.who === 'user' ? renderClickableWords(m.pt, ac.lang) : esc(m.pt)}<small class="${m.who === 'user' ? 'rp-zh-hl' : ''}">${esc(m.zh)}</small></div>`).join('')}
         </div>
         ${ac.finished ? `
           <div class="call-reply-zone" style="text-align:center">
@@ -2704,21 +2809,29 @@ function renderLessonOverlay() {
     const starsEarned = acc >= 90 ? 3 : acc >= 60 ? 2 : 1;
     const rank = acc >= 90 ? 'S 🏆' : acc >= 75 ? 'A 🌟' : acc >= 60 ? 'B 👍' : 'C 💪';
     const prevBest = isBlitz && ses.blitzKey ? (state.profile.blitz_best?.[ses.blitzKey] || 0) : 0;
+    const wrongCnt = (ses.wrongs || []).length;
+    const comboBonus = (ses.maxCombo || 0) * 2;
     return `<div class="lesson-overlay"><div class="lesson-frame" style="justify-content:center;padding:24px">
-      <div class="w-card" style="text-align:center;padding:26px 20px">
-        ${renderCharacter(isBlitz ? 'sami' : 'bobo', 'cheer', 104)}
+      <div class="w-card" style="text-align:center;padding:24px 20px">
+        ${renderCharacter(isBlitz ? 'sami' : 'arara', 'cheer', 102)}
         ${isBlitz ? `
           <div style="font-size:12px;font-weight:900;color:#C2410C;margin-top:6px">🔥 章节强化训练 · 50题成绩单</div>
           <h2 style="margin:6px 0 4px;font-size:32px;color:var(--ink-900)">${ses.correctCount} / ${ses.queue.length} 分</h2>
           <div style="display:inline-block;background:#FEF3C7;border:2px solid #F59E0B;border-radius:999px;padding:3px 14px;font-size:14px;font-weight:900;color:#92400E;margin-bottom:8px">评级 ${rank} · 正确率 ${acc}%</div>
-          <p style="font-weight:800;color:var(--ink-500);margin:0 0 14px">历史最高：<b>${prevBest}/50</b> · 获得 +${ses.xpEarned} XP · 盲盒 +1</p>
+          <p style="font-weight:800;color:var(--ink-500);margin:0 0 12px">历史最高：<b>${prevBest}/50</b> · 盲盒 +1</p>
         ` : `
           <h2 style="margin:8px 0 4px;font-size:25px;color:var(--duo-green-dark)">本局完成！${'⭐'.repeat(starsEarned)}</h2>
-          <p style="font-weight:700;color:var(--ink-500);margin:0 0 14px">准确度 ${acc}% · 获得 +${ses.xpEarned} XP · 盲盒 +1</p>
+          <div class="profile-kpi-grid" style="margin:10px 0">
+            <div class="kpi-card" style="justify-content:center"><div><strong style="color:#0369A1">+${ses.xpEarned} XP</strong><span>总得分</span></div></div>
+            <div class="kpi-card" style="justify-content:center"><div><strong style="color:#15803D">${acc}%</strong><span>准确率</span></div></div>
+          </div>
+          <div style="background:#FFF8DC;border-radius:12px;padding:7px 10px;font-size:12px;font-weight:800;color:#7A5408;margin-bottom:12px">
+            🎁 得分明细：基础 ${Math.max(0, ses.xpEarned - comboBonus)} XP · 连击加成 +${comboBonus} XP · 盲盒 +1
+          </div>
         `}
         <div class="grid-2">
-          <button class="d-btn d-btn-green" data-action="close-lesson">返回地图</button>
-          <button class="d-btn d-btn-purple" data-action="finish-open-box">去开盲盒 🎁</button>
+          <button class="d-btn d-btn-green" data-action="close-lesson">继续前进 →</button>
+          ${wrongCnt > 0 ? `<button class="d-btn d-btn-orange" data-action="v8-review-wrong">回顾错题 (${wrongCnt})</button>` : `<button class="d-btn d-btn-purple" data-action="finish-open-box">去开盲盒 🎁</button>`}
         </div>
       </div>
     </div></div>`;
@@ -2764,59 +2877,88 @@ function renderLessonOverlay() {
   const starred = (state.profile.starred_ids || []).includes(item.sentence.id);
   const rate = ses.overrideRate || item.rate || state.currentRate;
 
+  const curLangId = ses.courseLang || state.activeCourse;
+  const curCourseLabel = getCourseInfo(curLangId).fullLabel;
   let body = '';
   if (item.modal === 'listen') {
     body = `
-      <h2 style="margin:6px 0 8px">听巴西葡语，选择正确中文意思</h2>
+      <h2 style="margin:6px 0 8px">听${esc(curCourseLabel)}，选择正确中文意思</h2>
       ${renderWaveBox(rate)}
-      ${ses.feedback ? `<div class="w-card" style="margin:8px 0;font-weight:900;font-size:17px">${esc(item.sentence.pt_br)}</div>` : ''}
-      <div class="opt-grid" style="margin-top:12px">
+      <div class="dual-speed-row">
+        <button class="norm-pill-btn" data-action="speak-text" data-lang="${esc(curLangId)}" data-text="${esc(item.sentence.pt_br)}">🔊 正常朗读</button>
+        <button class="slow-pill-btn" data-action="v8-play-slow" data-lang="${esc(curLangId)}" data-text="${esc(item.sentence.pt_br)}">🐢 慢速再听</button>
+      </div>
+      ${ses.feedback ? `<div class="w-card" style="margin:8px 0;font-weight:900;font-size:17px">${renderClickableWords(item.sentence.pt_br, curLangId)}</div>` : ''}
+      <div style="display:flex;flex-direction:column;gap:9px;margin-top:10px">
         ${item.options.map((o, i) => {
           const c = ses.feedback ? (o.correct ? 'correct' : ses.selectedOpt === i ? 'wrong' : '') : ses.selectedOpt === i ? 'selected' : '';
-          return `<button class="opt-card ${c}" data-action="sel-opt" data-idx="${i}" ${ses.feedback ? 'disabled' : ''}><span class="opt-k">${i + 1}</span><span>${esc(o.text)}</span></button>`;
+          const letter = ['A', 'B', 'C', 'D'][i] || String(i + 1);
+          return `<button class="opt-card ${c}" data-action="sel-opt" data-idx="${i}" ${ses.feedback ? 'disabled' : ''}><span class="opt-k">${letter}</span><span>${esc(o.text)}</span></button>`;
         }).join('')}
       </div>`;
   } else if (item.modal === 'read') {
     body = `
       <h2 style="margin:6px 0 8px">这句话是什么意思？</h2>
       <div style="display:flex;gap:12px;align-items:center;margin-bottom:10px">
-        ${renderCharacter('bobo', ses.feedback ? (ses.feedback.kind === 'correct' ? 'cheer' : 'oops') : 'think', 68)}
+        ${renderCharacter('arara', ses.feedback ? (ses.feedback.kind === 'correct' ? 'cheer' : 'oops') : 'think', 68)}
         <div class="w-card" style="flex:1">
-          <div style="font-size:19px;font-weight:900">${esc(item.sentence.pt_br)}</div>
+          <div style="font-size:19px;font-weight:900">${renderClickableWords(item.sentence.pt_br, curLangId)}</div>
           ${state.profile.show_ipa ? `<div style="font-size:12px;color:var(--ink-500);margin-top:3px">${esc(item.sentence.ipa_hint)}</div>` : ''}
         </div>
       </div>
+      <div class="dual-speed-row">
+        <button class="norm-pill-btn" data-action="speak-text" data-lang="${esc(curLangId)}" data-text="${esc(item.sentence.pt_br)}">🔊 正常朗读</button>
+        <button class="slow-pill-btn" data-action="v8-play-slow" data-lang="${esc(curLangId)}" data-text="${esc(item.sentence.pt_br)}">🐢 慢速朗读</button>
+      </div>
       ${renderWaveBox(rate)}
-      <div class="opt-grid">
+      <div style="display:flex;flex-direction:column;gap:9px">
         ${item.options.map((o, i) => {
           const c = ses.feedback ? (o.correct ? 'correct' : ses.selectedOpt === i ? 'wrong' : '') : ses.selectedOpt === i ? 'selected' : '';
-          return `<button class="opt-card ${c}" data-action="sel-opt" data-idx="${i}" ${ses.feedback ? 'disabled' : ''}><span class="opt-k">${i + 1}</span><span>${esc(o.text)}</span></button>`;
+          const letter = ['A', 'B', 'C', 'D'][i] || String(i + 1);
+          return `<button class="opt-card ${c}" data-action="sel-opt" data-idx="${i}" ${ses.feedback ? 'disabled' : ''}><span class="opt-k">${letter}</span><span>${esc(o.text)}</span></button>`;
         }).join('')}
       </div>`;
   } else if (item.modal === 'write') {
     const used = new Set(ses.placedTokens.map(t => t.uid));
+    const ghostCount = Math.max(0, item.sentence.pt_br.split(/\s+/).length - ses.placedTokens.length);
     body = `
       <h2 style="margin:6px 0 8px">${esc(item.sentence.zh)}</h2>
+      <div class="dual-speed-row">
+        <button class="norm-pill-btn" data-action="speak-text" data-lang="${esc(curLangId)}" data-text="${esc(item.sentence.pt_br)}">🔊 听句拼词</button>
+        <button class="slow-pill-btn" data-action="v8-play-slow" data-lang="${esc(curLangId)}" data-text="${esc(item.sentence.pt_br)}">🐢 慢速播放</button>
+      </div>
       ${renderWaveBox(rate)}
-      <div class="ans-tray">${ses.placedTokens.map((t, i) => `<button class="w-tile placed" data-action="rm-tok" data-idx="${i}">${esc(t.text)}</button>`).join('')}</div>
+      <div class="ans-tray dashed-slots">
+        ${ses.placedTokens.map((t, i) => `<button class="w-tile placed" data-action="rm-tok" data-idx="${i}">${esc(t.text)}</button>`).join('')}
+        ${Array.from({ length: Math.min(ghostCount, 6) }).map(() => `<span class="slot-ghost">空位</span>`).join('')}
+      </div>
       <div class="w-bank">${item.wordBank.map((t, i) => `<button class="w-tile ${used.has(t.uid) ? 'used' : ''}" data-action="add-tok" data-idx="${i}">${esc(t.text)}</button>`).join('')}</div>`;
   } else {
     body = `
       <h2 style="margin:6px 0 8px">大声跟读这句话！</h2>
       <div style="display:flex;gap:12px;align-items:center">
-        ${renderCharacter('leo', 'talk', 72)}
+        ${renderCharacter('arara', 'talk', 72)}
         <div class="w-card" style="flex:1">
-          <div style="font-size:19px;font-weight:900">${esc(item.sentence.pt_br)}</div>
+          <div style="font-size:19px;font-weight:900">${renderClickableWords(item.sentence.pt_br, curLangId)}</div>
           <div style="font-size:13px;font-weight:700;color:var(--ink-500)">${esc(item.sentence.zh)}</div>
         </div>
       </div>
+      <div class="dual-speed-row">
+        <button class="norm-pill-btn" data-action="speak-text" data-lang="${esc(curLangId)}" data-text="${esc(item.sentence.pt_br)}">🔊 正常朗读</button>
+        <button class="slow-pill-btn" data-action="v8-play-slow" data-lang="${esc(curLangId)}" data-text="${esc(item.sentence.pt_br)}">🐢 慢速朗读</button>
+      </div>
       ${renderWaveBox(rate)}
-      <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">
-        ${hasSpeechRecognition() ? `<button class="d-btn ${ses.isRecording ? 'd-btn-red' : 'd-btn-blue'}" data-action="lesson-mic">${ses.isRecording ? '⏹ 正在听…点击结束' : '🎙️ 点击开始跟读评测'}</button>` : ''}
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
+        ${hasSpeechRecognition() ? `<button class="d-btn ${ses.isRecording ? 'd-btn-red' : 'd-btn-blue'}" data-action="lesson-mic">${ses.isRecording ? '⏹ 正在录制与评测…点击结束' : '🎙️ 点击开始跟读（含自听回放）'}</button>` : ''}
+        ${hasRecordedClip() ? `<div class="grid-2">
+          <button class="d-btn d-btn-ghost d-btn-sm" data-action="v8-play-my-rec">🎧 听我的录音</button>
+          <button class="d-btn d-btn-ghost d-btn-sm" data-action="speak-text" data-lang="${esc(curLangId)}" data-text="${esc(item.sentence.pt_br)}">🔊 听标准原音</button>
+        </div>` : ''}
         <div class="grid-2">
           <button class="d-btn d-btn-green" data-action="self-speak" data-score="90">✓ 读顺畅了</button>
           <button class="d-btn d-btn-orange" data-action="self-speak" data-score="55">🔁 入炉再练（不扣血）</button>
         </div>
+        <div style="text-align:center"><button class="soft-skip-link" data-action="v8-switch-listen">现在不方便开口？点击切换至听力测试</button></div>
       </div>`;
   }
 
@@ -2882,7 +3024,19 @@ async function commitResult(item, score, kind, title, detail) {
   }
 
   if (passed) { ses.combo++; ses.maxCombo = Math.max(ses.maxCombo, ses.combo); ses.correctCount++; playSfx('correct', state.profile.sound_fx); }
-  else { ses.combo = 0; playSfx(kind === 'soft' ? 'soft_retry' : 'wrong', state.profile.sound_fx); }
+  else {
+    ses.combo = 0;
+    playSfx(kind === 'soft' ? 'soft_retry' : 'wrong', state.profile.sound_fx);
+    ses.wrongs = ses.wrongs || [];
+    ses.wrongs.push(item.sentence);
+    const reason = item.modal === 'listen' ? '听选失误' : item.modal === 'write' ? '词序待巩固' : item.modal === 'speak' ? '跟读待加强' : '语义理解错';
+    const langId = ses.courseLang || state.activeCourse || 'pt-BR';
+    state.wrongLog = [
+      { id: item.sentence.id, pt_br: item.sentence.pt_br, zh: item.sentence.zh, scene: item.sentence.scene, lang: langId, reason, score: Math.round(score), ts: Date.now() },
+      ...state.wrongLog.filter(x => x.id !== item.sentence.id)
+    ].slice(0, 80);
+    db.put('inventory', { key: 'wrong_log_v8', items: state.wrongLog }).catch(() => {});
+  }
   ses.xpEarned += xp;
   ses.feedback = { kind, title, detail, xp };
   render();
@@ -3011,6 +3165,9 @@ function renderUnitGuideOverlay() {
 
 function renderModal() {
   const { type, payload } = state.modalDialog;
+  if (type && type.startsWith('v8_')) {
+    return renderV8Modal(state.modalDialog, { state });
+  }
   if (type === 'add_course') {
     const grandTotal = (state.allSentences.length + getMatrixTotalCount()) + (ALL_COURSE_IDS.length - 1) * POLYGLOT_TOTAL_PER_LANG;
     const cards = COURSE_NAV_LIST.map(o => {
@@ -3042,13 +3199,22 @@ function renderModal() {
         <img src="./assets/ui/emblem_box.png" alt="惊喜宝箱" class="ui-emblem chest-modal-img" width="128" height="128"/>
       </div>
       <h2 style="margin:0 0 6px;font-size:24px;color:var(--ink-900)">开出大宝藏啦！</h2>
-      <div class="chest-reward-row">
-        <span class="chest-reward-pill gem">💎 +${gems} 宝石</span>
-        <span class="chest-reward-pill shard">✨ +${shards} 词魂</span>
-        <span class="chest-reward-pill xp">⚡ +${xp} XP</span>
+      <div style="text-align:left;margin:10px 0 12px">
+        <div class="reward-row-card" style="--rw-bg:#E8F6FE;--rw-bd:#93D5FB;--rw-col:#1CB0F6">
+          <span class="rarity-tag">稀有</span>
+          <strong>💎 +${gems} 宝石</strong><small style="color:#0369A1;font-weight:700">可兑换守护卡/盲盒</small>
+        </div>
+        <div class="reward-row-card" style="--rw-bg:#FFF4E3;--rw-bd:#F7D49A;--rw-col:#FF9600">
+          <span class="rarity-tag">道具</span>
+          <strong>✨ +${shards} 词魂</strong><small style="color:#8C4F16;font-weight:700">回炉兑换护盾/心</small>
+        </div>
+        <div class="reward-row-card" style="--rw-bg:#EDF9E7;--rw-bd:#B5E6A0;--rw-col:#58CC02">
+          <span class="rarity-tag">经验</span>
+          <strong>⚡ +${xp} XP</strong><small style="color:#166534;font-weight:700">推进你的探索等级</small>
+        </div>
       </div>
-      <p style="font-size:12.5px;color:var(--ink-500);font-weight:700;margin:8px 0 16px">继续推进微课，下一个转角还有更大的惊喜宝箱！</p>
-      <button class="d-btn d-btn-gold" data-action="close-modal">太棒了，收下奖励！</button>
+      <div style="font-size:11.5px;color:var(--ink-500);background:#F8FAFC;padding:7px 10px;border-radius:10px;margin-bottom:12px">💡 <b>为什么获得奖励？</b>完成第 ${unitNo} 单元解锁条件，奖励已自动存入背包！</div>
+      <button class="d-btn d-btn-gold" data-action="close-modal">全部收下，继续闯关！</button>
     </div></div>`;
   }
   if (type === 'gacha_reveal') {
@@ -3139,6 +3305,7 @@ function bindEvents() {
 }
 
 async function handleAction(act, ds) {
+  if (act && act.startsWith('v8-')) { await handleV8Action(act, ds); return; }
   switch (act) {
     case 'tab': playSfx('tap', state.profile.sound_fx); state.activeTab = ds.val; render(); window.scrollTo({ top: 0 }); break;
     case 'toast-msg': toast(ds.msg || ''); break;
@@ -3209,10 +3376,12 @@ async function handleAction(act, ds) {
     case 'lesson-mic': {
       const item = state.session.queue[state.session.index];
       state.session.isRecording = true; render();
+      startSelfRecord().catch(() => {});
       const res = await listenForSpeech({});
+      stopSelfRecord();
       state.session.isRecording = false;
       const sc = res.transcript ? scorePronunciation(item.sentence.pt_br, res.transcript).score : 55;
-      await commitResult(item, sc, sc >= 70 ? 'correct' : 'soft', sc >= 70 ? `发音 ${sc} 分！` : '已入回炉炉（不扣血）', esc(res.transcript || item.sentence.pt_br));
+      await commitResult(item, sc, sc >= 70 ? 'correct' : 'soft', sc >= 70 ? `发音 ${sc} 分！` : '已入回炉炉（不扣血）', `${esc(res.transcript || item.sentence.pt_br)} ${hasRecordedClip() ? '· 可点击上方「听我的录音」对比原音' : ''}`);
       break;
     }
     case 'wave-play': {
@@ -3523,6 +3692,460 @@ async function doOpenBox() {
   playSfx('box_open', state.profile.sound_fx);
   state.modalDialog = { type: 'gacha_reveal', payload: res };
   render();
+}
+
+async function saveV8Prefs() {
+  try {
+    await db.put('inventory', { key: 'v8_prefs', gender: state.v8VoiceGender, freezes: state.v8StreakFreezes, weekCheckins: state.v8WeekCheckins });
+  } catch (_) {}
+}
+
+function buildMiniStoryFromCall(call) {
+  const t = call.turns?.[0];
+  const r = t?.replies?.[0];
+  if (!t || !r) return null;
+  const words = r.pt.replace(/[?!.,]/g, '').split(/\s+/).filter(Boolean);
+  const target = words[Math.min(1, words.length - 1)] || words[0];
+  const pos = r.pt.indexOf(target);
+  const before = pos >= 0 ? r.pt.slice(0, pos) : '';
+  const after = pos >= 0 ? r.pt.slice(pos + target.length) : '';
+  const decoys = ['agora', 'tarde', 'sempre', 'muito', 'favor'].filter(x => x.toLowerCase() !== target.toLowerCase()).slice(0, 2);
+  const opts = [target, ...decoys].sort(() => Math.random() - 0.5);
+  return {
+    title: call.title,
+    ans: target,
+    opts,
+    tip: r.hint || '结合上下文选择最自然的表达！',
+    lines: [
+      { who: call.partner, pt: t.partner_pt, zh: t.partner_zh },
+      { who: '你 (Cliente)', blank: true, before, after, zh: r.zh }
+    ]
+  };
+}
+
+function buildSpellItems(course) {
+  const pool = course.dict.filter(d => d.word && d.word.length >= 4 && !d.word.includes(' ')).slice(0, 6);
+  const src = pool.length ? pool : [{ word: 'obrigado', zh: '谢谢(男)' }, { word: 'café', zh: '咖啡' }, { word: 'água', zh: '水' }];
+  return src.map(d => {
+    const w = d.word.trim();
+    const blanks = [];
+    for (let i = 1; i < w.length; i += 2) { if (blanks.length < 3) blanks.push(i); }
+    if (!blanks.length) blanks.push(0);
+    const needed = blanks.map(i => w[i]);
+    const extras = ['a', 'e', 'o', 'i', 'u', 's', 'r'].filter(x => !needed.includes(x)).slice(0, 4);
+    const keys = [...needed, ...extras].sort(() => Math.random() - 0.5);
+    return { word: w, zh: String(d.zh || '').split('；')[0], blanks, keys };
+  });
+}
+
+function makePairTiles(pairs) {
+  const out = [];
+  pairs.forEach(([l, r], idx) => {
+    out.push({ uid: `L_${idx}`, side: 'L', pid: idx, text: l });
+    out.push({ uid: `R_${idx}`, side: 'R', pid: idx, text: r });
+  });
+  return out.sort(() => Math.random() - 0.5);
+}
+
+function startV8Lab(mode, customPayload = null) {
+  stopPlayback(); stopMetronome(); stopMicMonitor();
+  const course = getCourseInfo();
+  const lang = course.id;
+  playSfx('tap', state.profile.sound_fx);
+  const base = { mode, idx: 0, total: 1, items: [], score: 0, xpEarned: 0, gemsEarned: 0, feedback: null, done: false, flipped: false, picked: null };
+
+  if (mode === 'flashcard') {
+    const items = course.dict.slice(0, 10);
+    Object.assign(base, { items, total: items.length });
+  } else if (mode === 'gram_flip') {
+    Object.assign(base, { items: GRAMMAR_FLIP_CARDS, total: GRAMMAR_FLIP_CARDS.length });
+  } else if (mode === 'cat_bubble') {
+    const rounds = (CATEGORY_BUBBLES[lang] || CATEGORY_BUBBLES['pt-BR']).map(r => {
+      const cols = ['#1CB0F6', '#58CC02', '#FF9600', '#A568CC', '#EC4899', '#14B8A6', '#6366F1', '#64748B'];
+      const pool = [...r.targets, ...r.decoys].sort(() => Math.random() - 0.5).map((w, i) => ({ w, ico: r.icons[w] || '✨', c: cols[i % cols.length] }));
+      return { ...r, pool };
+    });
+    Object.assign(base, { items: rounds, total: rounds.length, popped: [] });
+  } else if (mode === 'particle_bubble') {
+    const p = PARTICLE_BUBBLES[lang] || PARTICLE_BUBBLES['pt-BR'];
+    Object.assign(base, { items: [p], total: 1 });
+  } else if (mode === 'false_friend') {
+    Object.assign(base, { items: FALSE_FRIENDS, total: FALSE_FRIENDS.length });
+  } else if (mode === 'pic_quiz') {
+    Object.assign(base, { items: PIC_QUIZ_ITEMS.map(x => ({ ...x, opts: [...x.opts].sort(() => Math.random() - 0.5) })), total: PIC_QUIZ_ITEMS.length });
+  } else if (mode === 'price_listen') {
+    const p = PRICE_DRILLS[lang] || PRICE_DRILLS['pt-BR'];
+    Object.assign(base, { items: p, total: p.length });
+  } else if (mode === 'spell') {
+    const s = buildSpellItems(course);
+    Object.assign(base, { items: s, total: s.length, spellFilled: {} });
+  } else if (mode === 'gender_basket') {
+    const gb = GENDER_BASKETS[lang] || GENDER_BASKETS['pt-BR'];
+    const binItems = {}; gb.bins.forEach(b => { binItems[b.id] = []; });
+    Object.assign(base, { items: gb.items, total: gb.items.length, tip: gb.tip, bins: gb.bins, binItems });
+  } else if (mode === 'timeline') {
+    Object.assign(base, { items: TIMELINE_ITEMS, total: TIMELINE_ITEMS.length });
+  } else if (mode === 'boss') {
+    Object.assign(base, { items: BOSS_QUESTIONS, total: BOSS_QUESTIONS.length, bossHp: 100, playerHp: 5, lastDmg: 0 });
+  } else if (mode === 'contraction') {
+    Object.assign(base, { items: CONTRACTION_PUZZLES, total: CONTRACTION_PUZZLES.length });
+  } else if (mode === 'balance') {
+    Object.assign(base, { items: BALANCE_SCALES, total: BALANCE_SCALES.length });
+  } else if (mode === 'spot_error') {
+    Object.assign(base, { items: SPOT_ERROR_ITEMS, total: SPOT_ERROR_ITEMS.length });
+  } else if (mode === 'maze') {
+    const mz = MAZE_PUZZLES.map(m => ({ ...m, paths: [m.ans, ...m.decoys].sort(() => Math.random() - 0.5) }));
+    Object.assign(base, { items: mz, total: mz.length });
+  } else if (mode === 'hex_conj') {
+    Object.assign(base, { items: HEX_VERBS, total: HEX_VERBS.length, tiles: makePairTiles(HEX_VERBS[0].pairs), selUid: null, matched: [] });
+  } else if (mode === 'verb_matrix') {
+    Object.assign(base, { items: [VERB_MATRIX_3X3], total: 1, tiles: makePairTiles(VERB_MATRIX_3X3.pairs), selUid: null, matched: [] });
+  } else if (mode === 'conj_lab') {
+    Object.assign(base, { items: CONJ_LAB_QUIZ, total: CONJ_LAB_QUIZ.length });
+  } else if (mode === 'mini_story') {
+    const stories = customPayload ? [customPayload] : course.calls.slice(0, 4).map(buildMiniStoryFromCall).filter(Boolean);
+    if (!stories.length) { toast('当前课程暂无可改编的故事剧本'); return; }
+    Object.assign(base, { items: stories, total: stories.length });
+  } else if (mode === 'rhythm') {
+    const items = course.sentences.slice(0, 5);
+    Object.assign(base, { items, total: items.length, bpm: 110, beat: -1, running: false });
+  } else {
+    toast('功能准备中'); return;
+  }
+
+  state.v8Lab = base;
+  render();
+}
+
+async function finishV8Lab() {
+  const lab = state.v8Lab;
+  if (!lab || lab.done) return;
+  stopMetronome();
+  lab.done = true;
+  lab.xpEarned = Math.max(15, lab.score * 10 + 10);
+  lab.gemsEarned = Math.max(5, Math.round(lab.xpEarned / 5));
+  state.profile.xp = (state.profile.xp || 0) + lab.xpEarned;
+  state.profile.today_xp = (state.profile.today_xp || 0) + lab.xpEarned;
+  state.profile.gems = (state.profile.gems || 0) + lab.gemsEarned;
+  state.profile.today_games = (state.profile.today_games || 0) + 1;
+  const dow = (new Date().getDay() + 6) % 7;
+  if (!state.v8WeekCheckins.includes(dow)) state.v8WeekCheckins.push(dow);
+  updateStreakOnStudy(state.profile, state.items);
+  await Promise.all([db.saveProfile(state.profile), db.saveItems(state.items), saveV8Prefs()]);
+  playSfx('finish', state.profile.sound_fx);
+  render();
+}
+
+async function handleV8Action(act, ds) {
+  const lab = state.v8Lab;
+  switch (act) {
+    case 'v8-play-slow':
+      playTextOrSentence({ text: ds.text, rate: 0.72, lang: ds.lang || state.activeCourse });
+      break;
+    case 'v8-play-my-rec':
+      if (!playMyRecording()) toast('暂无录音，先点击麦克风跟读一句吧！');
+      break;
+    case 'v8-switch-listen':
+      if (state.session?.queue[state.session.index]) {
+        state.session.queue[state.session.index].modal = 'listen';
+        render();
+        const s = state.session.queue[state.session.index].sentence;
+        setTimeout(() => triggerWavePlay(s, state.currentRate), 150);
+      }
+      break;
+    case 'v8-word-break': {
+      const clean = (ds.word || '').toLowerCase();
+      const lang = state.session?.courseLang || state.activeCourse;
+      const course = getCourseInfo(lang);
+      const dictHit = course.dict.find(d => d.word.toLowerCase() === clean);
+      const examples = course.sentences.filter(s => s.pt_br.toLowerCase().includes(clean)).slice(0, 3);
+      state.modalDialog = { type: 'v8_word_break', payload: { clean, raw: ds.raw || clean, dictHit, examples, lang } };
+      render();
+      break;
+    }
+    case 'v8-add-word-furnace': {
+      const lang = state.activeCourse;
+      const list = getCourseDictFurnace(lang);
+      const id = `wb_${lang}_${ds.word}`;
+      if (!list.some(x => x.id === id)) {
+        list.unshift({ id, word: ds.word, zh: ds.zh || '点击查词补充释义', pos: '句内词', count: 1, lookedAt: Date.now() });
+        state.dictFurnaceByLang[lang] = list;
+        if (lang === 'pt-BR') state.dictFurnace = list;
+        await saveDictFurnace();
+      }
+      state.modalDialog = null;
+      toast(`🔥 已将「${ds.word}」收入回炉！`);
+      render();
+      break;
+    }
+    case 'v8-err-scene':
+      state.errFilterScene = ds.val || 'all'; render(); break;
+    case 'v8-retry-wrong': {
+      const e = state.wrongLog.find(x => x.id === ds.id);
+      if (!e) break;
+      startV8Lab('rhythm', null);
+      if (state.v8Lab) {
+        state.v8Lab.items = [{ pt_br: e.pt_br, zh: e.zh }];
+        state.v8Lab.total = 1;
+        render();
+      }
+      break;
+    }
+    case 'v8-review-wrong': {
+      const wrongs = state.session?.wrongs || [];
+      state.session = null;
+      state.activeTab = 'furnace';
+      toast(`📕 已为你打开错题复习本（本关 ${wrongs.length} 句待巩固）`);
+      render();
+      break;
+    }
+    case 'v8-call-story': {
+      const course = getCourseInfo();
+      const call = course.calls.find(c => c.id === ds.id) || VOICE_CALLS.find(c => c.id === ds.id);
+      const st = call ? buildMiniStoryFromCall(call) : null;
+      if (st) startV8Lab('mini_story', st);
+      else toast('剧本转换中');
+      break;
+    }
+    case 'v8-open-pron': {
+      const c = getCourseInfo();
+      state.modalDialog = { type: 'v8_pron_guide', payload: { lang: c.id, label: c.fullLabel } };
+      render(); break;
+    }
+    case 'v8-open-mic': {
+      state.modalDialog = { type: 'v8_mic_test', payload: { db: 30, level: 0, running: false, error: '' } };
+      render();
+      const res = await startMicMonitor(({ db, level }) => {
+        if (state.modalDialog?.type !== 'v8_mic_test') return;
+        state.modalDialog.payload = { db, level, running: true, error: '' };
+        render();
+      });
+      if (!res.ok && state.modalDialog?.type === 'v8_mic_test') {
+        state.modalDialog.payload = { db: 0, level: 0, running: false, error: res.reason };
+        render();
+      }
+      break;
+    }
+    case 'v8-mic-restart': await handleV8Action('v8-open-mic', {}); break;
+    case 'v8-mic-close': stopMicMonitor(); state.modalDialog = null; render(); break;
+    case 'v8-open-voice': {
+      const c = getCourseInfo();
+      state.modalDialog = { type: 'v8_voice_prefs', payload: { rate: state.currentRate, gender: state.v8VoiceGender, ttsLang: c.ttsLang } };
+      render(); break;
+    }
+    case 'v8-set-speed': {
+      state.currentRate = Number(ds.rate) || 1.0;
+      state.profile.default_rate = state.currentRate;
+      await db.saveProfile(state.profile);
+      if (state.modalDialog?.type === 'v8_voice_prefs') state.modalDialog.payload.rate = state.currentRate;
+      render(); break;
+    }
+    case 'v8-set-gender': {
+      state.v8VoiceGender = ds.val || 'female';
+      const picked = filterVoiceByGender(listBrazilianVoices(), state.v8VoiceGender);
+      if (picked) { setManualVoice(picked); state.profile.preferred_voice = picked; await db.saveProfile(state.profile); }
+      await saveV8Prefs();
+      if (state.modalDialog?.type === 'v8_voice_prefs') state.modalDialog.payload.gender = state.v8VoiceGender;
+      toast(`已切换为${state.v8VoiceGender === 'male' ? '男声' : '女声'}偏好`);
+      render(); break;
+    }
+    case 'v8-open-storage': {
+      const rep = await getStorageReport();
+      state.modalDialog = { type: 'v8_storage_mgr', payload: rep };
+      render(); break;
+    }
+    case 'v8-clear-audio-cache': {
+      await clearAudioCacheOnly();
+      const rep = await getStorageReport();
+      state.modalDialog = { type: 'v8_storage_mgr', payload: rep };
+      toast('🧹 已清理离线音频缓存，学习记录完整保留！');
+      render(); break;
+    }
+    case 'v8-clear-rec-clip': clearRecordedClip(); toast('已清除临时录音回放'); break;
+    case 'v8-buy-freeze': {
+      if ((state.profile.gems || 0) < 200) { toast('需要 💎 200 宝石兑换连胜守护卡'); break; }
+      state.profile.gems -= 200;
+      state.v8StreakFreezes = (state.v8StreakFreezes || 0) + 1;
+      await Promise.all([db.saveProfile(state.profile), saveV8Prefs()]);
+      playSfx('combo', state.profile.sound_fx);
+      toast('🛡️ 已兑换 1 张连胜守护卡！');
+      render(); break;
+    }
+    case 'v8-open-poster': {
+      const c = getCourseInfo();
+      const stats = getStats();
+      const canvas = buildSharePosterCanvas({
+        courseName: c.fullLabel,
+        streak: state.profile.streak_days || 0,
+        xp: state.profile.xp || 0,
+        masteredCount: stats.familiar + stats.master,
+        bestPhrase: c.sentences[0]?.pt_br || 'Tudo bem com você?',
+        lv: Math.floor((state.profile.xp || 0) / 100) + 1
+      });
+      state.v8PosterCanvas = canvas;
+      state.modalDialog = { type: 'v8_share_poster', payload: { dataUrl: canvas.toDataURL('image/png') } };
+      render(); break;
+    }
+    case 'v8-poster-save': {
+      if (!state.v8PosterCanvas) break;
+      const r = await shareOrDownloadPoster(state.v8PosterCanvas);
+      toast(r === 'shared' ? '已调起分享面板！' : r === 'downloaded' ? '📸 战报图片已保存！' : '保存失败');
+      break;
+    }
+    case 'v8-start-lab': startV8Lab(ds.mode); break;
+    case 'v8-close-lab': stopMetronome(); stopPlayback(); state.v8Lab = null; render(); break;
+    case 'v8-lab-flip': if (lab) { lab.flipped = !lab.flipped; render(); } break;
+    case 'v8-lab-prev': if (lab && lab.idx > 0) { lab.idx--; lab.flipped = false; lab.feedback = null; render(); } break;
+    case 'v8-lab-next': {
+      if (!lab) break;
+      stopMetronome();
+      if (lab.idx + 1 >= lab.total) await finishV8Lab();
+      else {
+        lab.idx++; lab.flipped = false; lab.feedback = null; lab.picked = null; lab.popped = []; lab.spellFilled = {}; lab.selUid = null; lab.matched = []; lab.lastDmg = 0;
+        if (lab.mode === 'hex_conj' && lab.items[lab.idx]) lab.tiles = makePairTiles(lab.items[lab.idx].pairs);
+        render();
+      }
+      break;
+    }
+    case 'v8-flash-mark': {
+      if (!lab) break;
+      const item = lab.items[lab.idx];
+      if (ds.ok === '1') { lab.score++; playSfx('correct', state.profile.sound_fx); }
+      else {
+        const lang = state.activeCourse;
+        const list = getCourseDictFurnace(lang);
+        if (item && !list.some(x => x.id === item.id)) {
+          list.unshift({ ...item, count: 1, lookedAt: Date.now() });
+          state.dictFurnaceByLang[lang] = list;
+          if (lang === 'pt-BR') state.dictFurnace = list;
+          await saveDictFurnace();
+        }
+        toast('已自动收入回炉加强！');
+      }
+      await handleV8Action('v8-lab-next', {});
+      break;
+    }
+    case 'v8-cat-pop': {
+      if (!lab) break;
+      const r = lab.items[lab.idx];
+      if (r.targets.includes(ds.word)) {
+        if (!lab.popped.includes(ds.word)) lab.popped.push(ds.word);
+        lab.score++;
+        playSfx('correct', state.profile.sound_fx);
+        if (lab.popped.length >= r.targets.length) {
+          toast('🎉 本组饮品/词类全消除！');
+          setTimeout(() => handleV8Action('v8-lab-next', {}), 420);
+        }
+      } else {
+        playSfx('wrong', state.profile.sound_fx);
+        toast(`「${ds.word}」不属于「${r.cat}」哦！`);
+      }
+      render(); break;
+    }
+    case 'v8-part-pick': {
+      if (!lab || lab.feedback) break;
+      const p = lab.items[0];
+      const ok = ds.word === p.ans;
+      if (ok) { lab.score++; playSfx('correct', state.profile.sound_fx); } else playSfx('wrong', state.profile.sound_fx);
+      lab.feedback = { ok, msg: ok ? `✓ 选对啦！${p.tip}` : `正确答案：${p.ans}。${p.tip}` };
+      render(); break;
+    }
+    case 'v8-ff-pick': {
+      if (!lab || lab.feedback) break;
+      const it = lab.items[lab.idx];
+      const ok = (ds.val === '1') === Boolean(it.isTrue);
+      if (ok) { lab.score++; playSfx('correct', state.profile.sound_fx); } else playSfx('wrong', state.profile.sound_fx);
+      lab.feedback = { ok, msg: (ok ? '✓ 判断准确！' : '✕ 掉陷阱啦！') + it.hint };
+      render(); break;
+    }
+    case 'v8-pic-pick': {
+      if (!lab || lab.feedback) break;
+      const it = lab.items[lab.idx];
+      lab.picked = ds.word;
+      playTextOrSentence({ text: ds.word, rate: state.currentRate, lang: 'pt-BR' });
+      const ok = ds.word === it.ans;
+      if (ok) { lab.score++; playSfx('correct', state.profile.sound_fx); } else playSfx('wrong', state.profile.sound_fx);
+      lab.feedback = { ok, msg: ok ? `✓ 没错！${it.mnemonic}` : `应该是 ${it.ans}。${it.mnemonic}` };
+      render(); break;
+    }
+    case 'v8-mcq-pick': {
+      if (!lab || lab.feedback) break;
+      const it = lab.items[lab.idx];
+      const ok = ds.val === it.ans;
+      if (ok) { lab.score++; playSfx('correct', state.profile.sound_fx); } else playSfx('wrong', state.profile.sound_fx);
+      lab.feedback = { ok, msg: (ok ? '✓ 太棒啦！' : `正确答案：${it.ans}。`) + (it.tip || it.hint || '') };
+      render(); break;
+    }
+    case 'v8-boss-pick': {
+      if (!lab || lab.feedback) break;
+      const q = lab.items[lab.idx];
+      const ok = ds.val === q.ans;
+      if (ok) { lab.score++; lab.lastDmg = 25; lab.bossHp = Math.max(0, lab.bossHp - 25); playSfx('combo', state.profile.sound_fx); }
+      else { lab.lastDmg = 0; lab.playerHp = Math.max(0, lab.playerHp - 1); playSfx('wrong', state.profile.sound_fx); }
+      lab.feedback = { ok, msg: ok ? '⚡ 暴击命中！Boss 扣血 -25！' : `失手了！正确答案：${q.ans}` };
+      render(); break;
+    }
+    case 'v8-spot-pick': {
+      if (!lab || lab.feedback) break;
+      const it = lab.items[lab.idx];
+      lab.picked = Number(ds.idx);
+      const ok = lab.picked === it.badIdx;
+      if (ok) { lab.score++; playSfx('correct', state.profile.sound_fx); } else playSfx('wrong', state.profile.sound_fx);
+      lab.feedback = { ok, msg: ok ? `✓ 火眼金睛！应改为「${it.fix}」。${it.tip}` : `再看看第 ${it.badIdx + 1} 个词「${it.tokens[it.badIdx]}」应改为「${it.fix}」。` };
+      render(); break;
+    }
+    case 'v8-bin-pick': {
+      if (!lab || lab.feedback) break;
+      const it = lab.items[lab.idx];
+      const ok = ds.bin === it.bin;
+      if (ok) { lab.score++; lab.binItems[ds.bin] = [...(lab.binItems[ds.bin] || []), it.w]; playSfx('correct', state.profile.sound_fx); }
+      else playSfx('wrong', state.profile.sound_fx);
+      lab.feedback = { ok, msg: ok ? `✓ 分类正确！「${it.w}」归入 ${ds.bin.toUpperCase()} 篮子。` : `「${it.w}」应该放进另一个篮子哦！` };
+      render(); break;
+    }
+    case 'v8-spell-key': {
+      if (!lab || lab.feedback) break;
+      const it = lab.items[lab.idx];
+      const nextBlank = it.blanks.find(bi => !lab.spellFilled[bi]);
+      if (nextBlank === undefined) break;
+      lab.spellFilled[nextBlank] = ds.ch;
+      if (it.blanks.every(bi => lab.spellFilled[bi])) {
+        const built = it.word.split('').map((c, i) => lab.spellFilled[i] || c).join('');
+        const ok = built.toLowerCase() === it.word.toLowerCase();
+        if (ok) { lab.score++; playSfx('correct', state.profile.sound_fx); } else playSfx('wrong', state.profile.sound_fx);
+        lab.feedback = { ok, msg: ok ? `✓ 拼写满分：${it.word}！` : `正确拼写：${it.word}（你拼成了 ${built}）` };
+      }
+      render(); break;
+    }
+    case 'v8-spell-reset': if (lab) { lab.spellFilled = {}; lab.feedback = null; render(); } break;
+    case 'v8-pair-tap': {
+      if (!lab) break;
+      const t = lab.tiles.find(x => x.uid === ds.uid);
+      if (!t || lab.matched.includes(t.uid)) break;
+      if (!lab.selUid) { lab.selUid = t.uid; playSfx('tap', state.profile.sound_fx); }
+      else if (lab.selUid === t.uid) { lab.selUid = null; }
+      else {
+        const prev = lab.tiles.find(x => x.uid === lab.selUid);
+        if (prev && prev.side !== t.side && prev.pid === t.pid) {
+          lab.matched.push(prev.uid, t.uid);
+          lab.score++;
+          playSfx('correct', state.profile.sound_fx);
+        } else {
+          playSfx('wrong', state.profile.sound_fx);
+        }
+        lab.selUid = null;
+      }
+      render(); break;
+    }
+    case 'v8-rhythm-bpm':
+      if (lab) { lab.bpm = Number(ds.bpm) || 110; if (lab.running) { stopMetronome(); startMetronome(lab.bpm, b => { if (state.v8Lab) { state.v8Lab.beat = b; render(); } }); } render(); }
+      break;
+    case 'v8-rhythm-toggle':
+      if (!lab) break;
+      if (lab.running) { stopMetronome(); lab.running = false; lab.beat = -1; }
+      else { lab.running = true; startMetronome(lab.bpm, b => { if (state.v8Lab) { state.v8Lab.beat = b; render(); } }); }
+      render(); break;
+  }
 }
 
 init().catch(err => {

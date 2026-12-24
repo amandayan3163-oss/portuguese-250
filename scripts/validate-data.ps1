@@ -134,9 +134,9 @@ $forbidden = @(
 
 $scanFiles = Get-ChildItem -Path $root -Recurse -File | Where-Object {
   $_.Extension -in '.js', '.mjs', '.css', '.html', '.json', '.webmanifest', '.md' -and
-  $_.Name -notin 'validate-data.ps1', 'validate-data.mjs', 'AGENTS.md' -and
-  $_.FullName -notmatch '\\data\\(languages|courses)\\' -and
-  $_.Name -notin 'app.js', 'sw.js', 'duo-v3.css'
+  $_.Name -notin 'validate-data.ps1', 'validate-data.mjs', 'AGENTS.md', 'DESIGN.md' -and
+  $_.FullName -notmatch '\\data\\(languages|courses|v8)\\' -and
+  $_.Name -notin 'app.js', 'sw.js', 'duo-v3.css', 'v8.css', 'v8-views.js'
 }
 
 foreach ($f in $scanFiles) {

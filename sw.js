@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'pt250-v7.0.2';
+const CACHE_VERSION = 'pt250-v8.0.0';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -31,6 +31,10 @@ const SHELL_ASSETS = [
   './src/engine/gacha-streak.js',
   './src/engine/mini-games.js',
   './src/ui/duo-v3.css',
+  './src/ui/v8.css',
+  './src/ui/v8-views.js',
+  './src/engine/v8-audio-tools.js',
+  './data/v8/grammar-arcade-data.js',
   './src/ui/mascots.js',
   './data/manifest.json',
   './data/audio_manifest.json',

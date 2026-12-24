@@ -1,0 +1,315 @@
+/* Arara V8.0 — 91 页参考设计语言拓展样式表 */
+
+/* === 1. 左侧分类色条卡片（图 9 词库扫读效率翻倍）=== */
+.stripe-card {
+  position: relative;
+  overflow: hidden;
+  padding-left: 17px !important;
+}
+.stripe-card::before {
+  content: "";
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 6px;
+  background: var(--stripe-color, #58CC02);
+  border-radius: 6px 0 0 6px;
+}
+
+/* === 2. 句内可点击虚线下划线词（图 1 / 图 12）=== */
+.dot-word {
+  display: inline-block;
+  border-bottom: 2px dashed rgba(28, 176, 246, 0.55);
+  padding: 0 2px;
+  margin: 0 1px;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+.dot-word:hover { background: #E8F6FE; color: #0369A1; }
+
+/* === 3. 独立慢速朗读胶囊 + 听力降级通道（图 1 / 图 4）=== */
+.dual-speed-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 10px 0 6px; }
+.slow-pill-btn {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 7px 14px; border-radius: 999px;
+  background: #FFF4E3; border: 1.5px solid #F7D49A; border-bottom: 3px solid #E5B96F;
+  color: #8C4F16; font-size: 13px; font-weight: 900;
+}
+.slow-pill-btn:active { transform: translateY(2px); border-bottom-width: 1px; }
+.norm-pill-btn {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 7px 14px; border-radius: 999px;
+  background: #EDF9E7; border: 1.5px solid #B5E6A0; border-bottom: 3px solid #8CD170;
+  color: #256430; font-size: 13px; font-weight: 900;
+}
+.soft-skip-link {
+  display: inline-block; margin-top: 8px;
+  font-size: 12px; font-weight: 800; color: #64748B;
+  text-decoration: underline; text-underline-offset: 3px;
+}
+
+/* === 4. 虚线空位槽 & 单列 A/B/C/D 选项（图 4 / 图 16）=== */
+.ans-tray.dashed-slots {
+  min-height: 76px;
+  border: 2px dashed #CBD5E1;
+  border-radius: 16px;
+  background: #F8FAFC;
+  padding: 10px;
+}
+.slot-ghost {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 56px; height: 36px; padding: 0 10px;
+  border: 2px dashed #94A3B8; border-radius: 11px;
+  color: #94A3B8; font-size: 13px; font-weight: 800;
+  background: #FFFFFF;
+}
+.inline-blank {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 66px; padding: 2px 12px; margin: 0 4px;
+  border: 2px dashed #1CB0F6; border-radius: 10px;
+  background: #E8F6FE; color: #0369A1; font-weight: 900;
+}
+
+/* === 5. 词组选项右侧微标签（Batch 4 核心模式）=== */
+.opt-sub-tag {
+  margin-left: auto;
+  font-size: 11px; font-weight: 800;
+  padding: 3px 8px; border-radius: 999px;
+  background: #F1F5F9; color: #475569;
+  white-space: nowrap;
+}
+.opt-sub-tag.is-wrong-form { background: #FEE2E2; color: #B91C1C; }
+.opt-card.selected .opt-sub-tag { background: #DBEAFE; color: #1E40AF; }
+
+/* === 6. V8 语法街机入口网格 === */
+.v8-arcade-section { margin-top: 18px; }
+.v8-arcade-head {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 10px; gap: 8px; flex-wrap: wrap;
+}
+.v8-arcade-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 9px;
+  margin-bottom: 16px;
+}
+@media (max-width: 640px) { .v8-arcade-grid { grid-template-columns: repeat(2, 1fr); } }
+.v8-lab-tile {
+  text-align: left;
+  background: var(--tile-bg, #F8FAFC);
+  border: 1.5px solid var(--tile-bd, #E2E8F0);
+  border-bottom: 3.5px solid var(--tile-lip, #CBD5E1);
+  border-radius: 17px;
+  padding: 12px 11px;
+  display: flex; flex-direction: column; gap: 4px;
+  color: var(--tile-ink, #1E293B);
+  transition: transform 0.14s var(--ease-spring);
+}
+.v8-lab-tile:hover { transform: translateY(-2px); }
+.v8-lab-tile:active { transform: translateY(1px); border-bottom-width: 1.5px; }
+.v8-lab-tile strong { font-size: 13.5px; font-weight: 900; }
+.v8-lab-tile small { font-size: 11px; font-weight: 700; opacity: 0.78; line-height: 1.3; }
+.v8-lab-ico { font-size: 24px; line-height: 1; margin-bottom: 2px; }
+
+/* === 7. 翻转记忆闪卡 & 2×2 语法表格卡（图 20 / 图 48）=== */
+.flip-stack { position: relative; max-width: 440px; margin: 14px auto; }
+.flip-stack::before {
+  content: ""; position: absolute; inset: 8px -6px -8px 6px;
+  background: #F1F5F9; border: 2px solid #E2E8F0; border-radius: 24px;
+  transform: rotate(2deg); z-index: 0;
+}
+.flip-card {
+  position: relative; z-index: 1;
+  background: #FFFFFF; border: 2.5px solid #1CB0F6; border-bottom: 6px solid #1899D6;
+  border-radius: 24px; padding: 24px 18px; text-align: center;
+  min-height: 250px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  cursor: pointer; transition: transform 0.18s var(--ease-spring);
+}
+.flip-card:active { transform: scale(0.98); }
+.flip-card.back { background: #F0F9FF; border-color: #58CC02; border-bottom-color: #46A302; }
+.gram-table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 13.5px; }
+.gram-table td, .gram-table th { border: 1.5px solid #E2E8F0; padding: 8px; border-radius: 6px; }
+.gram-table th { background: #F8FAFC; color: #475569; font-weight: 900; }
+
+/* === 8. 冠词双篮子分类（图 39）=== */
+.basket-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+.basket-btn {
+  border-radius: 22px; padding: 18px 10px;
+  border: 2.5px dashed var(--b-col, #1CB0F6);
+  border-bottom: 6px solid var(--b-col, #1CB0F6);
+  background: var(--b-bg, #E8F6FE);
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  transition: transform 0.14s var(--ease-spring);
+}
+.basket-btn:hover { transform: translateY(-2px); }
+.basket-circle {
+  width: 54px; height: 54px; border-radius: 50%;
+  background: var(--b-col, #1CB0F6); color: #fff;
+  font-size: 24px; font-weight: 900;
+  display: flex; align-items: center; justify-content: center;
+}
+.basket-chips { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; min-height: 22px; }
+.basket-chip { background: #FFFFFF; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; border: 1px solid rgba(0,0,0,0.08); }
+
+/* === 9. 单词拼写槽 + 3D 字母键池（图 26）=== */
+.spell-slots { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 16px 0; }
+.spell-cell {
+  width: 38px; height: 46px; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; font-weight: 900;
+  background: #FFFFFF; border: 2px solid #CBD5E1; border-bottom: 4px solid #94A3B8; color: #0369A1;
+}
+.spell-cell.blank { border-style: dashed; border-color: #1CB0F6; background: #E8F6FE; color: #1CB0F6; }
+.spell-cell.filled { background: #EDF9E7; border-color: #58CC02; border-bottom-color: #46A302; color: #166534; }
+
+/* === 10. VS 血条单元 Boss 战（图 40 / 49 / 58）=== */
+.boss-stage {
+  background: linear-gradient(135deg, #F0F9FF 0%, #FAF5FF 100%);
+  border: 2px solid #DDD0F6; border-radius: 22px;
+  padding: 14px 14px; margin: 10px 0 14px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.boss-side { display: flex; flex-direction: column; align-items: center; gap: 5px; width: 42%; }
+.boss-hp-bar { width: 100%; height: 12px; border-radius: 999px; background: #E2E8F0; overflow: hidden; }
+.boss-hp-fill { height: 100%; background: linear-gradient(90deg, #EF4444, #F97316); border-radius: 999px; transition: width 0.3s ease; }
+.boss-vs { font-size: 24px; font-weight: 900; color: #7C3AED; text-shadow: 0 2px 0 #FDE047; }
+.boss-dmg { background: #FDE047; color: #854D0E; font-weight: 900; font-size: 13px; padding: 2px 8px; border-radius: 999px; animation: popOk 0.25s ease; }
+
+/* === 11. 微笑平衡天平（图 44 / 图 65）=== */
+.scale-stage { margin: 16px auto; max-width: 380px; text-align: center; }
+.scale-beam {
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 12px;
+  padding-bottom: 12px; border-bottom: 6px solid #64748B; border-radius: 4px;
+  transform: rotate(-7deg); transition: transform 0.35s var(--ease-spring);
+}
+.scale-beam.balanced { transform: rotate(0deg); border-bottom-color: #58CC02; }
+.scale-pan {
+  width: 44%; background: #FFFFFF; border: 2px solid #CBD5E1; border-bottom: 4px solid #94A3B8;
+  border-radius: 16px; padding: 11px 8px; font-weight: 900;
+}
+.scale-pan.target { border-style: dashed; border-color: #1CB0F6; background: #E8F6FE; color: #0369A1; }
+.scale-pan.ok { border-style: solid; border-color: #58CC02; background: #EDF9E7; color: #166534; }
+.scale-pivot { font-size: 32px; margin-top: -14px; }
+
+/* === 12. 蜂巢六边形变位（图 53）=== */
+.hex-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-width: 360px; margin: 16px auto; }
+.hex-btn {
+  width: 102px; height: 92px;
+  clip-path: polygon(25% 4%, 75% 4%, 100% 50%, 75% 96%, 25% 96%, 0% 50%);
+  background: #F1F5F9; color: #1E293B;
+  font-size: 14px; font-weight: 900;
+  display: flex; align-items: center; justify-content: center; text-align: center; padding: 6px;
+  transition: transform 0.14s var(--ease-spring), background 0.15s ease;
+}
+.hex-btn.pron { background: #E8F6FE; color: #0369A1; }
+.hex-btn.selected { background: #1CB0F6; color: #FFFFFF; transform: scale(1.06); }
+.hex-btn.matched { background: #58CC02; color: #FFFFFF; pointer-events: none; opacity: 0.92; }
+
+/* === 13. 时态三色时间轴轨道（图 42）=== */
+.timeline-tracks { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+.tl-track {
+  display: flex; align-items: center; gap: 12px;
+  padding: 13px 15px; border-radius: 18px;
+  border: 2px solid var(--tl-bd); border-bottom: 4px solid var(--tl-col);
+  background: var(--tl-bg); color: var(--tl-ink); font-weight: 900; text-align: left;
+}
+.tl-track:active { transform: translateY(2px); border-bottom-width: 2px; }
+.tl-badge { width: 42px; height: 42px; border-radius: 13px; background: var(--tl-col); color: #fff; font-size: 20px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+/* === 14. 公式拼图 + SVG 迷宫（图 43 / 59）=== */
+.formula-box {
+  background: #F0F9FF; border: 2px solid #BAE6FD; border-radius: 20px;
+  padding: 18px 12px; margin: 12px 0; text-align: center;
+  display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap;
+}
+.f-chip-block {
+  padding: 10px 18px; border-radius: 14px; font-size: 22px; font-weight: 900;
+  background: #DBEAFE; color: #1E40AF; border-bottom: 4px solid #93C5FD;
+}
+.f-chip-block.b { background: #FEF3C7; color: #92400E; border-bottom-color: #FCD34D; }
+.f-chip-block.q { background: #FFFFFF; color: #0284C7; border: 2.5px dashed #38BDF8; min-width: 68px; }
+.road-sign {
+  background: #0284C7; color: #FFFFFF; border: 4px solid #FFFFFF;
+  outline: 3px solid #0284C7; border-radius: 16px;
+  padding: 14px 18px; margin: 12px auto; max-width: 340px; text-align: center;
+  font-size: 18px; font-weight: 900;
+}
+
+/* === 15. 7 天火焰打卡链 + 2×2 个人数据（图 10 / 图 27）=== */
+.streak-chain { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin: 10px 0; }
+.sc-day { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; font-weight: 800; color: #64748B; }
+.sc-orb {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: #F1F5F9; border: 2px solid #E2E8F0;
+  display: flex; align-items: center; justify-content: center; font-size: 17px; filter: grayscale(1); opacity: 0.55;
+}
+.sc-orb.lit { background: #FFF4E3; border-color: #F59E0B; filter: none; opacity: 1; }
+.sc-orb.today { border-color: #58CC02; box-shadow: 0 0 0 3px rgba(88, 204, 2, 0.25); }
+.profile-kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; margin-bottom: 14px; }
+.kpi-card {
+  background: #FFFFFF; border: 1.5px solid #E5E7EB; border-bottom: 3.5px solid #D1D5DB;
+  border-radius: 18px; padding: 12px 13px; display: flex; align-items: center; gap: 10px;
+}
+.kpi-card strong { font-size: 19px; font-weight: 900; display: block; line-height: 1.1; }
+.kpi-card span { font-size: 11.5px; font-weight: 700; color: #64748B; }
+
+/* === 16. 麦克风声波检测环（图 24）=== */
+.mic-ring-wrap {
+  width: 176px; height: 176px; border-radius: 50%; margin: 14px auto;
+  border: 6px solid #E2E8F0; position: relative;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  background: #F8FAFC; transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.mic-ring-wrap.active { border-color: #58CC02; box-shadow: 0 0 0 calc(var(--lvl, 0) * 18px) rgba(88, 204, 2, 0.18); }
+.mic-bars { display: flex; align-items: center; gap: 4px; height: 38px; }
+.mic-bars span { width: 6px; border-radius: 4px; background: #1CB0F6; transition: height 0.08s ease; }
+
+/* === 17. 双气泡角色扮演通话 & 迷你故事（图 23 / 38）=== */
+.rp-bubble-me {
+  background: #E8F6FE; border: 1.5px solid #93D5FB; color: #0C4A6E;
+  border-radius: 18px 18px 4px 18px; padding: 10px 13px; margin: 6px 0;
+}
+.rp-zh-hl { background: #FFF4C7; padding: 2px 7px; border-radius: 6px; font-size: 12px; font-weight: 800; color: #7A5408; display: inline-block; margin-top: 4px; }
+
+/* === 18. 稀有度奖励卡 & 得分账单（Batch 6）=== */
+.reward-row-card {
+  position: relative; display: flex; align-items: center; justify-content: space-between;
+  padding: 11px 13px; border-radius: 15px; margin-bottom: 8px;
+  background: var(--rw-bg, #F8FAFC); border: 1.5px solid var(--rw-bd, #E2E8F0);
+}
+.rarity-tag {
+  position: absolute; top: -8px; right: 10px;
+  font-size: 10px; font-weight: 900; padding: 2px 8px; border-radius: 999px;
+  color: #FFFFFF; background: var(--rw-col, #1CB0F6);
+}
+.xp-bill-row { display: flex; justify-content: space-between; padding: 6px 0; font-size: 13px; font-weight: 800; border-bottom: 1px dashed #E2E8F0; }
+.cta-sub { display: block; font-size: 11px; font-weight: 700; opacity: 0.88; margin-top: 1px; }
+.err-note { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 800; color: #B45309; background: #FFF4E3; padding: 3px 8px; border-radius: 999px; margin-top: 5px; }
+.cat-b-pool { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; padding: 18px 8px; background: #F0FAFF; border-radius: 22px; margin: 12px 0; }
+.cat-b-btn {
+  width: 92px; height: 92px; border-radius: 50%;
+  background: var(--cb-col, #1CB0F6); color: #FFFFFF;
+  border: 3px solid rgba(255,255,255,0.65); border-bottom: 5px solid rgba(0,0,0,0.18);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  font-size: 13px; font-weight: 900; transition: transform 0.14s var(--ease-spring), opacity 0.2s ease;
+}
+.cat-b-btn.popped { opacity: 0.18; transform: scale(0.75); pointer-events: none; }
+.cat-b-btn small { font-size: 10px; opacity: 0.92; font-weight: 700; }
+.rhythm-beats { display: flex; justify-content: space-around; align-items: center; margin: 14px 0; }
+.r-beat { width: 50px; height: 50px; border-radius: 50%; background: #E2E8F0; color: #475569; font-weight: 900; font-size: 18px; display: flex; align-items: center; justify-content: center; transition: transform 0.12s ease, background 0.12s ease; }
+.r-beat.on { background: var(--rb-col, #58CC02); color: #FFFFFF; transform: scale(1.18); }
+.vs-split { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+@media (max-width: 520px) { .vs-split { grid-template-columns: 1fr; } }
+.vs-col { background: #F8FAFC; border: 1.5px solid #E2E8F0; border-radius: 13px; padding: 9px 11px; }
+.vs-col.br { background: #F4FEF7; border-color: #CBEAD6; }
+.vs-col.pt { background: #FFF7F7; border-color: #F2D0D0; }
+.maze-box { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #F8FAFC; border: 2px solid #E2E8F0; border-radius: 20px; padding: 14px 10px; margin: 12px 0; }
+.maze-node { background: #FFFFFF; border: 2px solid #CBD5E1; border-radius: 14px; padding: 9px 10px; font-size: 12.5px; font-weight: 900; text-align: center; }
+.maze-paths { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+.maze-path-btn { width: 100%; padding: 7px 10px; border-radius: 11px; border: 2px solid #E2E8F0; background: #FFFFFF; font-size: 13px; font-weight: 900; text-align: center; }
+.maze-path-btn.good { background: #E8F6FE; border-color: #1CB0F6; color: #0369A1; border-style: dashed; }
+.maze-path-btn.bad { opacity: 0.45; }
+.pron-card { background: #FFFFFF; border: 1.5px solid #E2E8F0; border-bottom: 3.5px solid #D1D5DB; border-radius: 18px; padding: 13px; margin-bottom: 10px; }
+.pron-words { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
+.pron-word-pill { display: inline-flex; align-items: center; gap: 5px; background: #F8FAFC; border: 1.5px solid #E2E8F0; border-radius: 12px; padding: 5px 9px; font-size: 12.5px; font-weight: 800; }
+.poster-preview { width: 100%; max-width: 300px; border-radius: 18px; border: 2px solid #CBE8CD; margin: 10px auto; display: block; }
