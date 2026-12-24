@@ -1005,6 +1005,29 @@ button:hover .ui-emblem, .side-blitz-card:hover .ui-emblem { transform: scale(1.
 .cit-blind-box { background: #F7F7F7; border: 2px dashed var(--border-dark); border-radius: 14px; padding: 14px; text-align: center; margin-top: 10px; color: var(--ink-500); font-size: 12.5px; font-weight: 800; }
 .tag-celpe { background: var(--duo-green-soft); color: var(--duo-green-dark); font-size: 10px; font-weight: 900; padding: 1px 6px; border-radius: 999px; }
 
+/* === V5.0 葡语字典 + 查词入回炉 + 多语种快速入口 === */
+.lang-quick-row { display: grid; grid-template-columns: 1.45fr 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+@media (max-width: 620px) { .lang-quick-row { grid-template-columns: 1fr 1fr; } .lang-quick-pill.dict { grid-column: 1 / -1; } }
+.lang-quick-pill {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  padding: 10px 13px; border-radius: 15px;
+  font-size: 12.5px; font-weight: 800; text-align: left;
+  border: 1.5px solid var(--border);
+  transition: transform 0.12s var(--ease-spring), filter 0.12s ease;
+}
+.lang-quick-pill:hover { transform: translateY(-1px); filter: brightness(0.98); }
+.lang-quick-pill small { font-size: 11px; font-weight: 800; opacity: 0.78; white-space: nowrap; }
+.lang-quick-pill.dict { background: #FFF8EC; border-color: #F2DFBD; color: #7C5114; }
+.lang-quick-pill.en { background: #F0F7FF; border-color: #C8E0FA; color: #1B4E7A; }
+.lang-quick-pill.ptpt { background: #FDF4F4; border-color: #F2D0D0; color: #7C2B2B; }
+.lang-quick-pill span { display: inline-flex; align-items: center; gap: 5px; }
+
+.dict-card.open { border-color: #A8D5B8; background: #FAFDFA; }
+.dict-usage-box { margin-top: 8px; padding: 9px 11px; background: #F1FAF4; border-radius: 12px; }
+.dict-example-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 7px; padding-top: 7px; border-top: 1px dashed #CBEAD6; font-size: 12.5px; }
+.dict-expand-hint { margin-top: 6px; font-size: 11.5px; font-weight: 800; color: #5BB8E8; padding: 0; text-align: left; }
+.w-card.lang-done { background: #F4FEF7; border-color: #B4DFC2; }
+
 /* === KEYFRAMES === */
 @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
 @keyframes avatarBounce { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-5px) scale(1.03); } }

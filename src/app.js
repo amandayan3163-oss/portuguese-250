@@ -56,6 +56,9 @@ function getAllGamePoints(profile) {
 }
 import { renderCharacter } from './ui/mascots.js';
 import { VOICE_CALLS } from '../data/calls/voice-calls.js';
+import { DICT_EXTRA } from '../data/vocab/dict-extra.js';
+import { EN_META, EN_SCENES, EN_SENTENCES } from '../data/languages/english-pack.js';
+import { PTPT_META, PTPT_VOCAB_PAIRS, PTPT_GRAMMAR_TIPS, PTPT_SENTENCES } from '../data/languages/pt-europe-pack.js';
 import {
   THREE_YEAR_PLAN,
   FINE_SCENES,
@@ -84,6 +87,8 @@ const TIER_PILL_COLORS = {
 };
 
 const BR_FLAG_SVG = `<svg class="br-flag" viewBox="0 0 28 20" width="22" height="16" aria-hidden="true"><rect width="28" height="20" rx="3.5" fill="#009C3B"/><polygon points="14,2.4 25.2,10 14,17.6 2.8,10" fill="#FFDF00"/><circle cx="14" cy="10" r="4.6" fill="#002776"/><path d="M9.6 9.2C11.8 7.9 15.8 8.3 18.4 10.6" stroke="#FFFFFF" stroke-width="1.25" fill="none" stroke-linecap="round"/></svg>`;
+const PT_FLAG_SVG = `<svg class="br-flag" viewBox="0 0 28 20" width="22" height="16" aria-hidden="true"><rect width="11" height="20" rx="2.5" fill="#006600"/><rect x="9.5" width="18.5" height="20" rx="2.5" fill="#DA291C"/><circle cx="10.5" cy="10" r="3.8" fill="#FFCC00"/><circle cx="10.5" cy="10" r="2.2" fill="#FFFFFF" stroke="#003399" stroke-width="0.9"/></svg>`;
+const EN_FLAG_SVG = `<svg class="br-flag" viewBox="0 0 28 20" width="22" height="16" aria-hidden="true"><rect width="28" height="20" rx="3.5" fill="#FFFFFF"/><rect y="0" width="28" height="2.8" fill="#B22234"/><rect y="5.6" width="28" height="2.8" fill="#B22234"/><rect y="11.2" width="28" height="2.8" fill="#B22234"/><rect y="16.8" width="28" height="3.2" fill="#B22234"/><rect width="12.5" height="11" rx="1.5" fill="#3C3B6E"/><circle cx="3.2" cy="3.1" r="0.85" fill="#FFF"/><circle cx="6.4" cy="3.1" r="0.85" fill="#FFF"/><circle cx="9.6" cy="3.1" r="0.85" fill="#FFF"/><circle cx="4.8" cy="5.7" r="0.85" fill="#FFF"/><circle cx="8" cy="5.7" r="0.85" fill="#FFF"/><circle cx="3.2" cy="8.3" r="0.85" fill="#FFF"/><circle cx="6.4" cy="8.3" r="0.85" fill="#FFF"/><circle cx="9.6" cy="8.3" r="0.85" fill="#FFF"/></svg>`;
 
 const SPEAKER_SVG = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><path d="M4.5 9.5H8L12.8 5.5V18.5L8 14.5H4.5C3.95 14.5 3.5 14.05 3.5 13.5V10.5C3.5 9.95 3.95 9.5 4.5 9.5Z" fill="currentColor"/><path d="M16 9.2C17.1 10.1 17.6 11 17.6 12C17.6 13 17.1 13.9 16 14.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M18.6 6.8C20.3 8.2 21.1 10 21.1 12C21.1 14 20.3 15.8 18.6 17.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity="0.65"/></svg>`;
 
@@ -143,6 +148,12 @@ const state = {
   matrixSeed: 1,
   matrixPreview: [],
   vocabExpanded: new Set(),
+  // V5.0 葡语字典 + 查词自动入回炉 + 英语/欧葡拓展
+  dictFurnace: [],
+  dictOpenId: null,
+  langSub: 'en',
+  enScene: 'all',
+  langProgress: { en: [], ptpt: [] },
   modalDialog: null,
   deferredInstallPrompt: null,
   // 练习会话
@@ -288,6 +299,53 @@ async function reloadDb() {
   state.citizenshipProgress = snap.citizenship || { oral: [], topics: [], writing: [], listening: [] };
   state.metaMap = snap.metaMap;
   state.vocabMetaMap = snap.vocabMetaMap;
+  try {
+    const df = await db.get('inventory', 'dict_furnace');
+    state.dictFurnace = Array.isArray(df?.items) ? df.items : [];
+  } catch (_) { state.dictFurnace = []; }
+  try {
+    const lp = await db.get('inventory', 'lang_pack_progress');
+    state.langProgress = {
+      en: Array.isArray(lp?.en) ? lp.en : [],
+      ptpt: Array.isArray(lp?.ptpt) ? lp.ptpt : []
+    };
+  } catch (_) { state.langProgress = { en: [], ptpt: [] }; }
+}
+
+function getAllDictEntries() {
+  const seen = new Set();
+  const out = [];
+  for (const d of DICT_EXTRA) {
+    seen.add(d.word.toLowerCase());
+    out.push(d);
+  }
+  for (const v of state.vocabList) {
+    const key = (v.word || '').toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const ex = (state.vocabToSentences.get(v.id) || [])[0];
+    out.push({
+      id: v.id,
+      word: v.word,
+      pos: v.pos || '',
+      zh: v.zh,
+      ipa_hint: v.ipa_hint || '',
+      root: v.root || v.word,
+      usage: `词根：${v.root || v.word}。${(v.collocations || []).length ? `常用搭配：${v.collocations.join(' / ')}。` : '点击例句喇叭跟读巩固真实语境！'}`,
+      collocations: v.collocations || [],
+      example_pt: ex?.pt_br || '',
+      example_zh: ex?.zh || ''
+    });
+  }
+  return out;
+}
+
+async function saveDictFurnace() {
+  try { await db.put('inventory', { key: 'dict_furnace', items: state.dictFurnace }); } catch (_) {}
+}
+
+async function saveLangProgress() {
+  try { await db.put('inventory', { key: 'lang_pack_progress', en: state.langProgress.en, ptpt: state.langProgress.ptpt }); } catch (_) {}
 }
 
 function registerEvents() {
@@ -599,14 +657,14 @@ function renderLearnTab(stats) {
     pathContent = `
       <div class="unit-card-bar" style="background:${tierPastel.bg};border:1.5px solid ${tierPastel.bd};color:${tierPastel.ink}">
         <div>
-          <div style="font-size:11px;font-weight:800;opacity:.82">${tierObj.tier} · 24 大细分类万句实战矩阵全解锁</div>
+          <div style="font-size:11px;font-weight:800;opacity:.82">${tierObj.tier} · 44 大细分类两万句实战矩阵全解锁</div>
           <h2>${esc(tierObj.name)}</h2>
           <p>${esc(tierObj.description)}</p>
         </div>
         ${renderCharacter(tierObj.mascot || 'bobo', 'cheer', 64)}
       </div>
       <div class="w-card" style="margin-bottom:12px">
-        <strong style="font-size:15px">✨ 24 大多邻国细场景 · ${stats.matrixCount.toLocaleString()} 句拓展特训</strong>
+        <strong style="font-size:15px">✨ 44 大多邻国细场景 · ${stats.matrixCount.toLocaleString()} 句拓展特训</strong>
         <p style="font-size:12.5px;color:var(--ink-500);margin:4px 0 10px">点击任意细场景，实时从 <b>${stats.matrixCount.toLocaleString()}</b> 组地道巴葡语法骨架×词槽组合中抽取练习（总库 <b>${stats.grandTotalSentences.toLocaleString()}</b> 句）！</p>
         <div class="chip-row" style="margin-bottom:10px">${sceneChips}</div>
         <div class="hero-cta-row">
@@ -811,7 +869,7 @@ function renderLearnTab(stats) {
         <div style="flex:1;min-width:0">
           <div class="hero-lv-ribbon"><span>Lv.${lvNow}</span><span>·</span><span>第 ${dayInfo.day} / 1,095 天</span></div>
           <h1>${evoNames[evoStage]}已就绪！</h1>
-          <p>每课 <strong>10 新词 + 5 句</strong> · 核心 <strong>${stats.total}</strong> + 24细场景 <strong>${stats.matrixCount.toLocaleString()}</strong> = <strong>${stats.grandTotalSentences.toLocaleString()}</strong> 句</p>
+          <p>每课 <strong>10 新词 + 5 句</strong> · 核心 <strong>${stats.total}</strong> + 44细场景 <strong>${stats.matrixCount.toLocaleString()}</strong> = <strong>${stats.grandTotalSentences.toLocaleString()}</strong> 句</p>
           <div class="hero-xp-row">
             <span>XP ${lvPct}/100</span>
             <div class="p-rail" style="flex:1;max-width:200px"><div class="p-fill" style="width:${Math.max(4, lvPct)}%;background:var(--duo-green)"></div></div>
@@ -853,6 +911,20 @@ function renderLearnTab(stats) {
       </div>
       <span class="cit-go-btn">出击 →</span>
     </button>
+    <div class="lang-quick-row">
+      <button class="lang-quick-pill dict" data-action="open-dict">
+        <span>📖 葡语字典 · 查词自动入回炉</span>
+        <small>${state.dictFurnace.length ? `已查 ${state.dictFurnace.length}` : '点开就查 →'}</small>
+      </button>
+      <button class="lang-quick-pill en" data-action="open-lang-pack" data-lang="en">
+        <span>${EN_FLAG_SVG} 实用英语</span>
+        <small>${state.langProgress.en.length}/${EN_SENTENCES.length}</small>
+      </button>
+      <button class="lang-quick-pill ptpt" data-action="open-lang-pack" data-lang="ptpt">
+        <span>${PT_FLAG_SVG} 欧洲葡语</span>
+        <small>${state.langProgress.ptpt.length}/${PTPT_SENTENCES.length}</small>
+      </button>
+    </div>
     <div class="tier-strip">${tierPills}</div>
     ${pathContent}
   `;
@@ -1106,9 +1178,9 @@ function renderGamesTab() {
   return `
     <div class="hero-banner hero-colored" style="background:#FFF7E0;border:1.5px solid #F3DFA8;color:#644600">
       <div style="flex:1">
-        <div class="hero-lv-ribbon" style="background:#FFEEC2;color:#7B5300"><span>⚡ 萨米游乐场</span><span>·</span><span>5 大互动游戏</span></div>
-        <h1>五款小游戏竞技场</h1>
-        <p>覆盖词义配对、语序拼句、听音抢答、记忆翻牌与实战填空！每局积分永久累计、解锁段位与 XP 宝石奖励。</p>
+        <div class="hero-lv-ribbon" style="background:#FFEEC2;color:#7B5300"><span>⚡ 萨米游乐场</span><span>·</span><span>4 大互动游戏</span></div>
+        <h1>四款小游戏竞技场</h1>
+        <p>覆盖词义配对、语序拼句、听音抢答与实战填空！每局积分永久累计、解锁段位与 XP 宝石奖励。</p>
         <div style="font-size:13px;font-weight:800;color:#8D6206">${rank.label} · 总积分 ${totalPts} ${rank.next ? `（距下一段位差 ${nextGap} 分）` : '（已登顶！）'}</div>
       </div>
       ${renderCharacter('sami', 'cheer', 102)}
@@ -1152,19 +1224,6 @@ function renderGamesTab() {
           最高：${state.profile.flash_best || 0} &nbsp;|&nbsp; 累计：${state.profile.flash_total || 0}
         </div>
         <button class="d-btn d-btn-sm gt-btn" style="background:#96DDD0;color:#11463E;border-bottom-color:#73C4B5" data-action="start-flash">▶ 开始听音秒杀</button>
-      </div>
-
-      <div class="game-tile" style="background:#F4EFFD;border:1.5px solid #DDD0F6;color:#4B3278">
-        <div style="display:flex;justify-content:space-between;align-items:center">
-          <span style="font-size:34px">🧠</span>
-          <span class="gt-pill" style="background:#E8DDFB;color:#5C3A92">6对 · 记忆</span>
-        </div>
-        <h2 style="margin:0;font-size:19px;font-weight:900">葡中记忆翻翻乐</h2>
-        <p style="margin:0;font-size:12.5px;font-weight:700;opacity:.82">经典 4×3 翻牌配对！翻到葡语牌同步朗读发音，步数越少加分越猛！</p>
-        <div class="gt-stat" style="background:rgba(255,255,255,0.75);color:#5C3A92">
-          最高：${state.profile.memory_best || 0} &nbsp;|&nbsp; 累计：${state.profile.memory_total || 0}
-        </div>
-        <button class="d-btn d-btn-sm gt-btn" style="background:#CFC0F3;color:#3E2569;border-bottom-color:#B4A0E4" data-action="start-memory">▶ 开始翻牌配对</button>
       </div>
 
       <div class="game-tile" style="background:#FFF0F0;border:1.5px solid #F6CECE;color:#7D2C2C">
@@ -1225,6 +1284,27 @@ function renderFurnaceTab(stats) {
       </div>
     </div>
 
+    <strong style="font-size:15px;display:block;margin-bottom:8px">📖 字典查过的词（${state.dictFurnace.length}）</strong>
+    ${state.dictFurnace.length ? `<div class="grid-2" style="margin-bottom:16px">${state.dictFurnace.map(d => `
+      <div class="w-card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px">
+          <div>
+            <strong style="font-size:16px">${esc(d.word)}</strong>
+            <span class="c-tag">${esc(d.pos || '')}</span>
+            <span class="c-tag" style="background:#FFF4E6;color:#9B5A12">查 ${d.count || 1} 次</span>
+            <div style="font-size:13px;font-weight:700;color:var(--ink-700);margin-top:2px">${esc(d.zh)}</div>
+          </div>
+          <button class="spk-flat-btn" data-action="speak-text" data-text="${esc(d.word)}" title="朗读">${SPEAKER_SVG}</button>
+        </div>
+        ${d.usage ? `<div style="font-size:12px;color:var(--ink-500);margin-top:5px;line-height:1.45">${esc(d.usage)}</div>` : ''}
+        ${d.example_pt ? `<div style="font-size:12px;background:#F7FAF8;border-radius:10px;padding:6px 8px;margin-top:6px;display:flex;justify-content:space-between;align-items:center;gap:6px">
+          <div><strong>${esc(d.example_pt)}</strong><div style="color:var(--ink-500)">${esc(d.example_zh || '')}</div></div>
+          <button class="spk-flat-btn" data-action="speak-text" data-text="${esc(d.example_pt)}" title="朗读例句">${SPEAKER_SVG}</button>
+        </div>` : ''}
+        <button class="d-btn d-btn-ghost d-btn-sm" style="margin-top:8px" data-action="dict-furnace-remove" data-id="${esc(d.id)}">✓ 记牢移出</button>
+      </div>
+    `).join('')}</div>` : `<div class="w-card" style="text-align:center;padding:18px;margin-bottom:16px;color:var(--ink-500);font-weight:700">去「词库 → 📖 葡语字典」查过任意单词后，会自动收进这里方便复习！</div>`}
+
     <strong style="font-size:15px;display:block;margin-bottom:8px">待回炉句子（${furnaceList.length}）</strong>
     ${furnaceList.length ? `<div class="grid-2">${furnaceList.map(s => `
       <div class="w-card">
@@ -1244,7 +1324,140 @@ function renderBankTab(stats) {
   const q = state.bankQuery.trim().toLowerCase();
   let listHtml = '';
 
-  if (state.bankSub === 'vocab') {
+  if (state.bankSub === 'dict') {
+    const allDict = getAllDictEntries();
+    const matches = allDict.filter(d => !q || `${d.word} ${d.zh} ${d.root || ''} ${d.usage || ''}`.toLowerCase().includes(q)).slice(0, 60);
+    const liveExamples = q ? state.allSentences.filter(s => `${s.pt_br} ${s.zh}`.toLowerCase().includes(q)).slice(0, 6) : [];
+    listHtml = `
+      <div class="w-card" style="margin-bottom:12px;background:#F6FAF8;border:1.5px solid #D4E8DC;padding:11px 14px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <span style="font-size:13px;font-weight:800;color:#27583B">📖 葡语词典共 <b>${allDict.length}</b> 词条 · 点击查用法并<strong>自动加入回炉</strong></span>
+          <button class="f-chip" data-action="tab" data-val="furnace">去回炉复习 (${state.dictFurnace.length}) →</button>
+        </div>
+      </div>
+      <div class="grid-2">${matches.map(d => {
+        const isOpen = state.dictOpenId === d.id || Boolean(q && matches.length <= 4);
+        const inFurnace = state.dictFurnace.some(x => x.id === d.id);
+        return `<div class="w-card dict-card ${isOpen ? 'open' : ''}">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px">
+            <button style="flex:1;text-align:left;padding:0" data-action="dict-lookup" data-id="${esc(d.id)}">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                <strong style="font-size:17px;color:var(--ink-900)">${esc(d.word)}</strong>
+                <span class="c-tag">${esc(d.pos || '')}</span>
+                ${inFurnace ? `<span class="c-tag" style="background:#FFF4E6;color:#9B5A12">🔥 已在回炉</span>` : ''}
+              </div>
+              <div style="font-size:13px;font-weight:700;color:var(--ink-700);margin-top:3px">${esc(d.zh)}</div>
+            </button>
+            <button class="spk-flat-btn" data-action="speak-text" data-text="${esc(d.word)}" title="朗读">${SPEAKER_SVG}</button>
+          </div>
+          ${isOpen ? `
+            <div class="dict-usage-box">
+              ${d.ipa_hint ? `<div style="font-size:11.5px;color:#52725F;margin-bottom:4px">发音提示：<b>${esc(d.ipa_hint)}</b></div>` : ''}
+              <div style="font-size:12.5px;line-height:1.5;color:#1F3D2B"><strong>💡 用法：</strong>${esc(d.usage || '')}</div>
+              ${(d.collocations || []).length ? `<div class="cit-chunk-row" style="margin-top:6px">${d.collocations.map(col => `<span class="cit-chunk">${esc(col)}</span>`).join('')}</div>` : ''}
+              ${d.example_pt ? `<div class="dict-example-row">
+                <div><strong>${esc(d.example_pt)}</strong><div style="font-size:12px;color:var(--ink-500)">${esc(d.example_zh || '')}</div></div>
+                <button class="spk-flat-btn" data-action="speak-text" data-text="${esc(d.example_pt)}" title="朗读例句">${SPEAKER_SVG}</button>
+              </div>` : ''}
+            </div>
+          ` : `<button class="dict-expand-hint" data-action="dict-lookup" data-id="${esc(d.id)}">查看用法与例句（查完自动入回炉）▾</button>`}
+        </div>`;
+      }).join('')}</div>
+      ${liveExamples.length ? `
+        <strong style="font-size:14px;display:block;margin:14px 0 8px">📚 相关核心句库用法（${liveExamples.length}）</strong>
+        <div class="grid-2">${liveExamples.map(s => `
+          <div class="w-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+              <span class="c-tag c-tag-scene" style="background:#EDF8EE;color:#2C6A37">${s.tier} · ${SCENE_LABELS[s.scene] || s.scene}</span>
+              <button class="spk-flat-btn" data-action="speak-text" data-text="${esc(s.pt_br)}" title="朗读">${SPEAKER_SVG}</button>
+            </div>
+            <div style="font-size:14px;font-weight:800;margin-top:5px">${esc(s.pt_br)}</div>
+            <div style="font-size:12.5px;color:var(--ink-500)">${esc(s.zh)}</div>
+          </div>
+        `).join('')}</div>
+      ` : ''}
+    `;
+  } else if (state.bankSub === 'langs') {
+    const isEn = state.langSub === 'en';
+    const subSwitcher = `
+      <div class="chip-row" style="margin-bottom:10px">
+        <button class="f-chip ${isEn ? 'active' : ''}" data-action="lang-sub" data-val="en">${EN_FLAG_SVG} 实用英语 (en-US · ${state.langProgress.en.length}/${EN_SENTENCES.length})</button>
+        <button class="f-chip ${!isEn ? 'active' : ''}" data-action="lang-sub" data-val="ptpt">${PT_FLAG_SVG} 欧洲葡语 (pt-PT · ${state.langProgress.ptpt.length}/${PTPT_SENTENCES.length})</button>
+      </div>
+    `;
+    if (isEn) {
+      const shown = EN_SENTENCES.filter(s => (state.enScene === 'all' || s.scene === state.enScene) && (!q || `${s.text} ${s.zh} ${s.note}`.toLowerCase().includes(q)));
+      listHtml = `
+        ${subSwitcher}
+        <div class="w-card" style="background:#F0F7FF;border:1.5px solid #C8E0FA;margin-bottom:10px;padding:12px 14px">
+          <strong style="font-size:15px;color:#1B4E7A;display:flex;align-items:center;gap:6px">${EN_FLAG_SVG} ${esc(EN_META.badge)} · 独立进度 ${state.langProgress.en.length}/${EN_SENTENCES.length}</strong>
+          <div style="font-size:12.5px;color:#476B8B;margin-top:3px">${esc(EN_META.desc)}</div>
+        </div>
+        <div class="chip-row">${EN_SCENES.map(sc => `<button class="f-chip ${state.enScene === sc.id ? 'active' : ''}" data-action="en-scene" data-val="${sc.id}">${esc(sc.label)}</button>`).join('')}</div>
+        <div class="grid-2">${shown.map(s => {
+          const done = state.langProgress.en.includes(s.id);
+          return `<div class="w-card ${done ? 'lang-done' : ''}">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+              <span class="c-tag" style="background:#E8F2FD;color:#1B5E86">${esc(EN_SCENES.find(x => x.id === s.scene)?.label || s.scene)}</span>
+              <div style="display:flex;align-items:center;gap:4px">
+                <button class="cit-done-btn ${done ? 'done' : ''}" style="padding:3px 9px;font-size:11px" data-action="lang-toggle" data-bucket="en" data-id="${s.id}">${done ? '✓' : '掌握'}</button>
+                <button class="spk-flat-btn" data-action="speak-text" data-lang="en-US" data-text="${esc(s.text)}" title="朗读英语">${SPEAKER_SVG}</button>
+              </div>
+            </div>
+            <div style="font-size:15px;font-weight:900;margin:6px 0 2px">${esc(s.text)}</div>
+            <div style="font-size:12.5px;font-weight:700;color:var(--ink-700)">${esc(s.zh)}</div>
+            <div style="font-size:11.5px;color:var(--ink-500);margin-top:4px">${esc(s.ipa)} · ${esc(s.note)}</div>
+          </div>`;
+        }).join('')}</div>
+      `;
+    } else {
+      const shown = PTPT_SENTENCES.filter(s => !q || `${s.text} ${s.zh} ${s.note}`.toLowerCase().includes(q));
+      listHtml = `
+        ${subSwitcher}
+        <div class="w-card" style="background:#FDF4F4;border:1.5px solid #F2D0D0;margin-bottom:12px;padding:12px 14px">
+          <strong style="font-size:15px;color:#7C2B2B;display:flex;align-items:center;gap:6px">${PT_FLAG_SVG} ${esc(PTPT_META.badge)} · 独立进度 ${state.langProgress.ptpt.length}/${PTPT_SENTENCES.length}</strong>
+          <div style="font-size:12.5px;color:#755050;margin-top:3px">${esc(PTPT_META.desc)}</div>
+        </div>
+        <strong style="font-size:14.5px;display:block;margin-bottom:8px">🔀 巴葡 vs 欧葡 高频词对照（${PTPT_VOCAB_PAIRS.length} 组）</strong>
+        <div class="grid-2" style="margin-bottom:14px">${PTPT_VOCAB_PAIRS.map(p => `
+          <div class="w-card" style="padding:10px 12px">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+              <strong style="font-size:14px">${esc(p.zh)}</strong>
+              <button class="spk-flat-btn" data-action="speak-text" data-lang="pt-PT" data-text="${esc(p.ptpt)}" title="听欧洲葡语">${SPEAKER_SVG}</button>
+            </div>
+            <div style="font-size:12.5px;margin-top:4px;display:flex;gap:6px;flex-wrap:wrap">
+              <span class="c-tag" style="background:#FCECEC;color:#8E3030">欧：<b>${esc(p.ptpt)}</b></span>
+              <span class="c-tag" style="background:#EDF8EE;color:#266832">巴：<b>${esc(p.ptbr)}</b></span>
+            </div>
+            <div style="font-size:11.5px;color:var(--ink-500);margin-top:3px">${esc(p.tip)}</div>
+          </div>
+        `).join('')}</div>
+        <strong style="font-size:14.5px;display:block;margin-bottom:8px">📘 发音与语法差异速记</strong>
+        <div class="grid-2" style="margin-bottom:14px">${PTPT_GRAMMAR_TIPS.map(t => `
+          <div class="w-card" style="padding:11px 13px;background:#FAF8F8">
+            <strong style="font-size:13px;color:#6E2E22">${esc(t.title)}</strong>
+            <div style="font-size:12px;color:var(--ink-500);margin-top:4px;line-height:1.45">${esc(t.desc)}</div>
+          </div>
+        `).join('')}</div>
+        <strong style="font-size:14.5px;display:block;margin-bottom:8px">🗣️ 里斯本日常句子（pt-PT 原声跟读）</strong>
+        <div class="grid-2">${shown.map(s => {
+          const done = state.langProgress.ptpt.includes(s.id);
+          return `<div class="w-card ${done ? 'lang-done' : ''}">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+              <span class="c-tag c-tag-scene" style="background:#FCECEC;color:#8E3030">${esc(s.scene)}</span>
+              <div style="display:flex;align-items:center;gap:4px">
+                <button class="cit-done-btn ${done ? 'done' : ''}" style="padding:3px 9px;font-size:11px" data-action="lang-toggle" data-bucket="ptpt" data-id="${s.id}">${done ? '✓' : '掌握'}</button>
+                <button class="spk-flat-btn" data-action="speak-text" data-lang="pt-PT" data-text="${esc(s.text)}" title="听欧洲葡语">${SPEAKER_SVG}</button>
+              </div>
+            </div>
+            <div style="font-size:14.5px;font-weight:900;margin:6px 0 2px">${esc(s.text)}</div>
+            <div style="font-size:12.5px;font-weight:700;color:var(--ink-700)">${esc(s.zh)}</div>
+            <div style="font-size:11.5px;color:var(--ink-500);margin-top:4px">💡 ${esc(s.note)}</div>
+          </div>`;
+        }).join('')}</div>
+      `;
+    }
+  } else if (state.bankSub === 'vocab') {
     const celpeCount = state.vocabList.filter(v => Array.isArray(v.tags) && v.tags.includes('celpe_bras')).length;
     const filtered = state.vocabList.filter(v => {
       if (state.vocabCelpeOnly && !(Array.isArray(v.tags) && v.tags.includes('celpe_bras'))) return false;
@@ -1277,7 +1490,7 @@ function renderBankTab(stats) {
     `).join('');
     listHtml = `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-        <span style="font-size:12.5px;font-weight:800;color:var(--ink-500)">24 大多邻国细场景 · 总容量 <b>${stats.matrixCount.toLocaleString()}</b> 句（总句库 <b>${stats.grandTotalSentences.toLocaleString()}</b>）</span>
+        <span style="font-size:12.5px;font-weight:800;color:var(--ink-500)">44 大多邻国细场景 · 总容量 <b>${stats.matrixCount.toLocaleString()}</b> 句（总句库 <b>${stats.grandTotalSentences.toLocaleString()}</b>）</span>
         <div style="display:flex;gap:6px">
           <button class="d-btn d-btn-green d-btn-sm" data-action="start-matrix">🚀 练这场景6题</button>
           <button class="d-btn d-btn-purple d-btn-sm" data-action="shuffle-matrix">🎲 换一批</button>
@@ -1319,10 +1532,12 @@ function renderBankTab(stats) {
   return `
     <input class="search-in" id="bank-search" type="search" placeholder="搜索巴西葡语、中文或词根…" value="${esc(state.bankQuery)}" />
     <div class="chip-row">
+      <button class="f-chip ${state.bankSub === 'dict' ? 'active' : ''}" data-action="bank-sub" data-val="dict">📖 葡语字典 (${DICT_EXTRA.length + stats.vocabTotal})</button>
       <button class="f-chip ${state.bankSub === 'sentences' ? 'active' : ''}" data-action="bank-sub" data-val="sentences">核心句库 (${stats.total})</button>
       <button class="f-chip ${state.bankSub === 'vocab' ? 'active' : ''}" data-action="bank-sub" data-val="vocab">高频词 (${stats.vocabTotal})</button>
       <button class="f-chip ${state.bankSub === 'matrix' ? 'active' : ''}" data-action="bank-sub" data-val="matrix">槽位拓展 (${stats.matrixCount.toLocaleString()})</button>
-      <button class="f-chip ${state.bankSub === 'starred' ? 'active' : ''}" data-action="bank-sub" data-val="starred">⭐ 星标收藏 (${stats.starredCount})</button>
+      <button class="f-chip ${state.bankSub === 'langs' ? 'active' : ''}" data-action="bank-sub" data-val="langs">🌐 英语 / 欧葡</button>
+      <button class="f-chip ${state.bankSub === 'starred' ? 'active' : ''}" data-action="bank-sub" data-val="starred">⭐ 星标 (${stats.starredCount})</button>
     </div>
     ${listHtml}
   `;
@@ -2644,7 +2859,42 @@ async function handleAction(act, ds) {
     }
     case 'set-rate': state.currentRate = Number(ds.rate); if (state.session) state.session.overrideRate = state.currentRate; state.profile.default_rate = state.currentRate; await db.saveProfile(state.profile); render(); break;
     case 'toggle-loop': state.loopOn = !state.loopOn; if (!state.loopOn) stopPlayback(); render(); break;
-    case 'speak-text': playTextOrSentence({ text: ds.text, rate: state.currentRate }); break;
+    case 'speak-text': playTextOrSentence({ text: ds.text, rate: state.currentRate, lang: ds.lang || 'pt-BR' }); break;
+    case 'open-dict': state.activeTab = 'bank'; state.bankSub = 'dict'; render(); break;
+    case 'open-lang-pack': state.activeTab = 'bank'; state.bankSub = 'langs'; state.langSub = ds.lang || 'en'; render(); break;
+    case 'lang-sub': state.langSub = ds.val; render(); break;
+    case 'en-scene': state.enScene = ds.val; render(); break;
+    case 'lang-toggle': {
+      const b = ds.bucket === 'ptpt' ? 'ptpt' : 'en';
+      const arr = state.langProgress[b];
+      const idx = arr.indexOf(ds.id);
+      if (idx >= 0) arr.splice(idx, 1);
+      else { arr.push(ds.id); playSfx('correct', state.profile.sound_fx); }
+      await saveLangProgress();
+      render(); break;
+    }
+    case 'dict-lookup': {
+      const all = getAllDictEntries();
+      const entry = all.find(x => x.id === ds.id);
+      if (!entry) break;
+      state.dictOpenId = state.dictOpenId === entry.id ? null : entry.id;
+      if (state.dictOpenId) {
+        const existing = state.dictFurnace.find(x => x.id === entry.id);
+        if (existing) { existing.count = (existing.count || 1) + 1; existing.lookedAt = Date.now(); }
+        else { state.dictFurnace.unshift({ ...entry, lookedAt: Date.now(), count: 1 }); }
+        await saveDictFurnace();
+        playSfx('tap', state.profile.sound_fx);
+        toast(`🔥 已收入回炉：「${entry.word}」用法已展开`);
+      }
+      render(); break;
+    }
+    case 'dict-furnace-remove': {
+      state.dictFurnace = state.dictFurnace.filter(x => x.id !== ds.id);
+      await saveDictFurnace();
+      playSfx('correct', state.profile.sound_fx);
+      toast('✓ 已从回炉字典移除！');
+      render(); break;
+    }
     case 'toggle-star': {
       state.profile.starred_ids = state.profile.starred_ids || [];
       const i = state.profile.starred_ids.indexOf(ds.id);

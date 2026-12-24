@@ -1,8 +1,9 @@
 /**
- * 三年+（每日 20 分钟微课）路线图 + 24 大多邻国细粒度场景万句槽位引擎（纯巴葡 pt-BR）
- * 精确组合容量：24 细分类 × (8 × 8 × 8) = 12,288 组语法自然、零重复的实战句子
- * 加上 805 句核心精学句 = 13,093 句总容量！
+ * 三年+（每日 20 分钟微课）路线图 + 44 大多邻国细粒度场景两万句槽位引擎（纯巴葡 pt-BR）
+ * 精确组合容量：44 细分类 × (8 × 8 × 8) = 22,528 组语法自然、零重复的实战句子
+ * 加上 805 句核心精学句 = 23,333 句总容量！
  */
+import { EXTRA_SCENES, EXTRA_PATTERNS } from './extra-scenes-engine.js';
 
 export const THREE_YEAR_PLAN = [
   { year: 1, title: '第一年 · 生存与流转', days: 'Day 1–365', color: '#58CC02', focus: '每天 20 分钟（10 新词 + 5 句），扎实拿下问候、餐饮、购物、出行、住宿与急救。', units: 12 },
@@ -42,7 +43,8 @@ export const FINE_SCENES = [
   { id: 'emotions', label: '情绪态度', icon: '💛' },
   { id: 'social', label: '聚会闲聊', icon: '🎉' },
   { id: 'hobbies', label: '兴趣音乐', icon: '🎵' },
-  { id: 'citizenship', label: '入籍社会议题', icon: '🇧🇷' }
+  { id: 'citizenship', label: '入籍社会议题', icon: '🇧🇷' },
+  ...EXTRA_SCENES
 ];
 
 export const FINE_SCENE_MAP = Object.fromEntries(FINE_SCENES.map(s => [s.id, s]));
@@ -171,15 +173,17 @@ const PATTERNS = [
   ]}
 ];
 
+const ALL_PATTERNS = [...PATTERNS, ...EXTRA_PATTERNS];
+
 export function getMatrixTotalCount() {
-  return PATTERNS.reduce((sum, p) => {
+  return ALL_PATTERNS.reduce((sum, p) => {
     return sum + p.slots.reduce((prod, s) => prod * s.length, 1);
   }, 0);
 }
 
 export function generateMatrixSentences({ count = 12, seed = 0, scene = 'all' } = {}) {
-  const pool = scene === 'all' ? PATTERNS : PATTERNS.filter(p => p.scene === scene);
-  const usePatterns = pool.length ? pool : PATTERNS;
+  const pool = scene === 'all' ? ALL_PATTERNS : ALL_PATTERNS.filter(p => p.scene === scene);
+  const usePatterns = pool.length ? pool : ALL_PATTERNS;
   const out = [];
   for (let i = 0; i < count; i++) {
     const p = usePatterns[(seed + i) % usePatterns.length];

@@ -170,14 +170,38 @@ export function stopPlayback() {
   }
 }
 
+export function pickBestVoiceForLang(targetLang = 'pt-BR') {
+  if (typeof speechSynthesis === 'undefined') return null;
+  const voices = speechSynthesis.getVoices() || [];
+  if (!voices.length) return null;
+  const tl = targetLang.toLowerCase();
+  if (tl === 'pt-br') return pickBestBrazilianVoice();
+
+  let best = null;
+  let bestScore = -999;
+  for (const v of voices) {
+    const vl = (v.lang || '').toLowerCase();
+    const vn = (v.name || '').toLowerCase();
+    let score = 0;
+    if (vl === tl || vl === tl.replace('-', '_')) score += 100;
+    else if (vl.startsWith(tl.split('-')[0])) score += 35;
+    else continue;
+    if (vn.includes('natural') || vn.includes('neural') || vn.includes('online')) score += 30;
+    if (vn.includes('google')) score += 18;
+    if (v.localService) score += 10;
+    if (score > bestScore) { bestScore = score; best = v; }
+  }
+  return best;
+}
+
 /**
- * 播放句子或单词（零 404 + 波形进度回调 + 可选单句循环）
+ * 播放句子或单词（零 404 + 波形进度回调 + 可选单句循环 + 多语种支持）
  */
-export async function playTextOrSentence({ text, audioId = null, tier = 'T1', rate = 1.0, onProgress, onDone, loop = false }) {
+export async function playTextOrSentence({ text, audioId = null, tier = 'T1', rate = 1.0, lang = 'pt-BR', onProgress, onDone, loop = false }) {
   stopPlayback();
   loopActive = loop;
 
-  const mp3File = audioPackEnabled && audioManifest?.enabled && audioId
+  const mp3File = lang === 'pt-BR' && audioPackEnabled && audioManifest?.enabled && audioId
     ? audioManifest?.tiers?.[tier]?.files?.[audioId]
     : null;
 
@@ -187,7 +211,7 @@ export async function playTextOrSentence({ text, audioId = null, tier = 'T1', ra
       const ok = await playCachedMp3(url, rate, onProgress);
       if (ok) return 'mp3';
     }
-    await speakBrazilianTTS(text, rate, onProgress);
+    await speakBrazilianTTS(text, rate, onProgress, lang);
     return 'tts';
   };
 
@@ -246,7 +270,7 @@ async function playCachedMp3(url, rate, onProgress) {
   }
 }
 
-function speakBrazilianTTS(text, rate = 1.0, onProgress) {
+function speakBrazilianTTS(text, rate = 1.0, onProgress, lang = 'pt-BR') {
   return new Promise((resolve) => {
     if (typeof speechSynthesis === 'undefined') {
       if (onProgress) onProgress(1);
@@ -256,11 +280,11 @@ function speakBrazilianTTS(text, rate = 1.0, onProgress) {
     try {
       speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = 'pt-BR';
+      utter.lang = lang;
       utter.rate = rate;
       utter.pitch = 1.02;
 
-      const voice = pickBestBrazilianVoice();
+      const voice = lang === 'pt-BR' ? pickBestBrazilianVoice() : pickBestVoiceForLang(lang);
       if (voice) utter.voice = voice;
 
       // 估算播放时长以平滑驱动波形条与词高亮

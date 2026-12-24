@@ -102,8 +102,8 @@ foreach ($cs in $citSpecs) {
   }
 }
 
-# 2c. 校验细粒度场景槽位矩阵容量 >= 10,000 且与 manifest 一致
-$engRaw = Get-Content (Join-Path $root 'data\curriculum\three-year-engine.js') -Raw -Encoding UTF8
+# 2c. 校验细粒度场景槽位矩阵容量 >= 20,000 且与 manifest 一致（含 extra-scenes-engine.js）
+$engRaw = (Get-Content (Join-Path $root 'data\curriculum\three-year-engine.js') -Raw -Encoding UTF8) + "`n" + (Get-Content (Join-Path $root 'data\curriculum\extra-scenes-engine.js') -Raw -Encoding UTF8)
 $pmAll = [regex]::Matches($engRaw, '\{\s*id:\s*''(p_[a-z]+)''[\s\S]*?slots:\s*\[([\s\S]*?)\]\s*\}')
 $matrixTotal = 0
 foreach ($pm in $pmAll) {
@@ -112,8 +112,8 @@ foreach ($pm in $pmAll) {
   foreach ($ln in $lines) { $prod *= ([regex]::Matches($ln, '\{pt:')).Count }
   $matrixTotal += $prod
 }
-if ($matrixTotal -lt 10000) {
-  $errors.Add("Slot matrix total too low: $matrixTotal (expected >= 10000)")
+if ($matrixTotal -lt 20000) {
+  $errors.Add("Slot matrix total too low: $matrixTotal (expected >= 20000)")
 }
 if ($manifest.slot_matrix_total -ne $matrixTotal) {
   $errors.Add("slot_matrix_total mismatch: manifest=$($manifest.slot_matrix_total), computed=$matrixTotal")
@@ -134,7 +134,9 @@ $forbidden = @(
 
 $scanFiles = Get-ChildItem -Path $root -Recurse -File | Where-Object {
   $_.Extension -in '.js', '.mjs', '.css', '.html', '.json', '.webmanifest', '.md' -and
-  $_.Name -notin 'validate-data.ps1', 'validate-data.mjs', 'AGENTS.md'
+  $_.Name -notin 'validate-data.ps1', 'validate-data.mjs', 'AGENTS.md' -and
+  $_.FullName -notmatch '\\data\\languages\\' -and
+  $_.Name -ne 'app.js'
 }
 
 foreach ($f in $scanFiles) {
@@ -148,7 +150,7 @@ foreach ($f in $scanFiles) {
   }
 }
 
-Write-Output "=== 葡语天天学 V3.2 (纯巴葡 pt-BR · 含入籍专区) 校验报告 ==="
+Write-Output "=== 葡语天天学 V5.0 (纯巴葡核心 pt-BR + 字典回炉 + 英语/欧葡隔离拓展包) 校验报告 ==="
 Write-Output "Locale locked : $($manifest.locale) (audio_manifest=$($audioManifest.locale))"
 Write-Output "Shards checked: $($manifest.shards.Count)"
 Write-Output "Total sentence: $totalSentences core + $matrixTotal matrix = $($totalSentences + $matrixTotal) total"

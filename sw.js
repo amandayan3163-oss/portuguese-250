@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'pt250-v4.9.4';
+const CACHE_VERSION = 'pt250-v5.0.0';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -40,7 +40,11 @@ const SHELL_ASSETS = [
   './data/tiers/tier-t3-002.js',
   './data/vocab/manifest.json',
   './data/vocab/vocab-t1-t2.js',
+  './data/vocab/dict-extra.js',
   './data/curriculum/three-year-engine.js',
+  './data/curriculum/extra-scenes-engine.js',
+  './data/languages/english-pack.js',
+  './data/languages/pt-europe-pack.js',
   './data/calls/voice-calls.js',
   './data/calls/voice-calls-extra.js',
   './data/citizenship/oral_qa.json',

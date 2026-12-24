@@ -3,9 +3,9 @@
   "project": "葡语天天学 · 纯巴葡 pt-BR 完整版",
   "locale": "pt-BR",
   "updated_at": "2026-12-23",
-  "target_total": 13093,
+  "target_total": 23333,
   "ready_total": 805,
-  "slot_matrix_total": 12288,
+  "slot_matrix_total": 22528,
   "three_year_days": 1095,
   "daily_minutes": 20,
   "lesson_sentences": 5,
@@ -53,38 +53,38 @@
     {
       "tier": "T4",
       "name": "事务与规则",
-      "range": "24细场景万句",
-      "target_count": 4096,
+      "range": "44细场景两万句",
+      "target_count": 7500,
       "ready_count": 0,
       "status": "matrix",
       "color": "#FF9600",
       "deep": "#E07B00",
       "mascot": "mia",
-      "description": "银行合同、医疗就诊、客服交涉（12,288 句细粒度实战矩阵全解锁）"
+      "description": "银行合同、医疗就诊、健身宠物、客服交涉（22,528 句细粒度矩阵全解锁）"
     },
     {
       "tier": "T5",
       "name": "专业与深度",
-      "range": "24细场景万句",
-      "target_count": 4096,
+      "range": "44细场景两万句",
+      "target_count": 7500,
       "ready_count": 0,
       "status": "matrix",
       "color": "#FF4B4B",
       "deep": "#EA2B2B",
       "mascot": "bobo",
-      "description": "项目汇报、产品讨论、商务谈判、观点输出"
+      "description": "项目汇报、理财报税、自由职业、观点输出"
     },
     {
       "tier": "T6",
       "name": "原生与文化",
-      "range": "12,288+",
-      "target_count": 4096,
+      "range": "23,333+",
+      "target_count": 7528,
       "ready_count": 0,
       "status": "matrix",
       "color": "#2B70C9",
       "deep": "#1E5296",
       "mascot": "leo",
-      "description": "巴西口语梗、地道表达、Celpe-Bras 入籍议题与 40 套语音对话"
+      "description": "巴西口语梗、节日文化、Celpe-Bras 入籍议题与 40 套语音对话"
     }
   ],
   "shards": [
