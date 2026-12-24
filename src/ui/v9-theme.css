@@ -615,6 +615,11 @@ body {
   transition: transform 0.12s var(--ease-spring), border-color 0.14s ease;
 }
 .v9-bank-card:hover { transform: translateY(-1px); border-color: #93D5FB; }
+@media (max-width: 640px) {
+  .grid-2:has(.v9-bank-card) {
+    grid-template-columns: 1fr !important;
+  }
+}
 .v9-bank-strip {
   width: 44px;
   flex-shrink: 0;
