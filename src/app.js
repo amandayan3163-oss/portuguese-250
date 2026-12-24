@@ -431,7 +431,7 @@ function render() {
     { id: 'games', icon: `<img src="./assets/ui/emblem_games.png" alt="小游戏" class="ui-emblem" width="24" height="24"/>`, label: '小游戏', badge: 0 },
     { id: 'furnace', icon: `<img src="./assets/ui/emblem_furnace.png" alt="回炉" class="ui-emblem" width="24" height="24"/>`, label: '回炉', badge: stats.furnace },
     { id: 'bank', icon: '📚', label: '词库', badge: 0 },
-    { id: 'profile', icon: `<img src="./assets/avatars/bobo_cutout.png" alt="我的" class="ui-emblem" width="26" height="26"/>`, label: '我的', badge: state.items.blind_boxes || 0 }
+    { id: 'profile', icon: `<img src="./assets/avatars/arara_cutout.png" alt="我的" class="ui-emblem" width="26" height="26"/>`, label: '我的', badge: state.items.blind_boxes || 0 }
   ];
 
   const xp = state.profile.xp || 0;
@@ -442,7 +442,7 @@ function render() {
       <div class="brand-lockup">
         ${renderCharacter('bobo', 'happy', 50)}
         <div style="min-width:0;flex:1">
-          <strong>葡语天天学</strong>
+          <strong>Arara</strong>
           <span class="lv-pill">Lv.${trainerLv} · pt-BR</span>
         </div>
       </div>
@@ -861,7 +861,7 @@ function renderLearnTab(stats) {
   ];
   const litCount = evoMedals.filter(m => m.ok).length;
   const evoStage = litCount >= 6 ? 4 : litCount >= 4 ? 3 : litCount >= 2 ? 2 : 1;
-  const evoNames = ['', '雏羽波波', '旋风波波', '领航波波', 'EX 皇冠波波'];
+  const evoNames = ['', '雏羽 Arara', '旋风 Arara', '领航 Arara', 'EX 皇冠 Arara'];
 
   return `
     <div class="hero-banner">
@@ -1604,7 +1604,7 @@ function renderProfileTab(stats) {
           const own = state.cards.collected.find(x => x.id === c.id);
           const r = RARITY_CONFIG[c.rarity];
           return `<div class="badge-tile ${own ? '' : 'locked'}" style="${own ? `background:${r.bg};border-color:${r.color}` : ''}">
-            <div style="font-size:24px">${own ? c.icon : '❓'}</div>
+            <div style="height:34px;display:flex;align-items:center;justify-content:center">${own ? (c.id === 'c_toucan' ? `<img src="./assets/avatars/arara_cutout.png" alt="Arara" width="34" height="34" style="object-fit:contain"/>` : `<span style="font-size:24px">${c.icon}</span>`) : `<span style="font-size:24px">❓</span>`}</div>
             <div style="font-size:11.5px;font-weight:900">${own ? esc(c.name) : '未解锁'}</div>
           </div>`;
         }).join('')}
@@ -2690,7 +2690,7 @@ function renderModal() {
     const { card, rarityMeta, isNew, bonusGems, bonusShards } = payload;
     return `<div class="modal-bg" data-action="close-modal-bg"><div class="modal-card" style="text-align:center">
       <span class="c-tag" style="background:${rarityMeta.color};color:#fff">${rarityMeta.label} · ${isNew ? '新收集!' : '重复转词魂'}</span>
-      <div style="font-size:66px;margin:8px 0">${card.icon}</div>
+      <div style="margin:8px 0;display:flex;justify-content:center">${card.id === 'c_toucan' ? `<img src="./assets/avatars/arara_cutout.png" alt="Arara" width="84" height="84" style="object-fit:contain"/>` : `<span style="font-size:66px">${card.icon}</span>`}</div>
       <h2 style="margin:0 0 4px">${esc(card.name)}</h2>
       <div style="color:var(--duo-blue-dark);font-weight:900;margin-bottom:6px">${esc(card.pt)}</div>
       <p style="font-size:13px;color:var(--ink-500);font-weight:700">${esc(card.desc)}</p>
@@ -2703,18 +2703,18 @@ function renderModal() {
     const url = location.href.split('#')[0];
     return `<div class="modal-bg" data-action="close-modal-bg"><div class="modal-card">
       <div style="text-align:center;margin-bottom:12px">
-        <img src="./assets/icon-192.png" alt="葡语天天学" style="width:74px;height:74px;border-radius:18px;border:2.5px solid #F5B82E;box-shadow:0 6px 14px rgba(58,36,23,0.22)"/>
-        <h3 style="margin:8px 0 3px;font-size:19px">📲 把「葡语天天学」装到桌面</h3>
+        <img src="./assets/icon-192.png" alt="Arara" style="width:74px;height:74px;border-radius:18px;border:2.5px solid #F5B82E;box-shadow:0 6px 14px rgba(58,36,23,0.22)"/>
+        <h3 style="margin:8px 0 3px;font-size:19px">📲 把「Arara」装到桌面</h3>
         <div style="font-size:12px;font-weight:700;color:var(--ink-500)">装好后像原生 App 一样全屏打开、离线可用！</div>
       </div>
       ${ios ? `
         <div style="font-size:12px;font-weight:900;color:#9A3412;margin-bottom:7px">🍎 iPhone / iPad（Safari 3 步上桌面）：</div>
         <div class="install-step"><span class="install-num">1</span><div><strong>用 Safari 打开本网址</strong><div style="font-size:12px;color:var(--ink-500)">若当前在微信/其他 App 内，先点下方「复制网址」到 Safari 粘贴打开。</div></div></div>
         <div class="install-step"><span class="install-num">2</span><div><strong>点底部「分享 ⬆️」图标</strong><div style="font-size:12px;color:var(--ink-500)">就是底部工具栏中间那个方框向上箭头。</div></div></div>
-        <div class="install-step"><span class="install-num">3</span><div><strong>下滑点「添加到主屏幕 ➕」→「添加」</strong><div style="font-size:12px;color:var(--ink-500)">桌面立即出现波波鸟高清图标，点开即为独立全屏 App！</div></div></div>
+        <div class="install-step"><span class="install-num">3</span><div><strong>下滑点「添加到主屏幕 ➕」→「添加」</strong><div style="font-size:12px;color:var(--ink-500)">桌面立即出现 Arara 金刚鹦鹉高清图标，点开即为独立全屏 App！</div></div></div>
       ` : `
         <div style="font-size:12px;font-weight:900;color:#9A3412;margin-bottom:7px">💻 电脑端 Chrome / Edge 一键安装：</div>
-        <div class="install-step"><span class="install-num">1</span><div><strong>看浏览器地址栏最右侧</strong><div style="font-size:12px;color:var(--ink-500)">找到电脑带小箭头的「安装 葡语天天学」图标（或右上角菜单 →「保存并分享 / 应用」→「安装此站点作为应用」）。</div></div></div>
+        <div class="install-step"><span class="install-num">1</span><div><strong>看浏览器地址栏最右侧</strong><div style="font-size:12px;color:var(--ink-500)">找到电脑带小箭头的「安装 Arara」图标（或右上角菜单 →「保存并分享 / 应用」→「安装此站点作为应用」）。</div></div></div>
         <div class="install-step"><span class="install-num">2</span><div><strong>点击「安装」</strong><div style="font-size:12px;color:var(--ink-500)">桌面和任务栏会自动生成独立图标，下次一键启动！</div></div></div>
         <div style="font-size:11.5px;color:var(--ink-500);background:#FFF6E6;padding:8px 10px;border-radius:11px;margin-bottom:10px">🍎 <b>如果是 iPhone / iPad</b>：请在 Safari 打开网址 → 点底部「分享 ⬆️」→「添加到主屏幕」。</div>
       `}

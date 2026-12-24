@@ -401,7 +401,7 @@ class PT250Database {
     let parsed;
     try { parsed = typeof jsonText === 'string' ? JSON.parse(jsonText) : jsonText; }
     catch (_) { throw new Error('JSON 格式解析失败，请确认文件完整。'); }
-    if (!parsed || parsed.app !== 'pt250' || !parsed.data) throw new Error('不是有效的「葡语天天学」备份文件。');
+    if (!parsed || parsed.app !== 'pt250' || !parsed.data) throw new Error('不是有效的「Arara」备份文件。');
     if (parsed.checksum && parsed.checksum !== computeChecksum(parsed.data)) throw new Error('备份文件校验和不匹配。');
     const { sentences_meta = [], vocab_meta = [], review_logs = [], inventory = [], packs_cache = [] } = parsed.data;
     await Promise.all([this.clear('sentences_meta'), this.clear('vocab_meta'), this.clear('review_logs'), this.clear('inventory'), this.clear('packs_cache')]);

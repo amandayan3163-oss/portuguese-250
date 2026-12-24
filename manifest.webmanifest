@@ -1,14 +1,14 @@
 {
-  "name": "葡语天天学 · 纯巴葡 pt-BR",
-  "short_name": "葡语天天学",
-  "description": "100% 纯巴西葡萄牙语（pt-BR）游戏化微学习：13,093 句、40 套通话、巴西入籍 Celpe-Bras 专区与离线 PWA",
+  "name": "Arara · 葡语天天学",
+  "short_name": "Arara",
+  "description": "Arara 金刚鹦鹉语言学伴：23,333 句巴葡核心与拓展场景、葡语字典自动入回炉、40 套通话、巴西入籍 Celpe-Bras 专区与英语/欧洲葡语拓展",
   "start_url": "./index.html",
   "scope": "./",
   "id": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#FFFFFF",
-  "theme_color": "#58CC02",
+  "background_color": "#FFF8F2",
+  "theme_color": "#E85B48",
   "lang": "zh-CN",
   "icons": [
     {

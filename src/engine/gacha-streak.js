@@ -23,7 +23,7 @@ export const COLLECTIBLE_CARDS = [
   { id: 'c_saudade', rarity: 'epic', icon: '🎸', name: 'Bossa Nova 之夜', pt: 'Saudade', desc: '带着温柔笑意的思念，葡语里最动人的情感词汇。' },
   { id: 'c_rio', rarity: 'epic', icon: '🌅', name: '伊帕内玛日落', pt: 'Que vista incrível!', desc: '海滩上一起为金色日落鼓掌，巴西独有的浪漫。' },
   { id: 'c_phoenix', rarity: 'epic', icon: '🔥', name: '熔炉炼金徽章', pt: 'Mandou muito bem!', desc: '每一次低分回炉，都炼成了稳稳的开口自信。' },
-  { id: 'c_toucan', rarity: 'legendary', icon: '🦜', name: '波波鸟金羽徽章', pt: 'Falo português!', desc: '传说级图鉴！T1–T2 进阶精通的荣耀象征。', unlockBack: 'back_gold' }
+  { id: 'c_toucan', rarity: 'legendary', icon: '🪶', name: 'Arara 金刚羽徽章', pt: 'Falo português!', desc: '传说级图鉴！T1–T2 进阶精通的荣耀象征。', unlockBack: 'back_gold' }
 ];
 
 export const CARD_BACKS = [
