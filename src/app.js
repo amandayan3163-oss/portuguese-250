@@ -420,11 +420,11 @@ function render() {
   `;
 
   const mobileNav = `
-    <nav class="mobile-bottom-nav">
+    <nav class="mobile-bottom-nav" aria-label="主导航">
       ${navItems.map(n => `
-        <button class="mob-nav-btn ${state.activeTab === n.id ? 'active' : ''}" data-action="tab" data-val="${n.id}">
+        <button class="mob-nav-btn ${state.activeTab === n.id ? 'active' : ''}" data-action="tab" data-val="${n.id}" aria-label="${n.label}" title="${n.label}">
           <span class="mn-ico">${n.icon}</span>
-          <span>${n.label}</span>
+          <span class="mob-label">${n.label}</span>
           ${n.badge > 0 ? `<span class="mob-badge">${n.badge > 99 ? '99' : n.badge}</span>` : ''}
         </button>
       `).join('')}
