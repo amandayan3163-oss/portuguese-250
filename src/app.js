@@ -4062,6 +4062,60 @@ async function handleAction(act, ds) {
       render(); return;
     }
   }
+  if (act && act.startsWith('v15-')) {
+    if (act === 'v15-random-game') {
+      const all = getAllV15Games(state.profile);
+      const pick = all[Math.floor(Math.random() * all.length)];
+      if (pick) {
+        state.modalDialog = null;
+        playV9Sfx('pop', { enabled: state.profile.sound_fx });
+        if (pick.act === 'v8-start-lab' && pick.val) { startV8Lab(pick.val); }
+        else if (pick.act === 'start-match') { startMatchGame(); }
+        else if (pick.act === 'start-bubble') { startBubbleGame(); }
+        else if (pick.act === 'start-flash') { startFlashGame(); }
+        else if (pick.act === 'start-cloze') { startClozeGame(); }
+      }
+      return;
+    }
+    if (act === 'v15-game-guide') {
+      const g = getAllV15Games(state.profile).find(x => x.id === ds.gid);
+      if (g) {
+        playSfx('tap', state.profile.sound_fx);
+        state.modalDialog = { type: 'v15_game_guide', payload: g };
+        render();
+      }
+      return;
+    }
+    if (act === 'v15-furnace-quick') {
+      const cId = state.activeCourse || 'pt-BR';
+      const langErrs = state.wrongLog.filter(x => (x.lang || 'pt-BR') === cId);
+      if (langErrs.length) {
+        const first = langErrs[0];
+        state.modalDialog = null;
+        startV8Lab('rhythm', null);
+        if (state.v8Lab) {
+          state.v8Lab.items = [{ pt_br: first.pt_br, zh: first.zh }];
+          state.v8Lab.total = 1;
+          render();
+        }
+      } else if (cId === 'pt-BR' && state.allSentences.some(s => state.metaMap.get(s.id)?.in_furnace)) {
+        state.modalDialog = null;
+        startSession({ mode: 'furnace', size: 5 });
+      } else {
+        const df = getCourseDictFurnace();
+        if (df.length) {
+          toast(`📖 即将跳到生词「${df[0].word}」例句巩固！`);
+          state.modalDialog = null;
+          state.activeTab = 'bank';
+          state.bankQuery = df[0].word;
+          render();
+        } else {
+          toast('✨ 诊所很健康，暂无待复习错题！去做一节微课或挑战小游戏吧～');
+        }
+      }
+      return;
+    }
+  }
   if (act && act.startsWith('v9-')) {
     if (act === 'v9-switch-stage') {
       state.v9StageIdx = Math.max(0, Math.min(V9_TEN_STAGES.length - 1, Number(ds.stage) || 0));
@@ -4113,57 +4167,6 @@ async function handleAction(act, ds) {
       state.v9FurnaceSub = ds.val || 'all';
       state.errFilterScene = 'all';
       playSfx('tap', state.profile.sound_fx); haptic(10); render(); return;
-    }
-    if (act === 'v15-random-game') {
-      const all = getAllV15Games(state.profile);
-      const pick = all[Math.floor(Math.random() * all.length)];
-      if (pick) {
-        playV9Sfx('pop', { enabled: state.profile.sound_fx });
-        if (pick.act === 'v8-start-lab' && pick.val) { startV8Lab(pick.val); }
-        else if (pick.act === 'start-match') { startMatchGame(); }
-        else if (pick.act === 'start-bubble') { startBubbleGame(); }
-        else if (pick.act === 'start-flash') { startFlashGame(); }
-        else if (pick.act === 'start-cloze') { startClozeGame(); }
-      }
-      return;
-    }
-    if (act === 'v15-game-guide') {
-      const g = getAllV15Games(state.profile).find(x => x.id === ds.gid);
-      if (g) {
-        playSfx('tap', state.profile.sound_fx);
-        state.modalDialog = { type: 'v15_game_guide', payload: g };
-        render();
-      }
-      return;
-    }
-    if (act === 'v15-furnace-quick') {
-      const cId = state.activeCourse || 'pt-BR';
-      const langErrs = state.wrongLog.filter(x => (x.lang || 'pt-BR') === cId);
-      if (langErrs.length) {
-        const first = langErrs[0];
-        state.modalDialog = null;
-        startV8Lab('rhythm', null);
-        if (state.v8Lab) {
-          state.v8Lab.items = [{ pt_br: first.pt_br, zh: first.zh }];
-          state.v8Lab.total = 1;
-          render();
-        }
-      } else if (cId === 'pt-BR' && state.allSentences.some(s => state.metaMap.get(s.id)?.in_furnace)) {
-        state.modalDialog = null;
-        startSession({ mode: 'furnace', size: 5 });
-      } else {
-        const df = getCourseDictFurnace();
-        if (df.length) {
-          toast(`📖 即将跳到生词「${df[0].word}」例句巩固！`);
-          state.modalDialog = null;
-          state.activeTab = 'bank';
-          state.bankQuery = df[0].word;
-          render();
-        } else {
-          toast('✨ 诊所很健康，暂无待复习错题！去做一节微课或挑战小游戏吧～');
-        }
-      }
-      return;
     }
     if (act === 'v9-open-node') {
       const lang = ds.lang || state.activeCourse;
