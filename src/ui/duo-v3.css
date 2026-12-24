@@ -1055,24 +1055,24 @@ button:hover .ui-emblem, .side-blitz-card:hover .ui-emblem { transform: scale(1.
 .course-switcher-bar {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   width: 100%;
-  max-width: 720px;
+  max-width: 860px;
   overflow-x: auto;
   scrollbar-width: none;
+  padding-bottom: 1px;
 }
 .course-switcher-bar::-webkit-scrollbar { display: none; }
 .cs-pill {
-  flex: 1;
-  min-width: 0;
+  flex: 0 0 auto;
   white-space: nowrap;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 7px 12px;
+  gap: 5px;
+  padding: 6px 11px;
   border-radius: 999px;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 800;
   color: var(--ink-500);
   background: #F5F6F5;
@@ -1080,16 +1080,33 @@ button:hover .ui-emblem, .side-blitz-card:hover .ui-emblem { transform: scale(1.
   transition: transform 0.14s var(--ease-spring), background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 .cs-pill:hover { background: #ECEFEC; color: var(--ink-900); }
-.cs-pill.active.cs-pt-br { background: #EDF8EE; border-color: #BFE3C3; color: #1F5E2B; font-weight: 900; }
-.cs-pill.active.cs-en-us { background: #EDF6FF; border-color: #BDDDF9; color: #1B4E7A; font-weight: 900; }
-.cs-pill.active.cs-pt-pt { background: #FDF4F4; border-color: #F0C9C9; color: #7C2B2B; font-weight: 900; }
-.cs-pill.cs-add { flex: 0 0 auto; background: #FFFFFF; border: 1.5px dashed #D4D4D4; color: var(--ink-500); }
-.cs-short { display: none; }
+.cs-pill.active { background: #EDF6FF; border-color: #BDDDF9; color: #1B4E7A; font-weight: 900; }
+.cs-pill.active.cs-pt-br { background: #EDF8EE; border-color: #BFE3C3; color: #1F5E2B; }
+.cs-pill.active.cs-en-us { background: #EDF6FF; border-color: #BDDDF9; color: #1B4E7A; }
+.cs-pill.active.cs-pt-pt { background: #FDF4F4; border-color: #F0C9C9; color: #7C2B2B; }
+.cs-pill.active.cs-es-es { background: #FFF6E6; border-color: #F4D8A3; color: #8A5311; }
+.cs-pill.active.cs-fr-fr { background: #F0F3FF; border-color: #C7D4FA; color: #243C85; }
+.cs-pill.active.cs-it-it { background: #ECF9F1; border-color: #BBE5CB; color: #1D5E3A; }
+.cs-pill.active.cs-de-de { background: #FFF7E0; border-color: #F0D999; color: #73540A; }
+.cs-pill.active.cs-ja-jp { background: #FFF2F4; border-color: #F6CED6; color: #853144; }
+.cs-pill.active.cs-ko-kr { background: #F1F5FF; border-color: #C9D6F6; color: #253D7E; }
+.cs-pill.active.cs-th-th { background: #F5F0FF; border-color: #D8C9F6; color: #4A2E80; }
+.cs-pill.active.cs-ms-my { background: #EDF9F6; border-color: #BCE6DC; color: #195E51; }
+.cs-pill.cs-add {
+  position: sticky;
+  right: 0;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1.5px dashed #CFCFCF;
+  color: var(--ink-700);
+  box-shadow: -8px 0 12px rgba(255, 255, 255, 0.94);
+}
+.course-hub-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+@media (max-width: 460px) { .course-hub-grid { grid-template-columns: 1fr; } }
+.course-hub-card { text-align: left; padding: 11px 12px; border-radius: 15px; transition: transform 0.12s var(--ease-spring); }
+.course-hub-card:hover { transform: translateY(-1px); }
 @media (max-width: 920px) {
-  .course-top-wrap { top: 48px; padding: 6px 10px; z-index: 38; }
-  .cs-pill { padding: 6px 9px; font-size: 12.5px; }
-  .cs-full { display: none; }
-  .cs-short { display: inline; }
+  .course-top-wrap { top: 48px; padding: 6px 8px; z-index: 38; }
+  .cs-pill { padding: 5px 9px; font-size: 12px; gap: 4px; }
 }
 
 /* === KEYFRAMES === */

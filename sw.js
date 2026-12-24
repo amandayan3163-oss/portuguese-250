@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'pt250-v6.0.1';
+const CACHE_VERSION = 'pt250-v7.0.0';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -49,6 +49,11 @@ const SHELL_ASSETS = [
   './data/languages/pt-europe-pack.js',
   './data/courses/en-course.js',
   './data/courses/pt-pt-course.js',
+  './data/courses/polyglot-engine.js',
+  './data/courses/registry.js',
+  './data/courses/packs/romance-pack.js',
+  './data/courses/packs/germanic-sea-pack.js',
+  './data/courses/packs/asian-pack.js',
   './data/calls/voice-calls.js',
   './data/calls/voice-calls-extra.js',
   './data/citizenship/oral_qa.json',

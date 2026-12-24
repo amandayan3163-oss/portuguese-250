@@ -57,8 +57,19 @@ function getAllGamePoints(profile) {
 import { renderCharacter } from './ui/mascots.js';
 import { VOICE_CALLS } from '../data/calls/voice-calls.js';
 import { DICT_EXTRA } from '../data/vocab/dict-extra.js';
-import { EN_COURSE_META, EN_SENTENCES, EN_DICT, EN_CALLS } from '../data/courses/en-course.js';
-import { PTPT_COURSE_META, PTPT_SENTENCES, PTPT_DICT, PTPT_CALLS, PTPT_VOCAB_PAIRS, PTPT_GRAMMAR_TIPS } from '../data/courses/pt-pt-course.js';
+import {
+  FLAGS_SVG,
+  ALL_COURSE_IDS,
+  COURSE_NAV_LIST,
+  POLYGLOT_TIERS,
+  POLYGLOT_SCENES,
+  POLYGLOT_TOTAL_PER_LANG,
+  getPolyglotPack,
+  getPolyglotLessonSlice,
+  getPolyglotBatch,
+  PTPT_VOCAB_PAIRS,
+  PTPT_GRAMMAR_TIPS
+} from '../data/courses/registry.js';
 import {
   THREE_YEAR_PLAN,
   FINE_SCENES,
@@ -86,9 +97,7 @@ const TIER_PILL_COLORS = {
   T6: ['#E6F7F3', '#BAE4DA', '#1B665A']
 };
 
-const BR_FLAG_SVG = `<svg class="br-flag" viewBox="0 0 28 20" width="22" height="16" aria-hidden="true"><rect width="28" height="20" rx="3.5" fill="#009C3B"/><polygon points="14,2.4 25.2,10 14,17.6 2.8,10" fill="#FFDF00"/><circle cx="14" cy="10" r="4.6" fill="#002776"/><path d="M9.6 9.2C11.8 7.9 15.8 8.3 18.4 10.6" stroke="#FFFFFF" stroke-width="1.25" fill="none" stroke-linecap="round"/></svg>`;
-const PT_FLAG_SVG = `<svg class="br-flag" viewBox="0 0 28 20" width="22" height="16" aria-hidden="true"><rect width="11" height="20" rx="2.5" fill="#006600"/><rect x="9.5" width="18.5" height="20" rx="2.5" fill="#DA291C"/><circle cx="10.5" cy="10" r="3.8" fill="#FFCC00"/><circle cx="10.5" cy="10" r="2.2" fill="#FFFFFF" stroke="#003399" stroke-width="0.9"/></svg>`;
-const EN_FLAG_SVG = `<svg class="br-flag" viewBox="0 0 28 20" width="22" height="16" aria-hidden="true"><rect width="28" height="20" rx="3.5" fill="#FFFFFF"/><rect y="0" width="28" height="2.8" fill="#B22234"/><rect y="5.6" width="28" height="2.8" fill="#B22234"/><rect y="11.2" width="28" height="2.8" fill="#B22234"/><rect y="16.8" width="28" height="3.2" fill="#B22234"/><rect width="12.5" height="11" rx="1.5" fill="#3C3B6E"/><circle cx="3.2" cy="3.1" r="0.85" fill="#FFF"/><circle cx="6.4" cy="3.1" r="0.85" fill="#FFF"/><circle cx="9.6" cy="3.1" r="0.85" fill="#FFF"/><circle cx="4.8" cy="5.7" r="0.85" fill="#FFF"/><circle cx="8" cy="5.7" r="0.85" fill="#FFF"/><circle cx="3.2" cy="8.3" r="0.85" fill="#FFF"/><circle cx="6.4" cy="8.3" r="0.85" fill="#FFF"/><circle cx="9.6" cy="8.3" r="0.85" fill="#FFF"/></svg>`;
+const BR_FLAG_SVG = FLAGS_SVG['pt-BR'];
 
 const SPEAKER_SVG = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><path d="M4.5 9.5H8L12.8 5.5V18.5L8 14.5H4.5C3.95 14.5 3.5 14.05 3.5 13.5V10.5C3.5 9.95 3.95 9.5 4.5 9.5Z" fill="currentColor"/><path d="M16 9.2C17.1 10.1 17.6 11 17.6 12C17.6 13 17.1 13.9 16 14.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M18.6 6.8C20.3 8.2 21.1 10 21.1 12C21.1 14 20.3 15.8 18.6 17.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity="0.65"/></svg>`;
 
@@ -148,12 +157,15 @@ const state = {
   matrixSeed: 1,
   matrixPreview: [],
   vocabExpanded: new Set(),
-  // V6.0 全局多语言课程切换（pt-BR | en-US | pt-PT）
+  // V7.0 全局 11 门语言课程切换
   activeCourse: 'pt-BR',
+  activePolyTier: 'T1',
+  expandPolyLessons: false,
+  polyPreviewSeed: 1,
   dictFurnace: [],
-  dictFurnaceByLang: { 'pt-BR': [], 'en-US': [], 'pt-PT': [] },
-  courseStars: { 'en-US': {}, 'pt-PT': {} },
-  courseChests: { 'en-US': {}, 'pt-PT': {} },
+  dictFurnaceByLang: Object.fromEntries(ALL_COURSE_IDS.map(id => [id, []])),
+  courseStars: Object.fromEntries(ALL_COURSE_IDS.filter(id => id !== 'pt-BR').map(id => [id, {}])),
+  courseChests: Object.fromEntries(ALL_COURSE_IDS.filter(id => id !== 'pt-BR').map(id => [id, {}])),
   dictOpenId: null,
   langSub: 'en',
   enScene: 'all',
@@ -309,22 +321,31 @@ async function reloadDb() {
   } catch (_) { state.dictFurnace = []; }
   try {
     const ac = await db.get('inventory', 'active_course');
-    if (['pt-BR', 'en-US', 'pt-PT'].includes(ac?.value)) state.activeCourse = ac.value;
+    if (ALL_COURSE_IDS.includes(ac?.value)) state.activeCourse = ac.value;
   } catch (_) {}
   try {
     const dfl = await db.get('inventory', 'dict_furnace_by_lang');
-    state.dictFurnaceByLang = {
-      'pt-BR': Array.isArray(dfl?.['pt-BR']) ? dfl['pt-BR'] : state.dictFurnace,
-      'en-US': Array.isArray(dfl?.['en-US']) ? dfl['en-US'] : [],
-      'pt-PT': Array.isArray(dfl?.['pt-PT']) ? dfl['pt-PT'] : []
-    };
+    const map = {};
+    for (const id of ALL_COURSE_IDS) {
+      map[id] = Array.isArray(dfl?.[id]) ? dfl[id] : (id === 'pt-BR' ? state.dictFurnace : []);
+    }
+    state.dictFurnaceByLang = map;
   } catch (_) {
-    state.dictFurnaceByLang = { 'pt-BR': state.dictFurnace, 'en-US': [], 'pt-PT': [] };
+    const map = Object.fromEntries(ALL_COURSE_IDS.map(id => [id, []]));
+    map['pt-BR'] = state.dictFurnace;
+    state.dictFurnaceByLang = map;
   }
   try {
     const cp = await db.get('inventory', 'course_progress');
-    state.courseStars = cp?.stars || { 'en-US': {}, 'pt-PT': {} };
-    state.courseChests = cp?.chests || { 'en-US': {}, 'pt-PT': {} };
+    const stars = {};
+    const chests = {};
+    for (const id of ALL_COURSE_IDS) {
+      if (id === 'pt-BR') continue;
+      stars[id] = cp?.stars?.[id] || {};
+      chests[id] = cp?.chests?.[id] || {};
+    }
+    state.courseStars = stars;
+    state.courseChests = chests;
   } catch (_) {}
   try {
     const lp = await db.get('inventory', 'lang_pack_progress');
@@ -335,29 +356,50 @@ async function reloadDb() {
   } catch (_) { state.langProgress = { en: [], ptpt: [] }; }
 }
 
-function getCourseInfo(lang = state.activeCourse) {
-  if (lang === 'en-US') {
-    return {
-      ...EN_COURSE_META,
-      flag: EN_FLAG_SVG,
-      fullLabel: '实用英语',
-      dictLabel: '英语字典',
-      sentences: EN_SENTENCES,
-      dict: EN_DICT,
-      calls: EN_CALLS,
-      vocabPool: EN_DICT.map(d => ({ id: d.id, word: d.word, zh: d.zh.split('；')[0] }))
-    };
+function buildPolyglotVocabPool(pack) {
+  const pool = (pack.dict || []).map(d => ({
+    id: d.id,
+    word: d.word,
+    zh: String(d.zh || '').split('；')[0]
+  }));
+  const seen = new Set(pool.map(x => x.word.toLowerCase()));
+  for (let sc = 0; sc < 8; sc++) {
+    const words = pack.sceneWords?.[sc] || [];
+    const zhItems = POLYGLOT_SCENES[sc]?.zhItems || [];
+    for (let j = 0; j < words.length; j++) {
+      const w = words[j];
+      const z = zhItems[j];
+      if (!w || !z || seen.has(w.toLowerCase())) continue;
+      seen.add(w.toLowerCase());
+      pool.push({ id: `${pack.id}_sw_${sc}_${j}`, word: w, zh: z });
+    }
   }
-  if (lang === 'pt-PT') {
+  return pool;
+}
+
+function getCourseInfo(lang = state.activeCourse) {
+  const pack = getPolyglotPack(lang);
+  if (pack) {
     return {
-      ...PTPT_COURSE_META,
-      flag: PT_FLAG_SVG,
-      fullLabel: '欧洲葡语',
-      dictLabel: '欧葡字典',
-      sentences: PTPT_SENTENCES,
-      dict: PTPT_DICT,
-      calls: PTPT_CALLS,
-      vocabPool: PTPT_VOCAB_PAIRS.map(p => ({ id: p.id, word: p.ptpt, zh: p.zh }))
+      id: pack.id,
+      shortLabel: pack.shortLabel,
+      label: pack.fullLabel,
+      fullLabel: pack.fullLabel,
+      dictLabel: `${pack.shortLabel}词典`,
+      ttsLang: pack.ttsLang,
+      flag: FLAGS_SVG[pack.id] || BR_FLAG_SVG,
+      badge: pack.badge,
+      desc: pack.desc,
+      mascot: 'arara',
+      pastel: pack.pastel,
+      totalCount: POLYGLOT_TOTAL_PER_LANG,
+      sceneCount: POLYGLOT_SCENES.length,
+      lessonCount: POLYGLOT_SCENES.length * 4,
+      pack,
+      sentences: getPolyglotBatch(pack, 80, state.polyPreviewSeed || 1),
+      dict: pack.dict || [],
+      calls: pack.calls || [],
+      vocabPool: buildPolyglotVocabPool(pack)
     };
   }
   return {
@@ -371,6 +413,10 @@ function getCourseInfo(lang = state.activeCourse) {
     badge: 'PT-BR · 巴西葡语',
     mascot: 'arara',
     pastel: { bg: '#F1FAF4', bd: '#CBEAD6', ink: '#1F3D2B', node: '#78CE6C', deep: '#59AF4E' },
+    totalCount: state.allSentences.length + getMatrixTotalCount(),
+    sceneCount: FINE_SCENES.length,
+    lessonCount: Math.ceil(state.allSentences.length / 5),
+    pack: null,
     sentences: state.allSentences,
     dict: getAllDictEntries(),
     calls: VOICE_CALLS,
@@ -394,21 +440,15 @@ async function saveActiveCourseState() {
 }
 
 function renderCourseSwitcher() {
-  const opts = [
-    { id: 'pt-BR', flag: BR_FLAG_SVG, label: '巴西葡语', short: '巴葡' },
-    { id: 'en-US', flag: EN_FLAG_SVG, label: '实用英语', short: '英语' },
-    { id: 'pt-PT', flag: PT_FLAG_SVG, label: '欧洲葡语', short: '欧葡' }
-  ];
   return `
-    <div class="course-switcher-bar" role="tablist" aria-label="切换学习语言">
-      ${opts.map(o => `
-        <button class="cs-pill ${state.activeCourse === o.id ? 'active cs-' + o.id.toLowerCase() : ''}" data-action="switch-course" data-lang="${o.id}" role="tab" aria-selected="${state.activeCourse === o.id}">
-          ${o.flag}
-          <span class="cs-full">${o.label}</span>
-          <span class="cs-short">${o.short}</span>
+    <div class="course-switcher-bar" role="tablist" aria-label="切换学习语言（11 门语言）">
+      ${COURSE_NAV_LIST.map(o => `
+        <button class="cs-pill ${state.activeCourse === o.id ? 'active cs-' + o.id.toLowerCase() : ''}" data-action="switch-course" data-lang="${o.id}" role="tab" aria-selected="${state.activeCourse === o.id}" title="${o.full}">
+          ${FLAGS_SVG[o.id] || ''}
+          <span>${o.short}</span>
         </button>
       `).join('')}
-      <button class="cs-pill cs-add" data-action="open-add-course" title="添加更多语言">＋ <span class="cs-full">添加语言</span><span class="cs-short">添加</span></button>
+      <button class="cs-pill cs-add" data-action="open-add-course" title="查看全部 11 门语言课程中心">＋ 全部</button>
     </div>
   `;
 }
@@ -742,47 +782,56 @@ function getUnitChestProgress(tier, unitNo) {
 }
 
 function renderAltCourseLearnTab(course) {
-  const sents = course.sentences;
+  const pack = course.pack;
+  const activeTier = POLYGLOT_TIERS.some(t => t.tier === state.activePolyTier) ? state.activePolyTier : 'T1';
+  const tierObj = POLYGLOT_TIERS.find(t => t.tier === activeTier) || POLYGLOT_TIERS[0];
   const starsMap = state.courseStars[course.id] || {};
   const chestsMap = state.courseChests[course.id] || {};
-  const totalLessons = Math.ceil(sents.length / 5);
+  const totalLessons = POLYGLOT_SCENES.length * 4; // 160 节微课
   const doneLessons = Object.values(starsMap).filter(v => v >= 1).length;
-  const pctDone = Math.round((doneLessons / Math.max(totalLessons, 1)) * 100);
+  const pctDone = Math.round((doneLessons / totalLessons) * 100);
   const xpNow = state.profile.xp || 0;
   const lvNow = Math.floor(xpNow / 100) + 1;
   const offs = [0, 1, 2, 3, 4, 5, 4, 3];
-  const nodeIcons = ['★', '🎧', '📖', '📹', '🏋️'];
-  const unitGroups = [];
-  for (let i = 0; i < sents.length; i += 10) {
-    unitGroups.push({ unitNo: Math.floor(i / 10) + 1, scene: sents[i].scene, items: sents.slice(i, i + 10) });
-  }
+  const nodeIcons = ['★', '🎧', '📖', '📞'];
+
+  const tierPills = POLYGLOT_TIERS.map(t => {
+    const isAct = t.tier === activeTier;
+    const cols = TIER_PILL_COLORS[t.tier] || ['#EDF8EE', '#CBE8CD', '#256430'];
+    const style = isAct ? `background:${cols[0]};border-color:${cols[1]};color:${cols[2]};font-weight:900` : '';
+    return `<button class="tier-pill ${isAct ? 'active' : ''}" style="${style}" data-action="switch-poly-tier" data-tier="${t.tier}">${t.tier} ${t.name}<small>10场景</small></button>`;
+  }).join('');
+
+  const visibleScenes = state.expandPolyLessons ? tierObj.scenes : tierObj.scenes.slice(0, 4);
   let pulseDone = false;
-  const rowsHtml = unitGroups.map(u => {
-    const lessonRows = [0, 5].map((subOff, j) => {
-      const startIdx = (u.unitNo - 1) * 10 + subOff;
-      const slice = sents.slice(startIdx, startIdx + 5);
-      if (!slice.length) return '';
-      const lNo = Math.floor(startIdx / 5) + 1;
-      const key = `${course.id}_${startIdx}`;
+  const rowsHtml = visibleScenes.map((scIdx, uPos) => {
+    const sc = POLYGLOT_SCENES[scIdx];
+    const uNo = scIdx + 1;
+    const theme = UNIT_THEMES[scIdx % UNIT_THEMES.length];
+    const lessonBase = uPos * 4;
+    const lessonRows = [0, 1, 2, 3].map(sub => {
+      const lInTier = lessonBase + sub;
+      const key = `${course.id}_${activeTier}_${lInTier}`;
       const stars = starsMap[key] || 0;
       const isDone = stars === 3;
       const isCur = stars < 3 && !pulseDone;
       if (isCur) pulseDone = true;
       const isPending = !isCur && stars === 0;
       const nodeStateCls = isDone ? 'is-done' : isPending ? 'is-pending' : isCur ? 'is-current' : 'is-progress';
-      const btnBg = isDone ? '#FFC800' : isPending ? '#E5E5E5' : course.pastel.node;
-      const btnLip = isDone ? '#E5B400' : isPending ? '#CECECE' : course.pastel.deep;
-      const ringColor = isDone ? '#FFC800' : isPending ? '#E5E5E5' : course.pastel.node;
+      const btnBg = isDone ? '#FFC800' : isPending ? '#E5E5E5' : theme.color;
+      const btnLip = isDone ? '#E5B400' : isPending ? '#CECECE' : theme.deep;
+      const ringColor = isDone ? '#FFC800' : isPending ? '#E5E5E5' : theme.color;
       const rx = 42, ry = 34;
       const c = 2 * Math.PI * Math.sqrt((rx * rx + ry * ry) / 2);
       const off = c * (1 - (stars / 3));
-      const rowOffset = offs[(lNo - 1) % offs.length];
-      const matchedCall = course.calls[(u.unitNo - 1) % course.calls.length];
-      const icon = isDone ? '👑' : nodeIcons[(lNo - 1) % nodeIcons.length];
-      const btnAttrs = (lNo - 1) % 5 === 3 && matchedCall
+      const rowOffset = offs[lInTier % offs.length];
+      const matchedCall = course.calls[scIdx % Math.max(course.calls.length, 1)];
+      const icon = isDone ? '👑' : nodeIcons[sub % nodeIcons.length];
+      const btnAttrs = sub === 3 && matchedCall
         ? `data-action="start-call" data-id="${matchedCall.id}"`
-        : `data-action="start-course-slice" data-lang="${course.id}" data-start="${startIdx}" data-key="${key}"`;
+        : `data-action="start-polyglot-lesson" data-lang="${course.id}" data-tier="${activeTier}" data-lesson="${lInTier}" data-key="${key}"`;
       const starStr = [1, 2, 3].map(s => s <= stars ? '⭐' : '<span style="opacity:.25">⭐</span>').join('');
+      const subLabel = ['破冰词句', '听力磨耳', '实战巩固', '语音通话'][sub];
       return `
         <div class="snake-row">
           <div class="node-box off-${rowOffset} ${nodeStateCls}">
@@ -798,28 +847,29 @@ function renderAltCourseLearnTab(course) {
               </button>
             </div>
             <div class="node-stars">${starStr}</div>
-            <div class="node-title">${esc(u.scene)} · ${lNo}</div>
+            <div class="node-title">${sc.icon} ${esc(sc.label)} · ${subLabel}</div>
           </div>
         </div>
       `;
     }).join('');
-    const ck = `chest_${course.id}_U${u.unitNo}`;
-    const uDone = [0, 5].filter(so => (starsMap[`${course.id}_${(u.unitNo - 1) * 10 + so}`] || 0) >= 1).length;
+
+    const ck = `chest_${course.id}_${activeTier}_S${scIdx}`;
+    const uDone = [0, 1, 2, 3].filter(sub => (starsMap[`${course.id}_${activeTier}_${lessonBase + sub}`] || 0) >= 1).length;
     const cOpened = Boolean(chestsMap[ck]);
     const cUnlocked = uDone >= 2;
     const cState = cOpened ? 'opened' : cUnlocked ? 'unopened' : 'locked';
     return `
-      <div class="unit-header-bar" style="background:${course.pastel.bg};border:1.5px solid ${course.pastel.bd};color:${course.pastel.ink}">
+      <div class="unit-header-bar" style="background:${theme.bg};border:1.5px solid ${theme.bd};color:${theme.ink}">
         <div class="unit-head-main">
-          <span class="unit-head-kicker">${course.shortLabel} · 第 ${u.unitNo} 单元</span>
-          <span class="unit-head-title">${esc(u.scene)}微课 · 2 节实练</span>
+          <span class="unit-head-kicker">${course.shortLabel} · ${activeTier} · 第 ${uNo}/40 单元</span>
+          <span class="unit-head-title">${sc.icon} ${esc(sc.label)} · 512 句（4 节微课）</span>
         </div>
-        <button class="unit-head-guide" style="border-left-color:${course.pastel.bd};color:${course.pastel.ink}" data-action="tab" data-val="bank"><span>📚</span><small>词库</small></button>
+        <button class="unit-head-guide" style="border-left-color:${theme.bd};color:${theme.ink}" data-action="tab" data-val="bank"><span>📚</span><small>词典</small></button>
       </div>
       ${lessonRows}
       <div class="snake-row chest-row">
         <div class="node-box off-4">
-          <button class="chest-node-btn ${cState}" data-action="claim-course-chest" data-lang="${course.id}" data-key="${ck}" data-unit="${u.unitNo}" data-done="${uDone}">
+          <button class="chest-node-btn ${cState}" data-action="claim-course-chest" data-lang="${course.id}" data-key="${ck}" data-unit="${uNo}" data-done="${uDone}">
             ${cState === 'unopened' ? `<span class="chest-aura"></span><span class="chest-sp sp1">✨</span><span class="chest-sp sp2">🌟</span>` : ''}
             ${cState === 'locked' ? `<span class="chest-lock-badge">🔒</span>` : ''}
             <img src="./assets/ui/emblem_box.png" alt="单元宝箱" class="ui-emblem chest-img" width="100" height="100"/>
@@ -831,14 +881,15 @@ function renderAltCourseLearnTab(course) {
   }).join('');
 
   return `
+    <div class="tier-pills">${tierPills}</div>
     <div class="hero-banner" style="background:${course.pastel.bg};border:1.5px solid ${course.pastel.bd};border-bottom:1.5px solid ${course.pastel.bd};box-shadow:none;color:${course.pastel.ink}">
       <div class="hero-top-row">
         <div style="flex:1;min-width:0">
           <div class="hero-lv-ribbon" style="background:rgba(255,255,255,0.85);color:${course.pastel.ink}"><span>${course.flag}</span><span>${course.badge}</span></div>
           <h1 style="color:${course.pastel.ink}">${course.fullLabel} · Lv.${lvNow}</h1>
-          <p style="color:${course.pastel.ink};opacity:0.82">${esc(course.desc)}</p>
+          <p style="color:${course.pastel.ink};opacity:0.86"><strong>${POLYGLOT_TOTAL_PER_LANG.toLocaleString()} 句</strong> · <strong>40 细场景</strong> · <strong>160 节微课（3年+）</strong> · ${esc(tierObj.desc)}</p>
           <div class="hero-xp-row" style="color:${course.pastel.ink}">
-            <span>课程进度 ${doneLessons}/${totalLessons} (${pctDone}%)</span>
+            <span>全课进度 ${doneLessons}/${totalLessons} (${pctDone}%)</span>
             <div class="p-rail" style="flex:1;max-width:180px;background:rgba(255,255,255,0.6)"><div class="p-fill" style="width:${Math.max(4, pctDone)}%;background:${course.pastel.node}"></div></div>
           </div>
         </div>
@@ -848,16 +899,28 @@ function renderAltCourseLearnTab(course) {
         </div>
       </div>
       <div class="hero-cta-row">
-        <button class="d-btn d-btn-green d-btn-sm" style="min-height:40px;padding:8px 10px" data-action="start-course-slice" data-lang="${course.id}" data-start="0" data-key="${course.id}_0">🚀 开始微课</button>
+        <button class="d-btn d-btn-green d-btn-sm" style="min-height:40px;padding:8px 10px" data-action="start-polyglot-lesson" data-lang="${course.id}" data-tier="${activeTier}" data-lesson="0" data-key="${course.id}_${activeTier}_0">🚀 开始${activeTier}微课</button>
         <button class="d-btn d-btn-blue d-btn-sm" style="min-height:40px;padding:8px 10px" data-action="tab" data-val="calls">📞 ${course.calls.length}套通话</button>
-        <button class="d-btn d-btn-ghost d-btn-sm" style="min-height:40px;padding:8px 10px" data-action="tab" data-val="games">🎮 4款游戏</button>
+        <button class="d-btn d-btn-ghost d-btn-sm" style="min-height:40px;padding:8px 10px" data-action="tab" data-val="games">🎮 小游戏</button>
         <button class="d-btn d-btn-ghost d-btn-sm" style="min-height:40px;padding:8px 10px" data-action="open-dict">📖 ${course.dictLabel}</button>
       </div>
     </div>
     ${course.id === 'pt-PT' ? `
       <div class="w-card" style="margin-bottom:14px;background:#FFF9F9;border:1.5px solid #F2D0D0;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-        <div style="font-size:13px;font-weight:800;color:#7C2B2B">🔀 内置 <b>16 组「巴葡 vs 欧葡」词汇对照</b> + 4 大发音差异速记</div>
+        <div style="font-size:13px;font-weight:800;color:#7C2B2B">🔀 内置 <b>${PTPT_VOCAB_PAIRS.length} 组「巴葡 vs 欧葡」词汇对照</b> + 4 大发音差异速记</div>
         <button class="f-chip active" data-action="open-ptpt-compare">查看对照表 →</button>
+      </div>
+    ` : ''}
+    ${pack ? `
+      <div class="snake-path">${rowsHtml}</div>
+      <div style="text-align:center;margin:10px 0 18px">
+        <button class="d-btn d-btn-ghost d-btn-sm" style="min-width:220px" data-action="toggle-more-poly">
+          ${state.expandPolyLessons ? `收起至前 4 单元（当前 10/10）` : `展开本阶段全部 40 节微课（还有 6 个场景） ▾`}
+        </button>
+      </div>
+    ` : ''}
+  `;
+}
       </div>
     ` : ''}
     <div class="snake-area">${rowsHtml}</div>
@@ -1629,23 +1692,28 @@ function renderBankTab(stats) {
       `;
     } else {
       const filtered = course.sentences.filter(s => !q || `${s.pt_br} ${s.zh} ${s.scene}`.toLowerCase().includes(q));
-      listHtml = `<div class="grid-2">${filtered.map(s => `
-        <div class="w-card">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;gap:6px">
-            <span class="c-tag c-tag-scene" style="background:${course.pastel.bg};color:${course.pastel.ink}">${s.tier} · ${esc(s.scene)}</span>
-            <button class="spk-flat-btn" data-action="speak-text" data-lang="${course.ttsLang}" data-text="${esc(s.pt_br)}" title="朗读">${SPEAKER_SVG}</button>
-          </div>
-          <div style="font-size:14.5px;font-weight:900">${esc(s.pt_br)}</div>
-          <div style="font-size:12.5px;font-weight:700;color:var(--ink-500)">${esc(s.zh)}</div>
-          ${s.ipa_hint ? `<div style="font-size:11.5px;color:#6E7D76;margin-top:4px">${esc(s.ipa_hint)}</div>` : ''}
+      listHtml = `
+        <div class="w-card" style="margin-bottom:10px;background:${course.pastel.bg};border:1.5px solid ${course.pastel.bd};padding:10px 13px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <span style="font-size:12.5px;font-weight:800;color:${course.pastel.ink}">当前抽样 <b>${filtered.length}</b> / <strong>${POLYGLOT_TOTAL_PER_LANG.toLocaleString()}</strong> 句（40 细场景全覆盖）</span>
+          <button class="f-chip active" data-action="shuffle-poly-preview">🎲 换一批场景</button>
         </div>
-      `).join('')}</div>`;
+        <div class="grid-2">${filtered.map(s => `
+          <div class="w-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;gap:6px">
+              <span class="c-tag c-tag-scene" style="background:${course.pastel.bg};color:${course.pastel.ink}">${s.tier} · ${s.sceneIcon || ''} ${esc(s.scene)}</span>
+              <button class="spk-flat-btn" data-action="speak-text" data-lang="${course.ttsLang}" data-text="${esc(s.pt_br)}" title="朗读">${SPEAKER_SVG}</button>
+            </div>
+            <div style="font-size:14.5px;font-weight:900">${esc(s.pt_br)}</div>
+            <div style="font-size:12.5px;font-weight:700;color:var(--ink-500)">${esc(s.zh)}</div>
+            ${s.ipa_hint ? `<div style="font-size:11.5px;color:#6E7D76;margin-top:4px">${esc(s.ipa_hint)}</div>` : ''}
+          </div>
+        `).join('')}</div>`;
     }
     return `
       <input class="search-in" id="bank-search" type="search" placeholder="搜索${course.fullLabel}、中文或用法…" value="${esc(state.bankQuery)}" />
       <div class="chip-row">
         <button class="f-chip ${sub === 'dict' ? 'active' : ''}" data-action="bank-sub" data-val="dict">📖 ${course.dictLabel} (${course.dict.length})</button>
-        <button class="f-chip ${sub === 'sentences' ? 'active' : ''}" data-action="bank-sub" data-val="sentences">${course.shortLabel}核心句 (${course.sentences.length})</button>
+        <button class="f-chip ${sub === 'sentences' ? 'active' : ''}" data-action="bank-sub" data-val="sentences">📚 句库预览 (${course.sentences.length} / 20,480)</button>
         ${course.id === 'pt-PT' ? `<button class="f-chip ${sub === 'compare' ? 'active' : ''}" data-action="bank-sub" data-val="compare">🔀 巴葡 vs 欧葡对照 (16)</button>` : ''}
       </div>
       ${listHtml}
@@ -1706,85 +1774,13 @@ function renderBankTab(stats) {
       ` : ''}
     `;
   } else if (state.bankSub === 'langs') {
-    const isEn = state.langSub === 'en';
-    const subSwitcher = `
-      <div class="chip-row" style="margin-bottom:10px">
-        <button class="f-chip ${isEn ? 'active' : ''}" data-action="lang-sub" data-val="en">${EN_FLAG_SVG} 实用英语 (en-US · ${state.langProgress.en.length}/${EN_SENTENCES.length})</button>
-        <button class="f-chip ${!isEn ? 'active' : ''}" data-action="lang-sub" data-val="ptpt">${PT_FLAG_SVG} 欧洲葡语 (pt-PT · ${state.langProgress.ptpt.length}/${PTPT_SENTENCES.length})</button>
+    listHtml = `
+      <div class="w-card" style="text-align:center;padding:24px;background:#F6FAF8;border:1.5px solid #D4E8DC">
+        <div style="font-size:15px;font-weight:900;color:#1F3D2B;margin-bottom:6px">🌐 11 门语言已升级为顶部全局切换</div>
+        <div style="font-size:12.5px;color:#52725F;margin-bottom:12px">点击顶部课程栏任意国旗或下方按钮，整站同步切换学习路径、通话、游戏、回炉与词典！</div>
+        <button class="d-btn d-btn-blue d-btn-sm" data-action="open-add-course">打开 11 门语言课程中心</button>
       </div>
     `;
-    if (isEn) {
-      const shown = EN_SENTENCES.filter(s => (state.enScene === 'all' || s.scene === state.enScene) && (!q || `${s.text} ${s.zh} ${s.note}`.toLowerCase().includes(q)));
-      listHtml = `
-        ${subSwitcher}
-        <div class="w-card" style="background:#F0F7FF;border:1.5px solid #C8E0FA;margin-bottom:10px;padding:12px 14px">
-          <strong style="font-size:15px;color:#1B4E7A;display:flex;align-items:center;gap:6px">${EN_FLAG_SVG} ${esc(EN_META.badge)} · 独立进度 ${state.langProgress.en.length}/${EN_SENTENCES.length}</strong>
-          <div style="font-size:12.5px;color:#476B8B;margin-top:3px">${esc(EN_META.desc)}</div>
-        </div>
-        <div class="chip-row">${EN_SCENES.map(sc => `<button class="f-chip ${state.enScene === sc.id ? 'active' : ''}" data-action="en-scene" data-val="${sc.id}">${esc(sc.label)}</button>`).join('')}</div>
-        <div class="grid-2">${shown.map(s => {
-          const done = state.langProgress.en.includes(s.id);
-          return `<div class="w-card ${done ? 'lang-done' : ''}">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-              <span class="c-tag" style="background:#E8F2FD;color:#1B5E86">${esc(EN_SCENES.find(x => x.id === s.scene)?.label || s.scene)}</span>
-              <div style="display:flex;align-items:center;gap:4px">
-                <button class="cit-done-btn ${done ? 'done' : ''}" style="padding:3px 9px;font-size:11px" data-action="lang-toggle" data-bucket="en" data-id="${s.id}">${done ? '✓' : '掌握'}</button>
-                <button class="spk-flat-btn" data-action="speak-text" data-lang="en-US" data-text="${esc(s.text)}" title="朗读英语">${SPEAKER_SVG}</button>
-              </div>
-            </div>
-            <div style="font-size:15px;font-weight:900;margin:6px 0 2px">${esc(s.text)}</div>
-            <div style="font-size:12.5px;font-weight:700;color:var(--ink-700)">${esc(s.zh)}</div>
-            <div style="font-size:11.5px;color:var(--ink-500);margin-top:4px">${esc(s.ipa)} · ${esc(s.note)}</div>
-          </div>`;
-        }).join('')}</div>
-      `;
-    } else {
-      const shown = PTPT_SENTENCES.filter(s => !q || `${s.text} ${s.zh} ${s.note}`.toLowerCase().includes(q));
-      listHtml = `
-        ${subSwitcher}
-        <div class="w-card" style="background:#FDF4F4;border:1.5px solid #F2D0D0;margin-bottom:12px;padding:12px 14px">
-          <strong style="font-size:15px;color:#7C2B2B;display:flex;align-items:center;gap:6px">${PT_FLAG_SVG} ${esc(PTPT_META.badge)} · 独立进度 ${state.langProgress.ptpt.length}/${PTPT_SENTENCES.length}</strong>
-          <div style="font-size:12.5px;color:#755050;margin-top:3px">${esc(PTPT_META.desc)}</div>
-        </div>
-        <strong style="font-size:14.5px;display:block;margin-bottom:8px">🔀 巴葡 vs 欧葡 高频词对照（${PTPT_VOCAB_PAIRS.length} 组）</strong>
-        <div class="grid-2" style="margin-bottom:14px">${PTPT_VOCAB_PAIRS.map(p => `
-          <div class="w-card" style="padding:10px 12px">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-              <strong style="font-size:14px">${esc(p.zh)}</strong>
-              <button class="spk-flat-btn" data-action="speak-text" data-lang="pt-PT" data-text="${esc(p.ptpt)}" title="听欧洲葡语">${SPEAKER_SVG}</button>
-            </div>
-            <div style="font-size:12.5px;margin-top:4px;display:flex;gap:6px;flex-wrap:wrap">
-              <span class="c-tag" style="background:#FCECEC;color:#8E3030">欧：<b>${esc(p.ptpt)}</b></span>
-              <span class="c-tag" style="background:#EDF8EE;color:#266832">巴：<b>${esc(p.ptbr)}</b></span>
-            </div>
-            <div style="font-size:11.5px;color:var(--ink-500);margin-top:3px">${esc(p.tip)}</div>
-          </div>
-        `).join('')}</div>
-        <strong style="font-size:14.5px;display:block;margin-bottom:8px">📘 发音与语法差异速记</strong>
-        <div class="grid-2" style="margin-bottom:14px">${PTPT_GRAMMAR_TIPS.map(t => `
-          <div class="w-card" style="padding:11px 13px;background:#FAF8F8">
-            <strong style="font-size:13px;color:#6E2E22">${esc(t.title)}</strong>
-            <div style="font-size:12px;color:var(--ink-500);margin-top:4px;line-height:1.45">${esc(t.desc)}</div>
-          </div>
-        `).join('')}</div>
-        <strong style="font-size:14.5px;display:block;margin-bottom:8px">🗣️ 里斯本日常句子（pt-PT 原声跟读）</strong>
-        <div class="grid-2">${shown.map(s => {
-          const done = state.langProgress.ptpt.includes(s.id);
-          return `<div class="w-card ${done ? 'lang-done' : ''}">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-              <span class="c-tag c-tag-scene" style="background:#FCECEC;color:#8E3030">${esc(s.scene)}</span>
-              <div style="display:flex;align-items:center;gap:4px">
-                <button class="cit-done-btn ${done ? 'done' : ''}" style="padding:3px 9px;font-size:11px" data-action="lang-toggle" data-bucket="ptpt" data-id="${s.id}">${done ? '✓' : '掌握'}</button>
-                <button class="spk-flat-btn" data-action="speak-text" data-lang="pt-PT" data-text="${esc(s.text)}" title="听欧洲葡语">${SPEAKER_SVG}</button>
-              </div>
-            </div>
-            <div style="font-size:14.5px;font-weight:900;margin:6px 0 2px">${esc(s.text)}</div>
-            <div style="font-size:12.5px;font-weight:700;color:var(--ink-700)">${esc(s.zh)}</div>
-            <div style="font-size:11.5px;color:var(--ink-500);margin-top:4px">💡 ${esc(s.note)}</div>
-          </div>`;
-        }).join('')}</div>
-      `;
-    }
   } else if (state.bankSub === 'vocab') {
     const celpeCount = state.vocabList.filter(v => Array.isArray(v.tags) && v.tags.includes('celpe_bras')).length;
     const filtered = state.vocabList.filter(v => {
@@ -2177,8 +2173,14 @@ function renderMatchOverlay() {
 
 // === 小游戏 2：泡泡词序冲刺 ===
 function startBubbleGame() {
+  const course = getCourseInfo();
+  const next = initBubbleGame(course.sentences, 6);
+  if (!next.rounds.length) {
+    toast(`${course.shortLabel}为无空格连写语言，推荐玩「速配连连看」或「闪电听辨」哦！`);
+    return;
+  }
   playSfx('tap', state.profile.sound_fx);
-  state.bubbleGame = initBubbleGame(getCourseInfo().sentences, 6);
+  state.bubbleGame = next;
   clearInterval(state.bubbleTimerId);
   state.bubbleTimerId = setInterval(async () => {
     const g = state.bubbleGame;
@@ -2465,8 +2467,13 @@ function renderMemoryOverlay() {
 function startClozeGame() {
   const course = getCourseInfo();
   if (!course.sentences.length) { toast('句库加载中，请稍候'); return; }
+  const next = initClozeGame(course.sentences, 10);
+  if (!next.rounds.length) {
+    toast(`${course.shortLabel}为无空格连写语言，推荐玩「速配连连看」或「闪电听辨」哦！`);
+    return;
+  }
   playSfx('tap', state.profile.sound_fx);
-  state.clozeGame = initClozeGame(course.sentences, 10);
+  state.clozeGame = next;
   state.clozeGame.lang = course.ttsLang;
   render();
 }
@@ -2866,7 +2873,7 @@ async function checkAnswer() {
 
 async function commitResult(item, score, kind, title, detail) {
   const ses = state.session;
-  const isMatrix = item.sentence.id.startsWith('mx_') || item.sentence.id.startsWith('en_') || item.sentence.id.startsWith('ep_');
+  const isMatrix = (ses.courseLang && ses.courseLang !== 'pt-BR') || item.sentence.id.startsWith('mx_');
   const passed = score >= (item.modal === 'speak' ? 70 : 80);
   let xp = passed ? 14 : (item.modal === 'speak' ? 8 : 4);
 
@@ -3010,25 +3017,25 @@ function renderUnitGuideOverlay() {
 function renderModal() {
   const { type, payload } = state.modalDialog;
   if (type === 'add_course') {
-    return `<div class="modal-bg" data-action="close-modal-bg"><div class="modal-card">
-      <h3 style="margin:0 0 6px;font-size:19px">🌐 Arara 多语言课程中心</h3>
-      <p style="font-size:12.5px;color:var(--ink-500);font-weight:700;margin:0 0 12px">切换任意课程后，学习路径、语音通话、4 款小游戏、回炉、字典与发音会<strong>整站同步切换</strong>！</p>
-      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px">
-        <button class="w-card" style="text-align:left;display:flex;align-items:center;justify-content:space-between;background:#F1FAF4;border:1.5px solid #CBEAD6;padding:12px" data-action="switch-course" data-lang="pt-BR">
-          <span style="display:flex;align-items:center;gap:8px;font-weight:900;color:#1F3D2B">${BR_FLAG_SVG} 巴西葡语 (pt-BR)<small style="display:block;font-weight:700;color:#52725F">23,333 句 · 40 通话 · 入籍专区</small></span>
-          <span class="c-tag" style="background:#DCFCE7;color:#166534">${state.activeCourse === 'pt-BR' ? '当前' : '切换'}</span>
-        </button>
-        <button class="w-card" style="text-align:left;display:flex;align-items:center;justify-content:space-between;background:#EDF6FF;border:1.5px solid #C4DFFA;padding:12px" data-action="switch-course" data-lang="en-US">
-          <span style="display:flex;align-items:center;gap:8px;font-weight:900;color:#1B4E7A">${EN_FLAG_SVG} 实用英语 (en-US)<small style="display:block;font-weight:700;color:#476B8B">60 句 · 4 通话 · 英语字典 & 游戏</small></span>
-          <span class="c-tag" style="background:#DBEAFE;color:#1E40AF">${state.activeCourse === 'en-US' ? '当前' : '切换'}</span>
-        </button>
-        <button class="w-card" style="text-align:left;display:flex;align-items:center;justify-content:space-between;background:#FDF4F4;border:1.5px solid #F2D0D0;padding:12px" data-action="switch-course" data-lang="pt-PT">
-          <span style="display:flex;align-items:center;gap:8px;font-weight:900;color:#7C2B2B">${PT_FLAG_SVG} 欧洲葡语 (pt-PT)<small style="display:block;font-weight:700;color:#755050">40 句 · 3 通话 · 16 组巴欧对照</small></span>
-          <span class="c-tag" style="background:#FEE2E2;color:#991B1B">${state.activeCourse === 'pt-PT' ? '当前' : '切换'}</span>
-        </button>
-      </div>
-      <div style="font-size:11.5px;color:var(--ink-500);background:#F7F7F7;padding:9px 11px;border-radius:12px;margin-bottom:12px">✨ <b>可扩展多语架构</b>：后续可继续按同格式接入西班牙语（es-ES）、法语（fr-FR）、日语（ja-JP）等独立课程包。</div>
-      <button class="d-btn d-btn-ghost" data-action="close-modal">关闭</button>
+    const grandTotal = (state.allSentences.length + getMatrixTotalCount()) + (ALL_COURSE_IDS.length - 1) * POLYGLOT_TOTAL_PER_LANG;
+    const cards = COURSE_NAV_LIST.map(o => {
+      const info = getCourseInfo(o.id);
+      const isAct = state.activeCourse === o.id;
+      const cntStr = info.totalCount.toLocaleString();
+      return `<button class="w-card course-hub-card ${isAct ? 'active' : ''}" style="background:${info.pastel.bg};border:1.5px solid ${isAct ? info.pastel.node : info.pastel.bd};color:${info.pastel.ink}" data-action="switch-course" data-lang="${o.id}">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px">
+          <span style="display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:900">${FLAGS_SVG[o.id] || ''} ${o.full}</span>
+          <span class="c-tag" style="background:${isAct ? info.pastel.node : 'rgba(255,255,255,0.85)'};color:${isAct ? '#FFFFFF' : info.pastel.ink}">${isAct ? '当前' : '切换'}</span>
+        </div>
+        <div style="font-size:11.5px;font-weight:800;opacity:0.9">${cntStr} 句 · ${info.sceneCount} 细场景</div>
+        <div style="font-size:10.5px;font-weight:700;opacity:0.75;margin-top:2px">词典 ${info.dict.length} · 通话 ${info.calls.length}${o.id === 'pt-BR' ? ' · 入籍专区' : ` · ${info.lessonCount} 微课`}</div>
+      </button>`;
+    }).join('');
+    return `<div class="modal-bg" data-action="close-modal-bg"><div class="modal-card" style="max-width:520px">
+      <h3 style="margin:0 0 4px;font-size:19px">🌐 Arara 11 门语言课程中心</h3>
+      <p style="font-size:12px;color:var(--ink-500);font-weight:700;margin:0 0 11px">总句库容量 <strong>${grandTotal.toLocaleString()} 句</strong>！切换后学习路径、通话、小游戏、回炉、词典与原生发音整站同步切换。</p>
+      <div class="course-hub-grid">${cards}</div>
+      <button class="d-btn d-btn-ghost" style="margin-top:12px" data-action="close-modal">关闭</button>
     </div></div>`;
   }
   if (type === 'chest_reveal') {
@@ -3224,9 +3231,10 @@ async function handleAction(act, ds) {
     case 'toggle-loop': state.loopOn = !state.loopOn; if (!state.loopOn) stopPlayback(); render(); break;
     case 'switch-course': {
       const target = ds.lang;
-      if (!['pt-BR', 'en-US', 'pt-PT'].includes(target)) break;
+      if (!ALL_COURSE_IDS.includes(target)) break;
       stopPlayback(); stopRecognition();
       state.activeCourse = target;
+      state.expandPolyLessons = false;
       state.bankQuery = '';
       state.dictOpenId = null;
       state.bankSub = 'dict';
@@ -3236,6 +3244,38 @@ async function handleAction(act, ds) {
       playSfx('tap', state.profile.sound_fx);
       toast(`🌐 已切换至「${getCourseInfo(target).fullLabel}」`);
       render(); break;
+    }
+    case 'switch-poly-tier': state.activePolyTier = ds.tier || 'T1'; state.expandPolyLessons = false; render(); break;
+    case 'toggle-more-poly': state.expandPolyLessons = !state.expandPolyLessons; render(); break;
+    case 'shuffle-poly-preview': state.polyPreviewSeed = (state.polyPreviewSeed || 1) + 1; render(); break;
+    case 'start-polyglot-lesson': {
+      const lang = ds.lang || state.activeCourse;
+      const pack = getPolyglotPack(lang);
+      if (!pack) { toast('课程准备中'); break; }
+      const tier = ds.tier || state.activePolyTier || 'T1';
+      const lInTier = Number(ds.lesson) || 0;
+      const subset = getPolyglotLessonSlice(pack, tier, lInTier, 5);
+      const distractPool = getPolyglotBatch(pack, 24, lInTier + 3);
+      const queue = subset.map((s, idx) => {
+        const distractors = distractPool.filter(x => x.id !== s.id).sort(() => Math.random() - 0.5).slice(0, 3);
+        const rawTokens = s.pt_br.replace(/[?!.,;:()、。！]/g, '').split(/\s+/).filter(Boolean);
+        const modal = rawTokens.length < 2
+          ? (idx % 2 === 0 ? 'read' : 'listen')
+          : ['read', 'listen', 'write', 'read', 'listen'][idx % 5];
+        const options = [{ text: s.zh, correct: true }, ...distractors.map(d => ({ text: d.zh, correct: false }))].sort(() => Math.random() - 0.5);
+        const wordBank = rawTokens.map((t, k) => ({ uid: `pg_${idx}_${k}`, text: t })).sort(() => Math.random() - 0.5);
+        return { sentence: s, modal, rate: state.currentRate || 1.0, options, wordBank };
+      });
+      state.session = {
+        mode: 'slice', courseLang: pack.id, nodeKey: ds.key, queue, vocabWarmup: [], stage: 'practice',
+        index: 0, combo: 0, maxCombo: 0, xpEarned: 0, correctCount: 0,
+        startedAt: Date.now(), qStartedAt: Date.now(),
+        selectedOpt: null, placedTokens: [], typingMode: false, typedText: '',
+        isRecording: false, spokenTranscript: '', pronResult: null, feedback: null, done: false
+      };
+      render();
+      if (queue[0]?.modal === 'listen') setTimeout(() => triggerWavePlay(queue[0].sentence, queue[0].rate), 220);
+      break;
     }
     case 'open-add-course': state.modalDialog = { type: 'add_course' }; render(); break;
     case 'open-ptpt-compare': state.activeTab = 'bank'; state.bankSub = 'compare'; state.bankQuery = ''; render(); break;
