@@ -66,16 +66,16 @@ import {
 } from '../data/curriculum/three-year-engine.js';
 
 const UNIT_THEMES = [
-  { name: '羽绿', color: '#78CE6C', deep: '#59AF4E', bg: '#EDF8EE', bd: '#CBE8CD', ink: '#256430' },
+  { name: '浅粉', color: '#F0A4C8', deep: '#D381A8', bg: '#FDF0F6', bd: '#F3CCE0', ink: '#8E3762' },
   { name: '天蓝', color: '#6AC3F0', deep: '#49A3D4', bg: '#EBF6FD', bd: '#C6E4F7', ink: '#1B5E86' },
   { name: '暖杏', color: '#F5B567', deep: '#D89646', bg: '#FFF4E6', bd: '#F7DEC1', ink: '#8C4F16' },
   { name: '浅紫', color: '#C2A5F2', deep: '#9F80D6', bg: '#F4EFFD', bd: '#DDD0F6', ink: '#5C3A92' },
   { name: '薄荷', color: '#72D1BE', deep: '#4DB19D', bg: '#EAF8F5', bd: '#C0E7DF', ink: '#1B665A' },
-  { name: '浅粉', color: '#F0A4C8', deep: '#D381A8', bg: '#FDF0F6', bd: '#F3CCE0', ink: '#8E3762' }
+  { name: '羽绿', color: '#78CE6C', deep: '#59AF4E', bg: '#EDF8EE', bd: '#CBE8CD', ink: '#256430' }
 ];
 
 const TIER_PILL_COLORS = {
-  T1: ['#E8F7EA', '#BEE3C2', '#266832'],
+  T1: ['#FDF0F6', '#F3CCE0', '#8E3762'],
   T2: ['#E8F4FC', '#BEDDF4', '#1B5E86'],
   T3: ['#F2ECFC', '#D8C9F3', '#5A3A92'],
   T4: ['#FFF3E3', '#F5D6B3', '#8C4F16'],
