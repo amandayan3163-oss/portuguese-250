@@ -126,6 +126,7 @@ import {
   renderV9TopBar,
   renderV9StageMap,
   renderV9GamesHub,
+  getAllV15Games,
   renderV9FurnaceHub,
   renderV13CallsHub,
   renderV9CallOverlay,
@@ -262,7 +263,9 @@ const state = {
   v11MonthIdx: 0,
   v11ExpandMonth: false,
   v9GameGroup: 'hot',
-  v9FurnaceSub: 'errors',
+  v9GameSearch: '',
+  v9FurnaceSub: 'all',
+  v9FurnaceSearch: '',
   dictFurnace: [],
   dictFurnaceByLang: Object.fromEntries(ALL_COURSE_IDS.map(id => [id, []])),
   courseStars: Object.fromEntries(ALL_COURSE_IDS.filter(id => id !== 'pt-BR').map(id => [id, {}])),
@@ -1665,6 +1668,7 @@ function renderGamesTab() {
     course,
     profile: state.profile,
     gameGroup: state.v9GameGroup,
+    gameSearch: state.v9GameSearch,
     totalPts,
     rank
   });
@@ -1764,6 +1768,7 @@ function renderFurnaceTab(stats) {
     subTab: state.v9FurnaceSub,
     wrongLog: state.wrongLog,
     errFilterScene: state.errFilterScene,
+    furnaceSearch: state.v9FurnaceSearch,
     dfList,
     furnaceList,
     starredList,
@@ -3834,6 +3839,26 @@ function bindEvents() {
       if (el) { el.focus(); el.setSelectionRange(pos, pos); }
     };
   }
+  const gs = document.getElementById('games-search');
+  if (gs) {
+    gs.oninput = (e) => {
+      const pos = e.target.selectionStart;
+      state.v9GameSearch = e.target.value;
+      render();
+      const el = document.getElementById('games-search');
+      if (el) { el.focus(); el.setSelectionRange(pos, pos); }
+    };
+  }
+  const fs = document.getElementById('furnace-search');
+  if (fs) {
+    fs.oninput = (e) => {
+      const pos = e.target.selectionStart;
+      state.v9FurnaceSearch = e.target.value;
+      render();
+      const el = document.getElementById('furnace-search');
+      if (el) { el.focus(); el.setSelectionRange(pos, pos); }
+    };
+  }
   const vs = document.getElementById('voice-select');
   if (vs) {
     vs.onchange = async (e) => {
@@ -4059,11 +4084,79 @@ async function handleAction(act, ds) {
     }
     if (act === 'v9-game-group') {
       state.v9GameGroup = ds.val || 'hot';
+      state.v9GameSearch = '';
       playSfx('tap', state.profile.sound_fx); haptic(10); render(); return;
     }
     if (act === 'v9-furnace-sub') {
-      state.v9FurnaceSub = ds.val || 'errors';
+      state.v9FurnaceSub = ds.val || 'all';
+      state.errFilterScene = 'all';
       playSfx('tap', state.profile.sound_fx); haptic(10); render(); return;
+    }
+    if (act === 'v15-random-game') {
+      const all = getAllV15Games(state.profile);
+      const pick = all[Math.floor(Math.random() * all.length)];
+      if (pick) {
+        playV9Sfx('pop', { enabled: state.profile.sound_fx });
+        if (pick.act === 'v8-start-lab' && pick.val) { startV8Lab(pick.val); }
+        else if (pick.act === 'start-match') { startMatchGame(); }
+        else if (pick.act === 'start-bubble') { startBubbleGame(); }
+        else if (pick.act === 'start-flash') { startFlashGame(); }
+        else if (pick.act === 'start-cloze') { startClozeGame(); }
+      }
+      return;
+    }
+    if (act === 'v15-game-guide') {
+      const g = getAllV15Games(state.profile).find(x => x.id === ds.gid);
+      if (g) {
+        state.v8Modal = `<div class="modal-bg" data-action="close-modal-bg"><div class="modal-card" style="max-width:440px">
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">
+            <img src="${g.ava}" alt="${esc(g.name)}" width="64" height="64" style="width:64px;height:64px;object-fit:contain;border-radius:14px;background:#FFFBEB;padding:4px"/>
+            <div style="text-align:left">
+              <strong style="font-size:18px;color:#0F172A;display:block">${g.ico} ${esc(g.name)}</strong>
+              <span style="font-size:12px;color:#64748B;font-weight:700">${esc(g.desc)}</span>
+            </div>
+          </div>
+          <div style="background:#F8FAFC;border:1.5px solid #E2E8F0;border-radius:14px;padding:11px 13px;text-align:left;margin-bottom:12px;font-size:12.5px;color:#334155;font-weight:700;line-height:1.6">
+            <div>🎯 <strong>玩法亮点：</strong>${g.tags.map(t => t.t).join(' · ')}</div>
+            <div>⭐ <strong>三阶目标：</strong>${g.tiers.join(' → ')}</div>
+            ${g.best !== undefined ? `<div>🏆 <strong>当前最高纪录：</strong>${g.best} 分</div>` : ''}
+            <div>🔊 <strong>通关秘诀：</strong>点击任意外语单词都可直接听地道发音；答错会自动弹出 4 维复盘并归档进「回炉」诊所！</div>
+          </div>
+          <div class="v13-card-actions">
+            <button class="v15-orange-btn" data-action="${g.act}" ${g.val ? `data-mode="${g.val}"` : ''}>${esc(g.cta)}</button>
+            <button class="v13-story-btn" data-action="close-modal">关闭</button>
+          </div>
+        </div></div>`;
+        render();
+      }
+      return;
+    }
+    if (act === 'v15-furnace-quick') {
+      const cId = state.activeCourse || 'pt-BR';
+      const langErrs = state.wrongLog.filter(x => (x.lang || 'pt-BR') === cId);
+      if (langErrs.length) {
+        const first = langErrs[0];
+        state.v8Modal = null;
+        startV8Lab('rhythm', null);
+        if (state.v8Lab) {
+          state.v8Lab.items = [{ pt_br: first.pt_br, zh: first.zh }];
+          state.v8Lab.total = 1;
+          render();
+        }
+      } else if (cId === 'pt-BR' && state.allSentences.some(s => state.metaMap.get(s.id)?.in_furnace)) {
+        startSession({ mode: 'furnace', size: 5 });
+      } else {
+        const df = getCourseDictFurnace();
+        if (df.length) {
+          toast(`📖 即将跳到生词「${df[0].word}」例句巩固！`);
+          state.activeTab = 'bank';
+          state.bankQuery = df[0].word;
+          render();
+        } else {
+          toast('✨ 诊所很健康，暂无待复习错题！去做一节微课或挑战小游戏吧～');
+        }
+      }
+      return;
     }
     if (act === 'v9-open-node') {
       const lang = ds.lang || state.activeCourse;
@@ -4968,6 +5061,7 @@ async function handleV8Action(act, ds) {
       break;
     }
     case 'v8-err-scene':
+      state.v9FurnaceSub = 'errors';
       state.errFilterScene = ds.val || 'all'; render(); break;
     case 'v8-retry-wrong': {
       const e = state.wrongLog.find(x => x.id === ds.id);

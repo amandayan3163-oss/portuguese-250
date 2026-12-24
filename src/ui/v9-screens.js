@@ -348,185 +348,357 @@ export function renderV9StageMap({ course, year, monthIdx, expandMonth, profile,
   `;
 }
 
-export function renderV9GamesHub({ course, profile, gameGroup, totalPts, rank }) {
+const PHONE_W_SVG = `<svg viewBox="0 0 24 24" width="17" height="17" fill="#FFFFFF" aria-hidden="true"><path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.02-.24c1.12.37 2.33.57 3.57.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.61 21 3 13.39 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1.02l-2.2 2.2z"/></svg>`;
+const BOOK_SVG = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#64748B" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H11v17H4.5A2.5 2.5 0 0 1 2 17.5v-12z"/><path d="M22 5.5A2.5 2.5 0 0 0 19.5 3H13v17h6.5a2.5 2.5 0 0 0 2.5-2.5v-12z"/></svg>`;
+const SEARCH_SVG = `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#94A3B8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>`;
+const STAR_SVG = (on) => `<svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M12 2.5l2.82 5.72 6.31.92-4.57 4.45 1.08 6.29L12 16.9l-5.64 2.98 1.08-6.29L2.87 9.14l6.31-.92L12 2.5z" fill="${on ? '#FBBF24' : '#E2E8F0'}" stroke="${on ? '#D97706' : '#94A3B8'}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+
+export function getAllV15Games(profile = {}) {
+  return [
+    // 🔥 热门精选 (4)
+    { id: 'boss', grp: 'hot', act: 'v8-start-lab', val: 'boss', ico: '⚔️', name: 'VS 单元 Boss 战', desc: 'Arara 5红心对抗机器人 Boss · 答对暴击 -25血!', ava: './assets/avatars/parrot_game_boss.png', pill: '挑战中', tags: [{ t: '血条对决', c: 'mint' }, { t: '全单元复习' }, { t: 'Boss挑战' }, { t: '-25血暴击', c: 'rose' }], tiers: ['基础战', '应变战', '终极Boss'], cta: '⚔️ 开启对决', secType: 'guide', stars: (profile.boss_wins || 0) >= 3 ? 3 : (profile.boss_wins || 0) >= 1 ? 1 : 0 },
+    { id: 'match', grp: 'hot', act: 'start-match', val: '', ico: '⚡', name: '闪电速配连连看', desc: '5对5实时补位消消乐 · 连击倍率 x4!', ava: './assets/avatars/parrot_game_flash.png', pill: '限时玩', tags: [{ t: `最高得分 ${profile.match_best || 0}`, c: 'gold' }, { t: '5对5速配' }, { t: '连击倍率 x4' }, { t: '限时连连看' }], tiers: ['词汇速配', '连击挑战', '闪电冲关'], cta: '⚡ 快速开始', secType: 'rank', best: profile.match_best || 0, stars: (profile.match_best || 0) >= 120 ? 3 : (profile.match_best || 0) >= 60 ? 2 : (profile.match_best || 0) > 0 ? 1 : 0 },
+    { id: 'cat_bubble', grp: 'hot', act: 'v8-start-lab', val: 'cat_bubble', ico: '🫧', name: '词义泡泡消消乐', desc: '按分类戳破彩色泡泡 · 11 门语言全部畅玩!', ava: './assets/avatars/parrot_bubbles.png', pill: '11语言', tags: [{ t: '分类消消乐', c: 'mint' }, { t: '点击发声' }, { t: '词义归类' }, { t: '+20 XP', c: 'gold' }], tiers: ['饮品分类', '日常词汇', '全速混搭'], cta: '🫧 开始消泡泡', secType: 'guide', stars: 0 },
+    { id: 'flashcard', grp: 'hot', act: 'v8-start-lab', val: 'flashcard', ico: '🃏', name: '翻转记忆闪卡', desc: '叠层卡片翻面 · 没记住一键直通错题回炉!', ava: './assets/avatars/parrot_teacher.png', pill: '主动记', tags: [{ t: '主动回忆', c: 'mint' }, { t: '一键回炉' }, { t: '语音跟读' }, { t: '高频核心', c: 'gold' }], tiers: ['核心词卡', '高频句卡', '速记冲刺'], cta: '🃏 开始翻卡', secType: 'guide', stars: 0 },
+    // 🎮 听说速刷 (8)
+    { id: 'flash', grp: 'listen', act: 'start-flash', val: '', ico: '🎧', name: '听音秒杀抢答', desc: '10 秒倒计时 4 选 1 · 磨耳极速抢答!', ava: './assets/avatars/parrot_headphones.png', pill: '磨耳战', tags: [{ t: `最高得分 ${profile.flash_best || 0}`, c: 'gold' }, { t: '10秒倒计时' }, { t: '原声盲听' }, { t: '4选1抢答' }], tiers: ['清晰慢速', '自然语速', '街头快语'], cta: '🎧 开始抢答', secType: 'rank', best: profile.flash_best || 0, stars: (profile.flash_best || 0) >= 80 ? 3 : (profile.flash_best || 0) > 0 ? 1 : 0 },
+    { id: 'price_listen', grp: 'listen', act: 'v8-start-lab', val: 'price_listen', ico: '💵', name: '听音选金额价格', desc: 'R$ / $ / € / ¥ / ฿ 生活高频数字听辨!', ava: './assets/avatars/parrot_cash.png', pill: '实战价', tags: [{ t: '货币小票', c: 'mint' }, { t: '数字听辨' }, { t: '结账必备' }, { t: '+20 XP', c: 'gold' }], tiers: ['整数金额', '找零小数', '结账速听'], cta: '💵 开始听价', secType: 'guide', stars: 0 },
+    { id: 'pic_quiz', grp: 'listen', act: 'v8-start-lab', val: 'pic_quiz', ico: '🖼️', name: '看图选词', desc: '2×2 图像直连词义 · 绕过翻译弯路!', ava: './assets/avatars/parrot_s5_shop.png', pill: '图像连', tags: [{ t: '点卡播音', c: 'mint' }, { t: '直觉联想' }, { t: '图文对应' }, { t: '+15 XP', c: 'gold' }], tiers: ['美食饮品', '生活物品', '极速盲选'], cta: '🖼️ 开始选词', secType: 'guide', stars: 0 },
+    { id: 'spell', grp: 'listen', act: 'v8-start-lab', val: 'spell', ico: '✏️', name: '逐字母缺口拼写', desc: '听音补全易错元音与阴阳性词尾!', ava: './assets/avatars/parrot_wand.png', pill: '拼写练', tags: [{ t: '字母缺口', c: 'mint' }, { t: '拼写强化' }, { t: '听音填空' }, { t: '零错字', c: 'rose' }], tiers: ['元音补全', '词尾强化', '盲拼挑战'], cta: '✏️ 开始拼写', secType: 'guide', stars: 0 },
+    { id: 'rhythm', grp: 'listen', act: 'v8-start-lab', val: 'rhythm', ico: '🎵', name: '节拍节奏跟读', desc: '110 BPM 实时节拍器 · 练出自然流利语速!', ava: './assets/avatars/parrot_s6_samba.png', pill: '节拍跟', tags: [{ t: '110 BPM', c: 'mint' }, { t: '真实节拍' }, { t: '口语连读' }, { t: '流利度', c: 'gold' }], tiers: ['90慢拍', '110标准拍', '128连读拍'], cta: '🎵 跟着节拍读', secType: 'guide', stars: 0 },
+    { id: 'mini_story', grp: 'listen', act: 'v8-start-lab', val: 'mini_story', ico: '📖', name: '迷你故事阅读填空', desc: '由实景通话剧本改编的上下文对话填空!', ava: './assets/avatars/parrot_call_barista.png', pill: '故事流', tags: [{ t: '对话改编', c: 'mint' }, { t: '场景阅读' }, { t: '语境填空' }, { t: '+20 XP', c: 'gold' }], tiers: ['日常对话', '应变插曲', '长句阅读'], cta: '📖 开始读故事', secType: 'guide', stars: 0 },
+    { id: 'bubble', grp: 'listen', act: 'start-bubble', val: '', ico: '🫧', name: '泡泡词序冲刺', desc: '按正确语序戳破飘浮泡泡拼出完整句!', ava: './assets/avatars/parrot_bubbles.png', pill: '语序冲', tags: [{ t: `最高得分 ${profile.bubble_best || 0}`, c: 'gold' }, { t: '6关冲刺' }, { t: '点泡发声' }, { t: '地道语序' }], tiers: ['短句拼序', '日常表达', '长难句冲刺'], cta: '🫧 开始冲刺', secType: 'rank', best: profile.bubble_best || 0, stars: (profile.bubble_best || 0) >= 60 ? 3 : (profile.bubble_best || 0) > 0 ? 1 : 0 },
+    { id: 'cloze', grp: 'listen', act: 'start-cloze', val: '', ico: '🎯', name: '地道填空狙击', desc: '抠出核心实词 · 4 选 1 精准狙击补位!', ava: './assets/avatars/parrot_fighter.png', pill: '精准填', tags: [{ t: `最高得分 ${profile.cloze_best || 0}`, c: 'gold' }, { t: '10题狙击' }, { t: '语境补位' }, { t: '4维复盘' }], tiers: ['核心动词', '高频介词', '实战综合'], cta: '🎯 开始狙击', secType: 'rank', best: profile.cloze_best || 0, stars: (profile.cloze_best || 0) >= 70 ? 3 : (profile.cloze_best || 0) > 0 ? 1 : 0 },
+    // 🧪 语法实验室 (8)
+    { id: 'gender_basket', grp: 'grammar', act: 'v8-start-lab', val: 'gender_basket', ico: '🧺', name: '冠词双篮子分类', desc: 'o/a · el/la · le/la · il/la · der/die 投篮分类!', ava: './assets/avatars/parrot_s5_shop.png', pill: '双篮分', tags: [{ t: '点击投放', c: 'mint' }, { t: '冠词阴阳性' }, { t: '即点即读' }, { t: '+20 XP', c: 'gold' }], tiers: ['基础名词', '高频混淆', '极速分类'], cta: '🧺 开始分类', secType: 'guide', stars: 0 },
+    { id: 'balance', grp: 'grammar', act: 'v8-start-lab', val: 'balance', ico: '⚖️', name: '性数一致平衡天平', desc: '选对词尾或被动结构让微笑天平回正!', ava: './assets/avatars/parrot_scale.png', pill: '平衡感', tags: [{ t: '动态天平', c: 'mint' }, { t: '性数一致' }, { t: '语法直觉' }, { t: '+20 XP', c: 'gold' }], tiers: ['单复数配平', '形容词一致', '被动平衡'], cta: '⚖️ 配平天平', secType: 'guide', stars: 0 },
+    { id: 'timeline', grp: 'grammar', act: 'v8-start-lab', val: 'timeline', ico: '🕒', name: '时态三色时间轴', desc: '过去 / 现在 / 将来 · 空间轨道秒懂时态!', ava: './assets/avatars/parrot_s3_travel.png', pill: '时间轴', tags: [{ t: '三色轨道', c: 'mint' }, { t: '过去现在将来' }, { t: '语境判断' }, { t: '+20 XP', c: 'gold' }], tiers: ['时间标志词', '三态切换', '快速归轨'], cta: '🕒 登上时间轴', secType: 'guide', stars: 0 },
+    { id: 'contraction', grp: 'grammar', act: 'v8-start-lab', val: 'contraction', ico: '🧩', name: '介词缩合公式', desc: 'em+o=no / de+a=da / por+o=pelo 拼图秒记!', ava: './assets/avatars/parrot_s7_biz.png', pill: '公式拼', tags: [{ t: '公式拼图', c: 'mint' }, { t: '必考缩合' }, { t: '规则速记' }, { t: '+20 XP', c: 'gold' }], tiers: ['基础缩合', '高频组合', '综合测验'], cta: '🧩 拼合公式', secType: 'guide', stars: 0 },
+    { id: 'spot_error', grp: 'grammar', act: 'v8-start-lab', val: 'spot_error', ico: '🔎', name: '句子找茬改错', desc: '点出句子中错误变位或搭配并秒懂原因!', ava: './assets/avatars/parrot_s8_doctor.png', pill: '找茬医', tags: [{ t: '火眼金睛', c: 'mint' }, { t: '错句诊断' }, { t: '一键修正' }, { t: '防踩坑', c: 'rose' }], tiers: ['动词纠错', '介词捉虫', '综合找茬'], cta: '🔎 开始找茬', secType: 'guide', stars: 0 },
+    { id: 'false_friend', grp: 'grammar', act: 'v8-start-lab', val: 'false_friend', ico: '⚡', name: '极速正误判', desc: '专治假朋友词（Puxar=拉≠推 / Parentes=亲戚）!', ava: './assets/avatars/parrot_megaphone.png', pill: '防陷阱', tags: [{ t: '防陷阱', c: 'rose' }, { t: '假朋友词' }, { t: '极速判断' }, { t: '+20 XP', c: 'gold' }], tiers: ['入门避坑', '高阶伪同源', '闪电判断'], cta: '⚡ 开始判断', secType: 'guide', stars: 0 },
+    { id: 'particle_bubble', grp: 'grammar', act: 'v8-start-lab', val: 'particle_bubble', ico: '💠', name: '虚词/助词泡泡', desc: '葡语间接宾语 lhe / 日语助词 を / 韩语 를!', ava: './assets/avatars/parrot_diamond.png', pill: '助词泡', tags: [{ t: '带括注泡', c: 'mint' }, { t: '全语种虚词' }, { t: '语境选泡' }, { t: '+20 XP', c: 'gold' }], tiers: ['常用介词', '助词辨析', '地道搭配'], cta: '💠 戳虚词泡', secType: 'guide', stars: 0 },
+    { id: 'gram_flip', grp: 'grammar', act: 'v8-start-lab', val: 'gram_flip', ico: '🗂️', name: '语法规则翻牌表', desc: '2×2 翻面速记定/不定冠词、缩合与变位词尾!', ava: './assets/avatars/parrot_teacher.png', pill: '速查卡', tags: [{ t: '2×2速查', c: 'mint' }, { t: '翻牌记忆' }, { t: '例句朗读' }, { t: '考前必看', c: 'gold' }], tiers: ['冠词规律', '缩合速查', '高频词尾'], cta: '🗂️ 翻牌速记', secType: 'guide', stars: 0 },
+    // 🐝 动词变位 (4)
+    { id: 'maze', grp: 'verbs', act: 'v8-start-lab', val: 'maze', ico: '🏆', name: '路径迷宫连线', desc: '主语 → 谓语 → 宾语闯迷宫连成地道整句!', ava: './assets/avatars/parrot_trophy.png', pill: '主谓宾', tags: [{ t: '主谓宾迷宫', c: 'mint' }, { t: 'SVG管道' }, { t: '点击试路' }, { t: '11语言同步', c: 'gold' }], tiers: ['主谓宾入门', '时态进阶', '地道整句'], cta: '🏆 闯关迷宫', secType: 'guide', stars: 0 },
+    { id: 'hex_conj', grp: 'verbs', act: 'v8-start-lab', val: 'hex_conj', ico: '🐝', name: '蜂巢不规则变位', desc: '六边形蜂巢棋盘专门攻克核心不规则动词!', ava: './assets/avatars/parrot_honey.png', pill: '蜂巢阵', tags: [{ t: '六边形', c: 'mint' }, { t: '不规则动词' }, { t: '连线发音' }, { t: '+25 XP', c: 'gold' }], tiers: ['现在时蜂巢', '过去时蜂巢', '全态混配'], cta: '🐝 攻克蜂巢', secType: 'guide', stars: 0 },
+    { id: 'verb_matrix', grp: 'verbs', act: 'v8-start-lab', val: 'verb_matrix', ico: '🔲', name: '3×3 变位矩阵配对', desc: '一屏紧凑九宫格攻克过去完成时词尾!', ava: './assets/avatars/parrot_s10_grad.png', pill: '九宫格', tags: [{ t: '一屏矩阵', c: 'mint' }, { t: '人称配对' }, { t: '快速记忆' }, { t: '+20 XP', c: 'gold' }], tiers: ['规则词尾', '不规则词根', '极速矩阵'], cta: '🔲 开启矩阵', secType: 'guide', stars: 0 },
+    { id: 'conj_lab', grp: 'verbs', act: 'v8-start-lab', val: 'conj_lab', ico: '🧪', name: '动词变位实验室', desc: '词根拼尾 / 元音反转 / 双胞胎动词 / 错词免疫!', ava: './assets/avatars/parrot_s10_grad.png', pill: '14全套', tags: [{ t: '14项全套', c: 'mint' }, { t: '变位规律' }, { t: '错词免疫' }, { t: '+25 XP', c: 'gold' }], tiers: ['词根拼尾', '元音变化', '高阶全套'], cta: '🧪 进入实验室', secType: 'guide', stars: 0 }
+  ];
+}
+
+export function renderV9GamesHub({ course, profile, gameGroup, gameSearch, totalPts, rank }) {
   const grp = gameGroup || 'hot';
+  const q = String(gameSearch || '').trim().toLowerCase();
   const tabs = [
     { id: 'hot', label: '🔥 热门精选' },
     { id: 'listen', label: '🎮 听说速刷' },
     { id: 'grammar', label: '🧪 语法实验室' },
     { id: 'verbs', label: '🐝 动词变位' }
   ];
+  const allGames = getAllV15Games(profile);
+  const playedIds = new Set(profile.played_games || []);
+  if ((profile.match_best || 0) > 0) playedIds.add('match');
+  if ((profile.bubble_best || 0) > 0) playedIds.add('bubble');
+  if ((profile.flash_best || 0) > 0) playedIds.add('flash');
+  if ((profile.cloze_best || 0) > 0) playedIds.add('cloze');
+  if ((profile.boss_wins || 0) > 0) playedIds.add('boss');
 
-  const cardsByGroup = {
-    hot: [
-      { act: 'v8-start-lab', val: 'boss', ico: '⚔️', badge: '血条对决', name: 'VS 单元 Boss 战', desc: 'Arara 5 红心对抗机器人 Boss，答对暴击 -25 血！', bg: '#FFF5E8', bd: '#F7DEC1', lip: '#DFAC69', ink: '#6E3D0F' },
-      { act: 'start-match', val: '', ico: '⚡', badge: `最高 ${profile.match_best || 0}`, name: '闪电速配连连看', desc: '5 对 5 实时补位消消乐，连击倍率 ×4！', bg: '#FFF7E3', bd: '#F5DFAA', lip: '#DEC06A', ink: '#7A5408' },
-      { act: 'v8-start-lab', val: 'cat_bubble', ico: '🫧', badge: '11语言通玩', name: '词义泡泡消消乐', desc: '按分类戳破彩色泡泡，日语/泰语也能畅玩！', bg: '#EBF6FD', bd: '#C6E4F7', lip: '#7EBDE4', ink: '#1B5E86' },
-      { act: 'v8-start-lab', val: 'flashcard', ico: '🃏', badge: '主动回忆', name: '翻转记忆闪卡', desc: '叠层卡片翻面，没记住一键直通错题回炉！', bg: '#EDF9E7', bd: '#C4E8B6', lip: '#8CD170', ink: '#256430' }
-    ],
-    listen: [
-      { act: 'start-flash', val: '', ico: '🎧', badge: `最高 ${profile.flash_best || 0}`, name: '听音秒杀抢答', desc: '10 秒倒计时 4 选 1 磨耳极速抢答！', bg: '#EAF8F5', bd: '#C0E7DF', lip: '#73C4B5', ink: '#1B665A' },
-      { act: 'v8-start-lab', val: 'price_listen', ico: '💵', badge: '货币小票', name: '听音选金额价格', desc: 'R$ / $ / € / ¥ / ฿ 生活高频数字听辨！', bg: '#EFF8E8', bd: '#CCE6B8', lip: '#8CC068', ink: '#32631F' },
-      { act: 'v8-start-lab', val: 'pic_quiz', ico: '🖼️', badge: '点卡播音', name: '看图选词', desc: '2×2 图像直连词义，绕过翻译弯路！', bg: '#EBF6FD', bd: '#C6E4F7', lip: '#7EBDE4', ink: '#1B5E86' },
-      { act: 'v8-start-lab', val: 'spell', ico: '✏️', badge: '字母缺口', name: '逐字母缺口拼写', desc: '听音补全易错元音与阴阳性词尾！', bg: '#FFF7E3', bd: '#F5DFAA', lip: '#DEC06A', ink: '#7A5408' },
-      { act: 'v8-start-lab', val: 'rhythm', ico: '🎵', badge: '110 BPM', name: '节拍节奏跟读', desc: 'Web Audio 实时节拍器练出自然流利语速！', bg: '#EAF8F5', bd: '#C0E7DF', lip: '#73C4B5', ink: '#0F766E' },
-      { act: 'v8-start-lab', val: 'mini_story', ico: '📖', badge: '对话改编', name: '迷你故事阅读填空', desc: '由 40 套真实通话剧本生成的上下文填空！', bg: '#FFF4E6', bd: '#F7DEC1', lip: '#DFB178', ink: '#8C4F16' },
-      { act: 'start-bubble', val: '', ico: '🫧', badge: `最高 ${profile.bubble_best || 0}`, name: '泡泡词序冲刺', desc: '按正确语序戳破飘浮泡泡拼完整句！', bg: '#E8F6FE', bd: '#BCE2FA', lip: '#74BFEA', ink: '#1B5E86' },
-      { act: 'start-cloze', val: '', ico: '🎯', badge: `最高 ${profile.cloze_best || 0}`, name: '地道填空狙击', desc: '抠出核心实词，4 选 1 精准狙击补位！', bg: '#FFF0F0', bd: '#F6CECE', lip: '#DF9595', ink: '#7D2C2C' }
-    ],
-    grammar: [
-      { act: 'v8-start-lab', val: 'gender_basket', ico: '🧺', badge: '点击投放', name: '冠词双篮子分类', desc: 'o/a · el/la · le/la · il/la · der/die', bg: '#FDF0F6', bd: '#F3CCE0', lip: '#DC9FBF', ink: '#8E3762' },
-      { act: 'v8-start-lab', val: 'balance', ico: '⚖️', badge: '动态天平', name: '性数一致平衡天平', desc: '选对词尾或被动 se 让微笑天平回正！', bg: '#EDF9E7', bd: '#C4E8B6', lip: '#8CD170', ink: '#256430' },
-      { act: 'v8-start-lab', val: 'timeline', ico: '🕒', badge: '三色轨道', name: '时态三色时间轴', desc: '过去 / 现在 / 将来，空间轨道秒懂时态！', bg: '#EBF2FC', bd: '#C4D7F5', lip: '#86AEE3', ink: '#1E4687' },
-      { act: 'v8-start-lab', val: 'contraction', ico: '🧩', badge: '公式拼图', name: '介词缩合公式', desc: 'em+o=no / de+a=da / por+o=pelo！', bg: '#E8F6FE', bd: '#BCE2FA', lip: '#74BFEA', ink: '#1B5E86' },
-      { act: 'v8-start-lab', val: 'spot_error', ico: '🔎', badge: '火眼金睛', name: '句子找茬改错', desc: '点出句子中错误变位或搭配并秒懂原因！', bg: '#FFF0F0', bd: '#F6CECE', lip: '#DF9595', ink: '#7D2C2C' },
-      { act: 'v8-start-lab', val: 'false_friend', ico: '⚡', badge: '防陷阱', name: '极速正误判', desc: '专治假朋友词（Puxar=拉≠推 / Parentes=亲戚）！', bg: '#FFF4E6', bd: '#F7DEC1', lip: '#DFAC69', ink: '#6E3D0F' },
-      { act: 'v8-start-lab', val: 'particle_bubble', ico: '💠', badge: '带括注泡', name: '虚词/助词泡泡', desc: '葡语间接宾语 lhe / 日语助词 を / 韩语 를！', bg: '#EBF6FD', bd: '#C6E4F7', lip: '#7EBDE4', ink: '#0369A1' },
-      { act: 'v8-start-lab', val: 'gram_flip', ico: '🗂️', badge: '2×2速查', name: '语法规则翻牌表', desc: '翻面速记定/不定冠词、缩合与变位词尾！', bg: '#EDF9E7', bd: '#C4E8B6', lip: '#8CD170', ink: '#166534' }
-    ],
-    verbs: [
-      { act: 'v8-start-lab', val: 'maze', ico: '🏆', badge: '主谓宾迷宫', name: '路径迷宫连线', desc: '主语 → 谓语 → 宾语闯迷宫连成地道整句！', bg: '#FFF7E3', bd: '#F5DFAA', lip: '#DEC06A', ink: '#92400E' },
-      { act: 'v8-start-lab', val: 'hex_conj', ico: '🐝', badge: '六边形', name: '蜂巢不规则变位', desc: '六边形蜂巢棋盘专门攻克 ir / ser！', bg: '#FFF4E6', bd: '#F7DEC1', lip: '#DFAC69', ink: '#9A3412' },
-      { act: 'v8-start-lab', val: 'verb_matrix', ico: '🔲', badge: '一屏矩阵', name: '3×3 变位矩阵配对', desc: '紧凑九宫格攻克过去完成时词尾！', bg: '#EAF8F5', bd: '#C0E7DF', lip: '#73C4B5', ink: '#0F766E' },
-      { act: 'v8-start-lab', val: 'conj_lab', ico: '🧪', badge: '14项全套', name: '动词变位实验室', desc: '词根拼尾/元音反转/双胞胎 ver·vir/错词免疫！', bg: '#EBF6FD', bd: '#C6E4F7', lip: '#7EBDE4', ink: '#0369A1' }
-    ]
-  };
+  const list = q
+    ? allGames.filter(g => `${g.name} ${g.desc} ${g.tags.map(x => x.t).join(' ')} ${g.tiers.join(' ')}`.toLowerCase().includes(q))
+    : allGames.filter(g => g.grp === grp);
 
-  const list = cardsByGroup[grp] || cardsByGroup.hot;
+  const cleanRank = String(rank?.label || '新芽学徒').replace(/^[^\u4e00-\u9fa5A-Za-z0-9]+/, '').trim();
+
   return `
-    <div class="v9-stage-hero" style="--st-col:#FF9600;--st-deep:#DB7E00">
-      <div style="min-width:0;flex:1">
-        <div class="v9-stage-hero-kicker">${course.flag} ${esc(course.fullLabel)} · 互动语法街机</div>
+    <!-- 1:1 复刻琥珀橙街机横幅 -->
+    <div class="v15-arcade-hero">
+      <img class="v15-hub-hero-art" src="./assets/ui/games_hero_arcade.png" alt="Arara 街机"/>
+      <div class="v13-call-hero-body">
+        <div class="v13-call-hero-pill">🎮 互动语法街机 · ${allGames.length} 种不重复玩法</div>
         <h1>小游戏 & 语法竞技场</h1>
-        <div class="v9-stage-hero-sub">${rank.label} · 总积分 ${totalPts} · 24 种不重复玩法</div>
+        <p>${esc(course.fullLabel)} · ${esc(cleanRank)} · 总积分 ${totalPts} · 趣味语法大通关</p>
       </div>
-      <button style="padding:0;flex-shrink:0" data-action="v9-pet-arara" data-cheer="24 种语法街机与 Boss 战，快来刷新最高纪录！" data-lang="${course.id}">
-        ${renderAraraPose('./assets/avatars/parrot_party.png', 82, 'Arara 派对')}
-      </button>
+      <div class="v13-call-hero-bar">
+        <span>已挑战 ${playedIds.size} / ${allGames.length} 种 · 累计积分 ${totalPts} 分</span>
+        <button class="v13-random-btn" data-action="v15-random-game">🎲 随机挑战</button>
+      </div>
     </div>
 
-    <div class="v9-stage-strip">
-      ${tabs.map(t => `<button class="v9-stage-pill ${grp === t.id ? 'active' : ''}" style="--st-col:#1CB0F6;--st-deep:#1899D6" data-action="v9-game-group" data-val="${t.id}">${t.label}</button>`).join('')}
-      <button class="v9-stage-pill" data-action="v8-open-pron">📘 ${esc(course.shortLabel)}发音指南</button>
+    <!-- 4 栏橙色高亮分类胶囊 -->
+    <div class="v15-cat-strip">
+      ${tabs.map(t => `<button class="v15-cat-pill orange ${(!q && grp === t.id) ? 'active' : ''}" data-action="v9-game-group" data-val="${t.id}">${t.label}</button>`).join('')}
     </div>
 
-    <div class="grid-2" style="margin-bottom:16px">
-      ${list.map(c => `
-        <button class="v8-lab-tile" style="--tile-bg:${c.bg};--tile-bd:${c.bd};--tile-lip:${c.lip};--tile-ink:${c.ink};padding:14px" data-action="${c.act}" ${c.val ? `data-mode="${c.val}"` : ''}>
-          <div style="display:flex;justify-content:space-between;align-items:center;width:100%;margin-bottom:4px">
-            <span style="font-size:28px;line-height:1">${c.ico}</span>
-            <span class="c-tag" style="background:rgba(255,255,255,0.8);color:${c.ink}">${esc(c.badge)}</span>
+    <!-- 搜索框 -->
+    <div class="v15-search-wrap">
+      <span class="v15-search-ico">${SEARCH_SVG}</span>
+      <input class="v15-search-in" id="games-search" type="search" placeholder="搜索 ${allGames.length} 种语法游戏、挑战或关卡..." value="${esc(gameSearch || '')}"/>
+    </div>
+
+    <!-- 1:1 复刻暖金顶条游戏卡片列表 -->
+    <div class="v13-call-list">
+      ${list.length ? list.map(g => {
+        const starCnt = Math.max(g.stars || 0, playedIds.has(g.id) ? 1 : 0);
+        const launchAttrs = `data-action="${g.act}" ${g.val ? `data-mode="${g.val}"` : ''} data-gid="${g.id}"`;
+        return `
+          <div class="v13-call-card">
+            <div class="v13-card-stripe" style="--c-top:#FBBF24"></div>
+            <div class="v13-card-inner">
+              <div class="v13-card-top">
+                <div class="v13-ava-wrap" style="--ava-bg:#F8FAF5">
+                  <img src="${g.ava}" alt="${esc(g.name)}" width="72" height="64"/>
+                  <span class="v13-online-pill">● ${esc(g.pill)}</span>
+                </div>
+                <div class="v13-card-info">
+                  <div class="v13-card-title-row">
+                    <div class="v13-card-title">${g.ico} ${esc(g.name)}</div>
+                    <div class="v13-stars" title="已获 ${starCnt}/3 星">
+                      ${[0, 1, 2].map(si => STAR_SVG(si < starCnt)).join('')}
+                    </div>
+                  </div>
+                  <div class="v13-card-sub">${esc(g.desc)}</div>
+                  <div class="v13-meta-row">
+                    ${g.tags.map(tg => `<span class="v13-meta-pill ${tg.c === 'mint' ? 'y1' : tg.c === 'gold' ? 'xp' : tg.c === 'rose' ? 'rose' : ''}">${esc(tg.t)}</span>`).join('')}
+                  </div>
+                </div>
+              </div>
+              <div class="v13-ep-row">
+                ${g.tiers.map((tr, ti) => `
+                  <button class="v13-ep-pill ${ti < starCnt ? 'done' : ti === starCnt ? 'next' : ''}" ${launchAttrs}>
+                    ${ti < starCnt ? '★✓' : '☆'} ${esc(tr)}
+                  </button>
+                `).join('')}
+              </div>
+              <div class="v13-card-actions">
+                <button class="v15-orange-btn" ${launchAttrs}>${esc(g.cta)}</button>
+                <button class="v13-story-btn" data-action="v15-game-guide" data-gid="${g.id}">
+                  ${g.secType === 'rank' ? '🏆 排行榜' : `${BOOK_SVG}<span>查看攻略</span>`}
+                </button>
+              </div>
+            </div>
           </div>
-          <strong style="font-size:15px">${esc(c.name)}</strong>
-          <small style="font-size:11.5px;margin-top:2px">${esc(c.desc)}</small>
-        </button>
-      `).join('')}
+        `;
+      }).join('') : `<div class="w-card" style="text-align:center;padding:24px;color:#64748B;font-weight:800">没有找到匹配「${esc(gameSearch)}」的游戏，换个关键词试试～</div>`}
     </div>
   `;
 }
 
-export function renderV9FurnaceHub({ course, isBr, subTab, wrongLog, errFilterScene, dfList, furnaceList, starredList, items, profile, shop, sceneLabels, speakerSvg }) {
+export function renderV9FurnaceHub({ course, isBr, subTab, wrongLog, errFilterScene, furnaceSearch, dfList, furnaceList, starredList, items, profile, shop, sceneLabels, speakerSvg }) {
   const langErrs = wrongLog.filter(x => (x.lang || 'pt-BR') === course.id);
-  const sub = subTab || 'errors';
+  const sub = subTab || 'all';
+  const q = String(furnaceSearch || '').trim().toLowerCase();
   const scenes = Array.from(new Set(langErrs.map(x => x.scene).filter(Boolean)));
-  const shownErrs = errFilterScene === 'all' ? langErrs : langErrs.filter(x => x.scene === errFilterScene);
+  const smeltCount = isBr ? (furnaceList.length + starredList.length) : 0;
+  const allTotal = langErrs.length + dfList.length + smeltCount;
+  const reviewedDone = profile.furnace_reviewed || 0;
 
-  let inner = '';
-  if (sub === 'errors') {
-    inner = `
-      ${scenes.length ? `<div class="chip-row" style="margin-bottom:10px">
-        <button class="f-chip ${errFilterScene === 'all' ? 'active' : ''}" data-action="v8-err-scene" data-val="all">全部 (${langErrs.length})</button>
-        ${scenes.map(sc => `<button class="f-chip ${errFilterScene === sc ? 'active' : ''}" data-action="v8-err-scene" data-val="${esc(sc)}">${esc(sceneLabels[sc] || sc)} (${langErrs.filter(x => x.scene === sc).length})</button>`).join('')}
-      </div>` : ''}
-      ${shownErrs.length ? `<div style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px">${shownErrs.map(e => `
-        <div class="w-card" style="padding:12px 14px">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
-            <div style="min-width:0;flex:1">
-              <div style="font-size:15px;font-weight:900;color:#0F172A">${esc(e.pt_br)}</div>
-              <div style="font-size:12.5px;font-weight:700;color:#64748B;margin-top:2px">${esc(e.zh)}</div>
-              <span class="err-note">⚠️ ${esc(e.reason || '待巩固')} · 上次得分 ${e.score ?? 55}分</span>
+  // Build unified clinic review cards for 'all' / 'errors' / 'smelt' / 'dict'
+  const clinicItems = [];
+  if (sub === 'all' || sub === 'errors') {
+    const filteredErrs = errFilterScene === 'all' ? langErrs : langErrs.filter(x => x.scene === errFilterScene);
+    filteredErrs.forEach(e => {
+      const scName = sceneLabels[e.scene] || e.scene || '日常表达';
+      clinicItems.push({
+        kind: 'error',
+        id: e.id,
+        pt: e.pt_br,
+        zh: e.zh,
+        scene: scName,
+        badge: '待消化',
+        reason: e.reason || '语义理解错',
+        score: e.score ?? 0,
+        cnt: e.count || 1,
+        stars: e.mastered ? 3 : 0,
+        expanded: Boolean(e.expanded),
+        review: e.review || null
+      });
+    });
+  }
+  if (sub === 'all' || sub === 'smelt') {
+    const seen = new Set(clinicItems.map(x => x.pt));
+    [...furnaceList, ...starredList].forEach(s => {
+      if (seen.has(s.pt_br)) return;
+      seen.add(s.pt_br);
+      clinicItems.push({
+        kind: 'smelt',
+        id: s.id,
+        pt: s.pt_br,
+        zh: s.zh,
+        scene: sceneLabels[s.scene] || s.scene || '核心精练',
+        badge: '待熔炼',
+        reason: '星标/低分句',
+        score: 60,
+        cnt: 1,
+        stars: 1,
+        expanded: false,
+        review: null
+      });
+    });
+  }
+  if (sub === 'all' || sub === 'dict') {
+    dfList.forEach(d => {
+      clinicItems.push({
+        kind: 'dict',
+        id: d.id,
+        pt: d.word,
+        zh: d.zh,
+        scene: '词典生词',
+        badge: '生词回炉',
+        reason: '查词自动入炉',
+        score: 0,
+        cnt: d.count || 1,
+        stars: 0,
+        expanded: false,
+        review: null
+      });
+    });
+  }
+
+  const shownItems = q
+    ? clinicItems.filter(it => `${it.pt} ${it.zh} ${it.scene} ${it.reason}`.toLowerCase().includes(q))
+    : clinicItems;
+
+  const firstScene = shownItems[0]?.scene || '破冰问候';
+  const firstReason = shownItems[0]?.reason || '语义理解错';
+
+  let bodyHtml = '';
+  if (sub === 'shop') {
+    bodyHtml = `
+      <div class="v13-call-card" style="margin-bottom:14px">
+        <div class="v13-card-stripe" style="--c-top:#FF6B6E"></div>
+        <div class="v13-card-inner">
+          <strong style="font-size:15.5px;display:block;margin-bottom:8px;color:#0F172A">🏪 词魂保底兑换铺（当前 ✨ ${items.soul_shards || 0}）</strong>
+          ${shop.map(item => `
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1.5px solid #F1F5F9">
+              <div><strong>${item.icon} ${esc(item.title)}</strong><div style="font-size:11.5px;color:#64748B;font-weight:700">${esc(item.desc)}</div></div>
+              <button class="d-btn d-btn-gold d-btn-sm" data-action="buy-furnace" data-id="${item.id}" ${(items.soul_shards || 0) >= item.cost ? '' : 'disabled'}>✨ ${item.cost}</button>
             </div>
-            <div style="display:flex;flex-direction:column;gap:5px;flex-shrink:0">
-              <button class="d-btn d-btn-orange d-btn-sm" style="white-space:nowrap;min-height:34px" data-action="v8-retry-wrong" data-id="${esc(e.id)}">练习 🎤</button>
-              <button class="f-chip" style="padding:3px 8px;font-size:11px" data-action="v14-toggle-err-rev" data-id="${esc(e.id)}">🔍 深度复盘</button>
-            </div>
+          `).join('')}
+          <div style="display:flex;justify-content:space-between;align-items:center;padding-top:9px">
+            <div><strong>❤️ 补满护心血量</strong><div style="font-size:11.5px;color:#64748B;font-weight:700">消耗 10 词魂恢复到 5 颗心</div></div>
+            <button class="d-btn d-btn-red d-btn-sm" data-action="refill-hearts" ${(items.soul_shards || 0) >= 10 && (profile.hearts ?? 5) < 5 ? '' : 'disabled'}>✨ 10</button>
           </div>
-          ${e.expanded && e.review ? renderErrorReviewCard(e.review, course.ttsLang) : ''}
-        </div>
-      `).join('')}</div>` : `<div class="w-card" style="text-align:center;padding:24px;color:#64748B;font-weight:800">✨ 错题本很干净！练习或小游戏中答错的句子会自动带着 4 维复盘归档到这里。</div>`}
-      ${isBr ? `<button class="d-btn d-btn-red" style="width:100%" data-action="start-furnace" ${furnaceList.length ? '' : 'disabled'}>开启错题专项强化练习 ⚡<span class="cta-sub">复习完毕可得双倍 XP 奖励</span></button>` : ''}
-    `;
-  } else if (sub === 'dict') {
-    inner = dfList.length ? `<div class="grid-2 dict-grid">${dfList.map(d => `
-      <div class="v9-bank-card">
-        <div class="v9-bank-strip" style="--stripe-col:#FF9600">📖</div>
-        <div class="v9-bank-body">
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-            <strong style="font-size:15.5px">${esc(d.word)}</strong>
-            <span class="c-tag" style="background:#FFF4E3;color:#9A4E04">查 ${d.count || 1} 次</span>
-          </div>
-          <div style="font-size:12.5px;color:#475569;font-weight:700;margin-top:2px">${esc(d.zh)}</div>
-          <button class="f-chip" style="margin-top:7px;padding:3px 9px;font-size:11px" data-action="dict-furnace-remove" data-id="${esc(d.id)}">✓ 记牢移出</button>
-        </div>
-        <div class="v9-bank-spk-wrap">
-          <button class="v9-gold-spk" data-action="speak-text" data-lang="${course.ttsLang}" data-text="${esc(d.word)}" title="朗读">${speakerSvg}</button>
         </div>
       </div>
-    `).join('')}</div>` : `<div class="w-card" style="text-align:center;padding:24px;color:#64748B;font-weight:800">在「词库 → ${esc(course.dictLabel)}」查过的词会自动收进这里！<div style="margin-top:10px"><button class="d-btn d-btn-blue d-btn-sm" data-action="open-dict">去查词 →</button></div></div>`;
-  } else if (sub === 'smelt') {
-    inner = `
-      ${isBr ? `<div class="grid-2" style="margin-bottom:12px">
-        <button class="d-btn d-btn-orange" data-action="start-furnace" ${furnaceList.length ? '' : 'disabled'}>🔥 熔炼回炉 (${furnaceList.length})</button>
-        <button class="d-btn d-btn-gold" data-action="start-star-review" ${starredList.length ? '' : 'disabled'}>⭐ 星标复习 (${starredList.length})</button>
-      </div>` : ''}
-      ${furnaceList.length ? `<div class="grid-2">${furnaceList.map(s => `
-        <div class="w-card">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
-            <span class="c-tag" style="background:#FFF4E3;color:#9A4E04">${esc(sceneLabels[s.scene] || s.scene)}</span>
-            <button class="spk-flat-btn" data-action="speak-text" data-text="${esc(s.pt_br)}">${speakerSvg}</button>
-          </div>
-          <div style="font-size:14.5px;font-weight:900">${esc(s.pt_br)}</div>
-          <div style="font-size:12.5px;color:#64748B;font-weight:700">${esc(s.zh)}</div>
-        </div>
-      `).join('')}</div>` : `<div class="w-card" style="text-align:center;padding:22px;color:#64748B;font-weight:800">🎉 待熔炼池空空如也！</div>`}
     `;
   } else {
-    inner = `
-      <div class="w-card">
-        <strong style="font-size:15px;display:block;margin-bottom:8px">🏪 词魂保底兑换铺（当前 ✨ ${items.soul_shards || 0}）</strong>
-        ${shop.map(item => `
-          <div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1.5px solid #F1F5F9">
-            <div><strong>${item.icon} ${esc(item.title)}</strong><div style="font-size:11.5px;color:#64748B;font-weight:700">${esc(item.desc)}</div></div>
-            <button class="d-btn d-btn-gold d-btn-sm" data-action="buy-furnace" data-id="${item.id}" ${(items.soul_shards || 0) >= item.cost ? '' : 'disabled'}>✨ ${item.cost}</button>
+    bodyHtml = `
+      <div class="v13-call-list">
+        ${shownItems.length ? shownItems.map(it => {
+          const isErr = it.kind === 'error';
+          const isDict = it.kind === 'dict';
+          const practiceAttr = isErr
+            ? `data-action="v8-retry-wrong" data-id="${esc(it.id)}"`
+            : isDict
+            ? `data-action="bank-jump-word" data-word="${esc(it.pt)}" data-zh="${esc(it.zh)}"`
+            : `data-action="start-furnace"`;
+          const reviewAttr = isErr
+            ? `data-action="v14-toggle-err-rev" data-id="${esc(it.id)}"`
+            : isDict
+            ? `data-action="dict-furnace-remove" data-id="${esc(it.id)}"`
+            : `data-action="speak-text" data-lang="${course.ttsLang}" data-text="${esc(it.pt)}"`;
+          return `
+            <div class="v13-call-card">
+              <div class="v13-card-stripe" style="--c-top:#FF6B6E"></div>
+              <div class="v13-card-inner">
+                <div class="v13-card-top">
+                  <div class="v13-ava-wrap" style="--ava-bg:#EFFAF3">
+                    <img src="./assets/avatars/parrot_s8_doctor.png" alt="医师 Arara" width="72" height="64"/>
+                    <span class="v13-online-pill">● ${esc(it.badge)}</span>
+                  </div>
+                  <div class="v13-card-info">
+                    <div class="v13-card-title-row">
+                      <button class="v15-clinic-sent" data-action="speak-text" data-lang="${course.ttsLang}" data-text="${esc(it.pt)}" title="点击听地道发音">${esc(it.pt)}</button>
+                      <div class="v13-stars" title="复习掌握星级">${[0, 1, 2].map(si => STAR_SVG(si < it.stars)).join('')}</div>
+                    </div>
+                    <div class="v13-card-sub">${esc(it.zh)} · ${esc(it.scene)} 阶段</div>
+                    <div style="margin-bottom:7px"><span class="v13-meta-pill xp">+20 XP · 双倍</span></div>
+                  </div>
+                </div>
+                <div class="v13-meta-row" style="margin-top:8px">
+                  <span class="v13-meta-pill y1">Y1 · ${esc(it.scene)}</span>
+                  <span class="v13-meta-pill">${esc(it.reason)}</span>
+                  <span class="v13-meta-pill">上次得分 ${it.score}分</span>
+                  <span class="v13-meta-pill">${isDict ? `查词 ${it.cnt} 次` : `错题 ${it.cnt} 次`}</span>
+                </div>
+                <div class="v13-ep-row">
+                  <button class="v13-ep-pill ${it.expanded ? 'next' : ''}" ${reviewAttr}>☆ 错因分析</button>
+                  <button class="v13-ep-pill ${it.expanded ? 'next' : ''}" ${reviewAttr}>☆ 语义辨析</button>
+                  <button class="v13-ep-pill ${it.expanded ? 'next' : ''}" ${reviewAttr}>☆ 深度复盘</button>
+                </div>
+                <div class="v13-card-actions">
+                  <button class="v15-coral-btn" ${practiceAttr}>⚡ ${isDict ? '看例句练习' : '开启错题练习'}</button>
+                  <button class="v13-story-btn" ${reviewAttr}>${isDict ? '✓ 记牢移出' : '🔍 深度复盘'}</button>
+                </div>
+                ${it.expanded && it.review ? `<div style="margin-top:10px">${renderErrorReviewCard(it.review, course.ttsLang)}</div>` : ''}
+              </div>
+            </div>
+          `;
+        }).join('') : `
+          <div class="v13-call-card">
+            <div class="v13-card-stripe" style="--c-top:#FF6B6E"></div>
+            <div class="v13-card-inner" style="text-align:center;padding:22px 16px">
+              <img src="./assets/avatars/parrot_s8_doctor.png" alt="医师 Arara" width="76" height="76" style="width:76px;height:76px;object-fit:contain;margin-bottom:6px"/>
+              <div style="font-size:16px;font-weight:900;color:#0F172A">✨ 当前诊所很健康，暂无待消化错题！</div>
+              <div style="font-size:12.5px;color:#64748B;font-weight:700;margin:4px 0 12px">微课、小游戏答错的句子或在词库查过的生词，都会带着 4 维复盘自动收录到这里。</div>
+              <button class="v15-coral-btn" style="width:100%" data-action="open-dict">📖 去词库查词 · 自动收录回炉</button>
+            </div>
           </div>
-        `).join('')}
-        <div style="display:flex;justify-content:space-between;align-items:center;padding-top:9px">
-          <div><strong>❤️ 补满护心血量</strong><div style="font-size:11.5px;color:#64748B;font-weight:700">消耗 10 词魂恢复到 5 颗心</div></div>
-          <button class="d-btn d-btn-red d-btn-sm" data-action="refill-hearts" ${(items.soul_shards || 0) >= 10 && (profile.hearts ?? 5) < 5 ? '' : 'disabled'}>✨ 10</button>
+        `}
+
+        <!-- 1:1 复刻底部「错题专项巩固指南」卡 -->
+        <div class="v13-call-card">
+          <div class="v13-card-inner">
+            <div style="font-size:17px;font-weight:900;color:#0F172A">错题专项巩固指南</div>
+            <div style="font-size:12.5px;font-weight:700;color:#64748B;margin:3px 0 10px">复习完毕可得双倍 XP 奖励</div>
+            <div class="v13-meta-row" style="margin-bottom:12px">
+              <span class="v13-meta-pill y1">Y1 · ${esc(firstScene)}</span>
+              <span class="v13-meta-pill">${esc(firstReason)}</span>
+              <span class="v13-meta-pill">待巩固 ${shownItems.length} 题</span>
+              <span class="v13-meta-pill">词魂 ✨${items.soul_shards || 0}</span>
+            </div>
+            <div class="v13-card-actions">
+              <button class="v13-story-btn" style="flex:1" data-action="v8-open-pron">💡 查看攻略</button>
+              <button class="v13-story-btn" style="flex:1" data-action="v15-furnace-quick">${BOOK_SVG}<span>去巩固</span></button>
+            </div>
+          </div>
         </div>
       </div>
     `;
   }
 
   return `
-    <div class="v9-error-hero">
-      <button style="padding:0;flex-shrink:0" data-action="v9-pet-arara" data-cheer="医师 Arara 专治易错盲区，复诊一遍记得超牢！" data-lang="${course.id}">
-        ${renderAraraPose('./assets/avatars/parrot_s8_doctor.png', 86, '医师 Arara')}
-      </button>
-      <div style="flex:1;min-width:0">
-        <h1>错题急救诊所 · Caderno de Erros</h1>
-        <p>${esc(course.fullLabel)} · 累计 ${langErrs.length} 错题 · ${dfList.length} 查词 · 巩固享双倍 XP！</p>
+    <!-- 1:1 复刻珊瑚红「错题急救诊所」横幅 -->
+    <div class="v15-clinic-hero">
+      <img class="v15-hub-hero-art" src="./assets/ui/furnace_hero_clinic.png" alt="医师 Arara 错题急救诊所"/>
+      <div class="v13-call-hero-body">
+        <div class="v13-call-hero-pill">🚑 错题急救 · 累计 ${langErrs.length} 错题 · ${dfList.length} 查词</div>
+        <h1>错题急救诊所</h1>
+        <p>${course.id === 'pt-BR' || course.id === 'pt-PT' ? 'Caderno de Erros' : esc(course.fullLabel)} · 巩固享双倍 XP!</p>
+      </div>
+      <div class="v13-call-hero-bar">
+        <span>已复习 ${reviewedDone} / ${Math.max(allTotal, reviewedDone)} 题 · 待复盘 ${allTotal} 题</span>
+        <button class="v13-random-btn" data-action="v15-furnace-quick">⚡ 快速开始</button>
       </div>
     </div>
 
-    <div class="v9-stage-strip">
-      <button class="v9-stage-pill ${sub === 'errors' ? 'active' : ''}" style="--st-col:#FF4B4B;--st-deep:#D93636" data-action="v9-furnace-sub" data-val="errors">📕 错题本 (${langErrs.length})</button>
-      <button class="v9-stage-pill ${sub === 'dict' ? 'active' : ''}" style="--st-col:#FF9600;--st-deep:#DB7E00" data-action="v9-furnace-sub" data-val="dict">📖 查词复习 (${dfList.length})</button>
-      ${isBr ? `<button class="v9-stage-pill ${sub === 'smelt' ? 'active' : ''}" style="--st-col:#58CC02;--st-deep:#46A302" data-action="v9-furnace-sub" data-val="smelt">🔥 熔炼/星标 (${furnaceList.length})</button>` : ''}
-      <button class="v9-stage-pill ${sub === 'shop' ? 'active' : ''}" style="--st-col:#F59E0B;--st-deep:#D97706" data-action="v9-furnace-sub" data-val="shop">🏪 词魂铺 (✨${items.soul_shards || 0})</button>
+    <!-- 横向筛选胶囊条（珊瑚红激活态） -->
+    <div class="v15-clinic-strip">
+      <button class="v15-cat-pill coral ${sub === 'all' && errFilterScene === 'all' ? 'active' : ''}" data-action="v9-furnace-sub" data-val="all">全部 (${allTotal})</button>
+      <button class="v15-cat-pill coral ${sub === 'errors' && errFilterScene === 'all' ? 'active' : ''}" data-action="v9-furnace-sub" data-val="errors">错题本 (${langErrs.length})</button>
+      <button class="v15-cat-pill coral ${sub === 'smelt' ? 'active' : ''}" data-action="v9-furnace-sub" data-val="smelt">熔炼/星标 (${smeltCount})</button>
+      <button class="v15-cat-pill coral ${sub === 'dict' ? 'active' : ''}" data-action="v9-furnace-sub" data-val="dict">查词复习 (${dfList.length})</button>
+      ${scenes.map(sc => `<button class="v15-cat-pill coral ${errFilterScene === sc ? 'active' : ''}" data-action="v8-err-scene" data-val="${esc(sc)}">${esc(sceneLabels[sc] || sc)}</button>`).join('')}
+      <button class="v15-cat-pill coral ${sub === 'shop' ? 'active' : ''}" data-action="v9-furnace-sub" data-val="shop">词魂铺 (✨${items.soul_shards || 0})</button>
     </div>
 
-    ${inner}
+    <!-- 搜索框 -->
+    <div class="v15-search-wrap">
+      <span class="v15-search-ico">${SEARCH_SVG}</span>
+      <input class="v15-search-in" id="furnace-search" type="search" placeholder="搜索错题、生词、知识点..." value="${esc(furnaceSearch || '')}"/>
+    </div>
+
+    ${bodyHtml}
   `;
 }
 
@@ -552,10 +724,6 @@ export function renderV13CallsHub({ course, calls, yearFilter, searchQuery, visi
   });
   const limit = visibleLimit || 24;
   const shown = filtered.slice(0, limit);
-
-  const PHONE_W_SVG = `<svg viewBox="0 0 24 24" width="17" height="17" fill="#FFFFFF" aria-hidden="true"><path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.02-.24c1.12.37 2.33.57 3.57.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.61 21 3 13.39 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1.02l-2.2 2.2z"/></svg>`;
-  const BOOK_SVG = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#64748B" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H11v17H4.5A2.5 2.5 0 0 1 2 17.5v-12z"/><path d="M22 5.5A2.5 2.5 0 0 0 19.5 3H13v17h6.5a2.5 2.5 0 0 0 2.5-2.5v-12z"/></svg>`;
-  const STAR_SVG = (on) => `<svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M12 2.5l2.82 5.72 6.31.92-4.57 4.45 1.08 6.29L12 16.9l-5.64 2.98 1.08-6.29L2.87 9.14l6.31-.92L12 2.5z" fill="${on ? '#FBBF24' : '#E2E8F0'}" stroke="${on ? '#D97706' : '#94A3B8'}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
 
   return `
     <!-- 1:1 复刻蓝天球场绿鹦鹉实战横幅 -->

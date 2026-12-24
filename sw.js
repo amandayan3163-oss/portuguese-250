@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'pt250-v14.3.1';
+const CACHE_VERSION = 'pt250-v14.4.0';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -60,6 +60,10 @@ const SHELL_ASSETS = [
   './assets/profile/prof_heart.png',
   './assets/profile/prof_lv_star.png',
   './assets/ui/call_hero_stadium.png',
+  './assets/ui/furnace_hero_clinic.png',
+  './assets/ui/games_hero_arcade.png',
+  './assets/avatars/parrot_game_boss.png',
+  './assets/avatars/parrot_game_flash.png',
   './assets/avatars/parrot_chest_open.png',
   './assets/avatars/parrot_chest_gold.png',
   './assets/avatars/parrot_chest_blue.png',
