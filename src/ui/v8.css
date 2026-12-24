@@ -719,6 +719,317 @@
   .v11-soap-bubble, .v11-mini-deco, .v11-companion-bird,
   .v11-basket-float-card, .v11-price-prop, .v11-map-prop-img { animation: none !important; }
 }
+
+/* === 20. V12.0 全量 25 款小游戏 1:1 参考图像素级复刻样式 === */
+.v12-top-hud {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 14px; background: #FFFFFF;
+  border-bottom: 1.5px solid #F1F5F9; position: sticky; top: 0; z-index: 10;
+}
+.v12-prog-rail {
+  flex: 1; height: 16px; border-radius: 999px;
+  background: #E5E7EB; overflow: hidden; position: relative;
+}
+.v12-prog-fill {
+  height: 100%; border-radius: 999px;
+  background: linear-gradient(180deg, #74E022 0%, #58CC02 100%);
+  position: relative; transition: width 0.35s cubic-bezier(0.34, 1.4, 0.64, 1);
+  display: flex; align-items: center; justify-content: flex-end; padding-right: 7px;
+  font-size: 10px; font-weight: 900; color: #FFFFFF;
+}
+.v12-prog-fill::before {
+  content: ""; position: absolute; top: 2.5px; left: 6px; right: 6px; height: 4px;
+  border-radius: 999px; background: rgba(255,255,255,0.34);
+}
+.v12-hud-mini {
+  display: inline-flex; align-items: center; gap: 7px;
+  font-size: 13px; font-weight: 900; white-space: nowrap;
+}
+.v12-hud-mini .f { color: #EA580C; }
+.v12-hud-mini .g { color: #0284C7; }
+.v12-hud-mini .h { color: #EF4444; }
+.v12-top-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 14px; border-radius: 999px;
+  font-size: 12px; font-weight: 900;
+  background: var(--tp-bg, #E8F6FE); color: var(--tp-ink, #0369A1);
+  border: 1.5px solid var(--tp-bd, #BAE6FD);
+}
+.v12-cta-row {
+  display: flex; gap: 10px; margin-top: 12px;
+}
+.v12-cta-row .v12-btn-sec {
+  flex: 0 0 34%; min-height: 48px; border-radius: 15px;
+  background: #F1F5F9; border: 2px solid #CBD5E1; border-bottom: 4px solid #94A3B8;
+  color: #475569; font-size: 14.5px; font-weight: 900;
+}
+.v12-cta-row .v12-btn-sec:active { transform: translateY(2px); border-bottom-width: 2px; }
+.v12-cta-row .d-btn { flex: 1; }
+
+/* 1:1 参考图 #59 — 真正分支 SVG 管道迷宫 */
+.v12-maze-wrap {
+  position: relative;
+  width: 100%; max-width: 440px; margin: 8px auto 12px;
+  padding: 6px 2px;
+}
+.v12-maze-svg {
+  width: 100%; height: auto; display: block; overflow: visible;
+}
+.v12-maze-dash-flow {
+  stroke-dasharray: 9 7;
+  animation: v11DashFlow 0.85s linear infinite;
+}
+.v12-maze-grid-opts {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 4px;
+}
+.v12-maze-opt {
+  position: relative; background: #FFFFFF;
+  border: 2px solid #CBD5E1; border-bottom: 4.5px solid #94A3B8;
+  border-radius: 16px; padding: 12px 6px; text-align: center;
+  transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+}
+.v12-maze-opt:hover { transform: translateY(-2px); border-color: #7DD3FC; }
+.v12-maze-opt.picked {
+  background: #E8F6FE; border-color: #1CB0F6; border-bottom-color: #0284C7;
+}
+.v12-maze-opt.ok {
+  background: #EDF9E7; border-color: #58CC02; border-bottom-color: #46A302;
+}
+.v12-maze-opt strong { display: block; font-size: 14.5px; font-weight: 900; color: #0F172A; }
+.v12-maze-opt.picked strong { color: #0284C7; }
+.v12-maze-opt.ok strong { color: #166534; }
+.v12-maze-opt small { display: block; font-size: 10.5px; font-weight: 800; color: #64748B; margin-top: 3px; }
+
+/* 1:1 参考图 #53 — 真正交错三列立体蜂巢 */
+.v12-honeycomb {
+  display: grid; grid-template-columns: repeat(3, 108px);
+  justify-content: center; gap: 0 2px;
+  margin: 12px auto 14px; padding-bottom: 34px;
+}
+@media (max-width: 400px) {
+  .v12-honeycomb { grid-template-columns: repeat(3, 94px); }
+}
+.v12-hc-col {
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+}
+.v12-hc-col.mid { transform: translateY(46px); }
+.v12-hex-outer {
+  width: 106px; height: 94px; padding: 4px;
+  clip-path: polygon(25% 2%, 75% 2%, 99% 50%, 75% 98%, 25% 98%, 1% 50%);
+  background: #CBD5E1;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; border: none;
+  transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.16s ease, filter 0.16s ease;
+}
+@media (max-width: 400px) { .v12-hex-outer { width: 92px; height: 82px; } }
+.v12-hex-inner {
+  width: 100%; height: 100%;
+  clip-path: polygon(25% 2%, 75% 2%, 99% 50%, 75% 98%, 25% 98%, 1% 50%);
+  background: #FFFFFF;
+  color: #1E293B; font-size: 14px; font-weight: 900;
+  display: flex; align-items: center; justify-content: center; text-align: center; padding: 6px;
+}
+.v12-hex-outer.pron { background: #7DD3FC; }
+.v12-hex-outer.pron .v12-hex-inner { background: #F0F9FF; color: #0369A1; }
+.v12-hex-outer:hover { transform: scale(1.06); }
+.v12-hex-outer.selected {
+  background: #0284C7; transform: scale(1.1);
+  filter: drop-shadow(0 0 12px rgba(28, 176, 246, 0.55));
+}
+.v12-hex-outer.selected .v12-hex-inner { background: #E0F2FE; color: #0369A1; }
+.v12-hex-outer.matched {
+  background: #46A302; pointer-events: none;
+  animation: v11SplashPop 0.34s ease;
+}
+.v12-hex-outer.matched .v12-hex-inner { background: #D9F99D; color: #166534; }
+
+/* 1:1 参考图 #52 — 3×3 变位方格矩阵 */
+.v12-matrix-3x3 {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin: 14px 0;
+}
+.v12-m3-tile {
+  min-height: 76px; padding: 10px 6px; border-radius: 17px;
+  background: #FFFFFF; border: 2px solid #CBD5E1; border-bottom: 4.5px solid #94A3B8;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  color: #0F172A; font-weight: 900; font-size: 15px;
+  transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+}
+.v12-m3-tile:hover { transform: translateY(-2px); border-color: #7DD3FC; }
+.v12-m3-tile.selected { background: #E0F2FE; border-color: #1CB0F6; border-bottom-color: #0284C7; color: #0369A1; }
+.v12-m3-tile.matched { background: #DCFCE7; border-color: #58CC02; border-bottom-color: #46A302; color: #166534; pointer-events: none; animation: v11SplashPop 0.32s ease; }
+.v12-m3-tile small { font-size: 10.5px; font-weight: 700; color: #64748B; }
+
+/* 1:1 参考图 #49 — VS Boss 华丽双色竞技场 */
+.v12-boss-arena {
+  position: relative; border-radius: 22px; overflow: hidden;
+  border: 2.5px solid #93C5FD; border-bottom: 5px solid #60A5FA;
+  background: linear-gradient(108deg, #FFFBEB 0%, #FFF7ED 47%, #EFF6FF 53%, #E0F2FE 100%);
+  padding: 12px 12px 10px; margin: 8px 0 12px;
+  display: grid; grid-template-columns: 1fr 72px 1fr; align-items: center; gap: 4px;
+}
+.v12-boss-col { display: flex; flex-direction: column; align-items: center; gap: 4px; position: relative; }
+.v12-boss-vs-img {
+  width: 72px; height: 84px; object-fit: contain;
+  filter: drop-shadow(0 4px 8px rgba(245, 158, 11, 0.35));
+  animation: v11PropFloat 2.4s ease-in-out infinite;
+}
+.v12-boss-dmg-star {
+  position: absolute; top: 20px; right: -4px;
+  background: #FDE047; color: #B91C1C; border: 2px solid #EA580C;
+  font-size: 13px; font-weight: 900; padding: 3px 8px; border-radius: 12px;
+  transform: rotate(10deg); box-shadow: 0 3px 8px rgba(234,88,12,0.3);
+  animation: v11SplashPop 0.34s ease;
+}
+
+/* 1:1 参考图 #35 — 节拍跟读 3 段加速条 + 彩色波形卡 */
+.v12-speed-bar {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+  background: #F1F5F9; padding: 4px; border-radius: 16px; border: 1.5px solid #E2E8F0;
+  margin: 10px 0 12px;
+}
+.v12-speed-seg {
+  padding: 9px 4px; border-radius: 12px; font-size: 13px; font-weight: 900;
+  color: #475569; background: transparent; border: 2px solid transparent;
+  transition: transform 0.14s ease, background 0.14s ease;
+}
+.v12-speed-seg.done { background: #58CC02; color: #FFFFFF; border-bottom: 3.5px solid #46A302; }
+.v12-speed-seg.active { background: #1CB0F6; color: #FFFFFF; border-bottom: 3.5px solid #0284C7; box-shadow: 0 4px 12px rgba(28,176,246,0.35); }
+.v12-rhythm-waves {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 14px 0 4px; align-items: center;
+}
+.v12-rw-group {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+}
+.v12-rw-bars {
+  display: flex; align-items: center; justify-content: center; gap: 3px; height: 36px;
+}
+.v12-rw-bars span {
+  width: 4px; border-radius: 4px; background: var(--rw-c, #58CC02);
+  opacity: 0.45; transition: transform 0.12s ease, opacity 0.12s ease;
+}
+.v12-rw-group.on .v12-rw-bars span { opacity: 1; transform: scaleY(1.45); }
+.v12-rhythm-play-btn {
+  width: 112px; height: 112px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 28%, #85EB32 0%, #58CC02 70%, #46A302 100%);
+  border: 6px solid #BAE6FD; color: #FFFFFF;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  font-size: 12.5px; font-weight: 900;
+  box-shadow: 0 10px 24px -8px rgba(88, 204, 2, 0.52);
+  transition: transform 0.16s ease;
+}
+.v12-rhythm-play-btn.live {
+  border-color: #38BDF8;
+  box-shadow: 0 0 0 8px rgba(56, 189, 248, 0.22), 0 10px 24px -8px rgba(88, 204, 2, 0.55);
+}
+.v12-rhythm-play-btn:active { transform: scale(0.95); }
+
+/* 1:1 参考图 #38 — 迷你故事头像对话气泡 */
+.v12-story-banner {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 13px 15px; border-radius: 18px; margin-bottom: 12px;
+  background: linear-gradient(135deg, #FFFDF0 0%, #FEF3C7 100%);
+  border: 2px solid #FACC15; border-bottom: 4.5px solid #EAB308;
+}
+.v12-story-row {
+  display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px;
+}
+.v12-story-ava {
+  width: 50px; height: 50px; border-radius: 50%; object-fit: contain;
+  background: #F8FAFC; border: 2px solid #E2E8F0; flex-shrink: 0; padding: 2px;
+}
+.v12-story-bubble {
+  flex: 1; background: #FFFFFF; border: 2px solid #E2E8F0; border-bottom: 4px solid #CBD5E1;
+  border-radius: 18px; padding: 10px 13px;
+}
+
+/* 1:1 参考图 #26 — 72px 立体蓝色圆形大喇叭 */
+.v12-big-blue-spk {
+  width: 74px; height: 74px; border-radius: 50%; margin: 6px auto 10px;
+  background: radial-gradient(circle at 35% 28%, #60CEFF 0%, #1CB0F6 68%, #0284C7 100%);
+  border: 3px solid #BAE6FD; border-bottom: 5px solid #0369A1;
+  color: #FFFFFF; font-size: 30px;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 8px 20px -6px rgba(2, 132, 199, 0.45);
+  transition: transform 0.14s ease;
+}
+.v12-big-blue-spk:hover { transform: scale(1.06); }
+.v12-big-blue-spk:active { transform: scale(0.94); }
+
+/* 1:1 参考图 #42 — 倾斜悬浮句卡 + 三色虚线时间轴轨道 */
+.v12-tl-card {
+  max-width: 330px; margin: 8px auto 4px; padding: 12px 16px;
+  background: #FFFFFF; border: 2.5px solid #29B6F6; border-bottom: 5px solid #0284C7;
+  border-radius: 18px; text-align: left;
+  box-shadow: 0 10px 22px -10px rgba(2, 132, 199, 0.3);
+  animation: v11CardTiltFloat 3.4s ease-in-out infinite;
+}
+.v12-tl-track-pro {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px; border-radius: 18px;
+  border: 2.5px solid var(--tl-col); border-bottom: 5px solid var(--tl-col);
+  background: var(--tl-bg); color: var(--tl-ink); text-align: left;
+  transition: transform 0.16s ease;
+}
+.v12-tl-track-pro:hover { transform: translateY(-2px); }
+.v12-tl-inner-drop {
+  flex: 1; border: 2px dashed var(--tl-bd); border-radius: 12px;
+  background: rgba(255,255,255,0.62); padding: 8px 10px; text-align: center;
+}
+
+/* 1:1 参考图 #33 — 闪电配对赛连连看卡片 */
+.v12-match-head-card {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  background: #FFFFFF; border: 2px solid #E2E8F0; border-bottom: 4px solid #CBD5E1;
+  border-radius: 18px; padding: 11px 14px;
+}
+.v12-combo-flame {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 4px 11px; border-radius: 999px;
+  background: linear-gradient(90deg, #FB7185, #F97316);
+  color: #FFFFFF; font-size: 12px; font-weight: 900;
+  box-shadow: 0 3px 10px rgba(249, 115, 22, 0.35);
+}
+
+/* 1:1 参考图 #67 — 带底标签的虚词肥皂泡 */
+.v12-part-bub-wrap {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; z-index: 2;
+}
+.v12-part-label {
+  padding: 2px 9px; border-radius: 999px; background: #FFFFFF;
+  border: 1.5px solid var(--pl-bd, #93D5FB); color: var(--pl-ink, #0369A1);
+  font-size: 11px; font-weight: 900; white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(15,23,42,0.08);
+}
+
+/* 1:1 参考图 #36 — 句子找茬红叉标记 */
+.v12-spot-tile {
+  position: relative; padding: 11px 15px; border-radius: 14px;
+  background: #FFFFFF; border: 2px solid #CBD5E1; border-bottom: 4px solid #94A3B8;
+  font-size: 17px; font-weight: 900; color: #0F172A;
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+.v12-spot-tile:hover { transform: translateY(-2px); border-color: #7DD3FC; }
+.v12-spot-tile.bad-hit {
+  background: #FFF1F2; border-color: #EF4444; border-bottom-color: #DC2626; color: #B91C1C;
+  animation: v11BubbleWobble 0.4s ease;
+}
+.v12-spot-x {
+  position: absolute; top: -9px; right: -8px;
+  width: 22px; height: 22px; border-radius: 50%;
+  background: #EF4444; color: #FFFFFF; border: 2px solid #FFFFFF;
+  font-size: 12px; font-weight: 900; display: flex; align-items: center; justify-content: center;
+}
+
+/* 1:1 参考图 #48 — 语法规则 2x2 圆角表卡 */
+.v12-gram-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; margin: 8px 0;
+}
+.v12-gram-cell {
+  background: #F8FAFC; border: 1.5px solid #E2E8F0; border-radius: 14px;
+  padding: 10px 8px; text-align: center;
+}
+.v12-gram-cell strong { display: block; font-size: 24px; font-weight: 900; color: #0284C7; margin: 2px 0; }
+.v12-gram-cell small { display: block; font-size: 11px; font-weight: 800; color: #64748B; }
 .rhythm-beats { display: flex; justify-content: space-around; align-items: center; margin: 14px 0; }
 .r-beat { width: 50px; height: 50px; border-radius: 50%; background: #E2E8F0; color: #475569; font-weight: 900; font-size: 18px; display: flex; align-items: center; justify-content: center; transition: transform 0.12s ease, background 0.12s ease; }
 .r-beat.on { background: var(--rb-col, #58CC02); color: #FFFFFF; transform: scale(1.18); }

@@ -754,7 +754,7 @@ function render() {
 
   const widgets = renderRightWidgets(stats);
 
-  const overlay = state.v8Lab ? renderV8LabOverlay(state.v8Lab, getCourseInfo())
+  const overlay = state.v8Lab ? renderV8LabOverlay(state.v8Lab, getCourseInfo(), state.profile)
     : state.session ? renderLessonOverlay()
     : state.activeCall ? renderCallOverlay()
     : state.matchGame ? renderMatchOverlay()
@@ -2413,7 +2413,10 @@ function startMatchGame() {
     if (!g || g.finished) return;
     g.timeLeft = Math.max(0, +(g.timeLeft - 1).toFixed(1));
     const el = document.getElementById('match-time');
-    if (el) el.textContent = Math.ceil(g.timeLeft);
+    if (el) {
+      const s = Math.max(0, Math.ceil(g.timeLeft));
+      el.textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    }
     if (g.timeLeft <= 0) await finishMatchGame();
   }, 1000);
   render();
@@ -2437,24 +2440,24 @@ async function finishMatchGame() {
 
 function renderMatchOverlay() {
   const g = state.matchGame;
+  const pct = Math.max(8, Math.min(100, Math.round((g.timeLeft / 75) * 100)));
+  const mm = String(Math.floor(Math.max(0, Math.ceil(g.timeLeft)) / 60)).padStart(2, '0');
+  const ss = String(Math.max(0, Math.ceil(g.timeLeft)) % 60).padStart(2, '0');
   return `
     <div class="lesson-overlay" style="background:#FFFFFF">
       <div class="lesson-frame" style="padding:0">
-        <div class="v10-overlay-top">
+        <div class="v12-top-hud">
           <button class="v10-close-btn" data-action="close-game" aria-label="退出">✕</button>
-          <div style="flex:1;display:flex;justify-content:center"><span class="v10-game-pill" style="--gp-bg:#FFF7ED;--gp-bd:#FDBA74;--gp-ink:#C2410C">⚡ 速配连连看</span></div>
-          <span class="v10-prog-pill" style="background:#FEF2F2;border-color:#FCA5A5;color:#DC2626">⏱ <span id="match-time">${Math.ceil(g.timeLeft)}</span>s</span>
+          <div class="v12-prog-rail">
+            <div class="v12-prog-fill" style="width:${pct}%;background:linear-gradient(90deg,#F59E0B,#FACC15)"></div>
+          </div>
+          <span class="v11-timer-pill ${g.timeLeft <= 12 ? 'low' : ''}">⏱ <span id="match-time">${mm}:${ss}</span></span>
         </div>
-        <div style="padding:12px 16px;flex:1;display:flex;flex-direction:column;gap:10px;overflow-y:auto">
-        <div class="stats-strip">
-          <span class="st-chip star">得分 ${g.score}</span>
-          <span class="st-chip fire">🔥 连击 ${g.combo}</span>
-          <span class="st-chip gem">配对 ${g.matches}</span>
-        </div>
+        <div style="padding:12px 16px 24px;flex:1;display:flex;flex-direction:column;gap:12px;overflow-y:auto">
         ${g.finished ? `
           <div class="v9-victory-card" style="margin:auto 0">
             <div class="v9-sunburst-bg"></div>
-            <div class="v9-ribbon-pill" style="margin-bottom:8px">⚡ 速配结算</div>
+            <div class="v9-ribbon-pill" style="margin-bottom:8px">⚡ 闪电配对结算</div>
             <div style="position:relative;z-index:2;margin:6px 0">${renderAraraPose('./assets/avatars/parrot_trophy.png', 118, 'Arara 结算')}</div>
             <h2 style="position:relative;z-index:2;margin:4px 0 4px;font-size:26px">得分 ${g.score} 分！</h2>
             <p style="position:relative;z-index:2;font-weight:800;color:#64748B;margin:0 0 14px">最高连击 ${g.maxCombo} · 累计总分 ${state.profile.match_total}</p>
@@ -2464,6 +2467,16 @@ function renderMatchOverlay() {
             </div>
           </div>
         ` : `
+          <div class="v12-match-head-card">
+            <div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <strong style="font-size:20px;color:#0F172A">闪电配对赛</strong>
+                <span class="v12-combo-flame">🔥 连击 ×${g.combo}</span>
+              </div>
+              <div style="font-size:12px;color:#64748B;font-weight:800;margin-top:2px">限时闪电配对 · 快速连线相同词意！</div>
+            </div>
+            <span class="v12-top-pill" style="--tp-bg:#FFF7DB;--tp-bd:#FCD34D;--tp-ink:#92400E">⚡ ${g.score}分</span>
+          </div>
           <div class="match-board">
             <div class="match-col">
               ${g.leftSlots.map((s, i) => `
@@ -2476,7 +2489,16 @@ function renderMatchOverlay() {
               `).join('')}
             </div>
           </div>
-          <div style="text-align:center;font-size:12.5px;font-weight:800;color:#64748B">配对成功立刻补位并加时 +1.5 秒，连击触发最高 ×4 倍率！</div>
+          <div class="v11-companion-bar" style="margin-top:2px">
+            <img src="./assets/avatars/parrot_fighter.png" alt="竞速绿鹦鹉" class="v11-companion-bird" width="84" height="84" style="width:84px;height:84px"/>
+            <div class="v11-companion-right">
+              <div class="v11-speech-bubble">${g.combo >= 3 ? `手速超快！已连续配对 ${g.combo} 组，倍率狂飙中！⚡` : '配对成功立刻补位并加时 +1.5 秒，连击触发最高 ×4 倍率！'}</div>
+            </div>
+          </div>
+          <div class="v12-match-head-card" style="padding:9px 13px;background:#F8FAFC">
+            <span style="font-size:13px;font-weight:900;color:#475569">当前奖励：<b style="color:#D97706">⚡ +${Math.min(45, Math.max(12, Math.round(g.score / 8)))} XP</b></span>
+            <span class="v12-top-pill" style="--tp-bg:#E8F6FE;--tp-bd:#93D5FB;--tp-ink:#0369A1">✨ 已配对 ${g.matches} 组</span>
+          </div>
         `}
         </div>
       </div>
@@ -2525,20 +2547,26 @@ async function finishBubbleGame() {
 function renderBubbleOverlay() {
   const g = state.bubbleGame;
   const round = g.rounds[g.roundIdx];
+  const pct = Math.max(8, Math.min(100, Math.round(((g.roundIdx + (g.finished ? 1 : 0)) / Math.max(1, g.rounds.length)) * 100)));
+  const bStyles = [
+    { hi: '#64D2FF', mid: '#21A9F5', lo: '#0284C7', rim: '#7DD3FC', sh: 'rgba(2,132,199,0.4)', ink: '#FFFFFF' },
+    { hi: '#8CE835', mid: '#58CC02', lo: '#42A100', rim: '#A3E635', sh: 'rgba(70,163,2,0.4)', ink: '#FFFFFF' },
+    { hi: '#FFB74D', mid: '#FF9600', lo: '#E07700', rim: '#FDBA74', sh: 'rgba(234,88,12,0.4)', ink: '#FFFFFF' },
+    { hi: '#FFE566', mid: '#FFD016', lo: '#F2A900', rim: '#FDE047', sh: 'rgba(217,119,6,0.38)', ink: '#1E293B' },
+    { hi: '#5EEAD4', mid: '#14B8A6', lo: '#0F766E', rim: '#99F6E4', sh: 'rgba(13,148,136,0.38)', ink: '#FFFFFF' }
+  ];
   return `
     <div class="lesson-overlay" style="background:#FFFFFF">
       <div class="lesson-frame" style="padding:0">
-        <div class="v10-overlay-top">
+        <div class="v12-top-hud">
           <button class="v10-close-btn" data-action="close-game" aria-label="退出">✕</button>
-          <div style="flex:1;display:flex;justify-content:center"><span class="v10-game-pill" style="--gp-bg:#E8F6FE;--gp-bd:#93D5FB;--gp-ink:#0369A1">🫧 泡泡词序冲刺</span></div>
-          <span class="v10-prog-pill" style="background:#FEF2F2;border-color:#FCA5A5;color:#DC2626">⏱ <span id="bubble-time">${g.timeLeft}</span>s</span>
+          <div class="v12-prog-rail">
+            <div class="v12-prog-fill" style="width:${pct}%">${Math.min(g.roundIdx + 1, g.rounds.length)}/${g.rounds.length}</div>
+          </div>
+          <span class="v11-timer-pill ${g.timeLeft <= 12 ? 'low' : ''}">⏱ <span id="bubble-time">${g.timeLeft}</span>s</span>
+          <span class="v12-hud-mini"><span class="f">🔥 ${g.combo}</span></span>
         </div>
-        <div style="padding:12px 16px;flex:1;display:flex;flex-direction:column;gap:10px;overflow-y:auto">
-        <div class="stats-strip">
-          <span class="st-chip star">得分 ${g.score}</span>
-          <span class="st-chip fire">🔥 连击 ${g.combo}</span>
-          <span class="st-chip gem">关 ${Math.min(g.roundIdx + 1, g.rounds.length)}/${g.rounds.length}</span>
-        </div>
+        <div style="padding:12px 16px 24px;flex:1;display:flex;flex-direction:column;gap:10px;overflow-y:auto">
         ${g.finished ? `
           <div class="v9-victory-card" style="margin:auto 0">
             <div class="v9-sunburst-bg"></div>
@@ -2552,20 +2580,37 @@ function renderBubbleOverlay() {
             </div>
           </div>
         ` : `
-          <div class="w-card" style="text-align:center">
-            <div style="font-size:12px;font-weight:800;color:#64748B">按正确语序戳破泡泡拼出完整句子：</div>
-            <div style="font-size:20px;font-weight:900;color:#0F172A;margin:4px 0 8px">${esc(round.sentence.zh)}</div>
-            <div style="min-height:36px;display:flex;flex-wrap:wrap;justify-content:center;gap:6px">
+          <div class="v11-bubble-task-card">
+            <span class="v11-bubble-task-pill">🫧 泡泡词序冲刺 · 得分 ${g.score}</span>
+            <h3 style="margin:2px 0 6px;font-size:19.5px;color:#0F172A">${esc(round.sentence.zh)}</h3>
+            <div class="ans-tray dashed-slots" style="min-height:52px;padding:8px;justify-content:center;gap:6px;display:flex;flex-wrap:wrap">
               ${round.targetTokens.map((t, i) => i < round.cursor
-                ? `<span class="c-tag" style="background:#ECFDF5;color:#166534;font-size:14px">${esc(t)}</span>`
+                ? `<span class="c-tag" style="background:#EDF9E7;border:1.5px solid #86EFAC;color:#166534;font-size:14px;padding:4px 10px">${esc(t)}</span>`
                 : `<span class="slot-ghost">空位</span>`).join('')}
             </div>
           </div>
-          <div class="bubble-arena">
-            ${round.bubbles.map(b => `
-              <button class="game-bubble ${b.popped ? 'popped' : ''} ${round.wrongFlashUid === b.uid ? 'wrong' : ''}"
-                style="background:${b.color}" data-action="bubble-tap" data-uid="${b.uid}">${esc(b.text)}</button>
-            `).join('')}
+          <div class="v11-bubble-pool" style="min-height:260px">
+            <span class="v11-mini-deco" style="left:9%;top:72%;width:20px;height:20px;--mdur:6.2s;--mdelay:0s"></span>
+            <span class="v11-mini-deco" style="left:86%;top:18%;width:22px;height:22px;--mdur:7.1s;--mdelay:-1.5s"></span>
+            ${round.bubbles.map((b, bi) => {
+              const sty = bStyles[bi % bStyles.length];
+              if (b.popped) {
+                return `<div class="v11-bubble-slot" style="width:94px;height:94px"><span class="v11-splash-plus" style="position:static;font-size:15px">✓ ${esc(b.text)}</span></div>`;
+              }
+              return `<div class="v11-bubble-slot" style="width:96px;height:96px">
+                <button class="v11-soap-bubble ${round.wrongFlashUid === b.uid ? 'wobble' : ''}"
+                  style="--b-hi:${sty.hi};--b-mid:${sty.mid};--b-lo:${sty.lo};--b-rim:${sty.rim};--b-sh:${sty.sh};--b-ink:${sty.ink};--stagger-y:${bi % 2 === 0 ? -6 : 6}px;--dur:${3.9 + (bi % 3) * 0.5}s;--delay:${-(bi * 0.4).toFixed(2)}s"
+                  data-action="bubble-tap" data-uid="${b.uid}">
+                  <span class="v11-soap-word" style="font-size:15px">${esc(b.text)}</span>
+                </button>
+              </div>`;
+            }).join('')}
+          </div>
+          <div class="v11-companion-bar" style="margin-top:0">
+            <img src="./assets/avatars/parrot_bubbles.png" alt="吹泡泡绿鹦鹉" class="v11-companion-bird" width="88" height="88" style="width:88px;height:88px"/>
+            <div class="v11-companion-right">
+              <div class="v11-speech-bubble">按正确语序依次戳破漂浮泡泡，拼出完整地道句子！（已完成 ${round.cursor}/${round.targetTokens.length} 词）</div>
+            </div>
           </div>
         `}
         </div>
@@ -2640,20 +2685,19 @@ async function finishFlashGame() {
 function renderFlashOverlay() {
   const g = state.flashGame;
   const r = g.rounds[g.roundIdx];
+  const pct = Math.max(8, Math.min(100, Math.round(((g.roundIdx + (g.finished ? 1 : 0)) / Math.max(1, g.rounds.length)) * 100)));
   return `
     <div class="lesson-overlay" style="background:#FFFFFF">
       <div class="lesson-frame" style="padding:0">
-        <div class="v10-overlay-top">
+        <div class="v12-top-hud">
           <button class="v10-close-btn" data-action="close-game" aria-label="退出">✕</button>
-          <div style="flex:1;display:flex;justify-content:center"><span class="v10-game-pill" style="--gp-bg:#ECFDF5;--gp-bd:#86EFAC;--gp-ink:#166534">🎧 听音秒杀抢答</span></div>
-          <span class="v10-prog-pill" style="background:#FEF2F2;border-color:#FCA5A5;color:#DC2626">⏱ <span id="flash-time">${Math.ceil(g.roundTimeLeft)}</span>s</span>
+          <div class="v12-prog-rail">
+            <div class="v12-prog-fill" style="width:${pct}%">${Math.min(g.roundIdx + 1, g.rounds.length)}/${g.rounds.length}</div>
+          </div>
+          <span class="v11-timer-pill ${g.roundTimeLeft <= 3 ? 'low' : ''}">⏱ <span id="flash-time">${Math.ceil(g.roundTimeLeft)}</span>s</span>
+          <span class="v12-hud-mini"><span class="f">🔥 ${g.combo}</span></span>
         </div>
-        <div style="padding:12px 16px;flex:1;display:flex;flex-direction:column;gap:10px;overflow-y:auto">
-        <div class="stats-strip">
-          <span class="st-chip star">得分 ${g.score}</span>
-          <span class="st-chip fire">🔥 连击 ${g.combo}</span>
-          <span class="st-chip gem">题 ${Math.min(g.roundIdx + 1, g.rounds.length)}/${g.rounds.length}</span>
-        </div>
+        <div style="padding:12px 16px 24px;flex:1;display:flex;flex-direction:column;gap:10px;overflow-y:auto">
         ${g.finished ? `
           <div class="v9-victory-card" style="margin:auto 0">
             <div class="v9-sunburst-bg"></div>
@@ -2667,15 +2711,16 @@ function renderFlashOverlay() {
             </div>
           </div>
         ` : `
+          <div style="text-align:center"><span class="v12-top-pill" style="--tp-bg:#ECFDF5;--tp-bd:#86EFAC;--tp-ink:#166534">🎧 听音秒杀抢答 · 得分 ${g.score}</span></div>
           <div class="p-rail"><div id="flash-bar" class="p-fill" style="width:${Math.round((g.roundTimeLeft / 10) * 100)}%;background:linear-gradient(90deg,#10B981,#F59E0B)"></div></div>
-          <div class="v10-big-spk-stage">
-            <button class="v10-big-spk-btn" data-action="flash-replay" aria-label="重播音频">${SPEAKER_SVG}</button>
+          <div style="display:flex;align-items:center;justify-content:center;gap:18px;margin:4px 0">
+            <button class="v12-big-blue-spk" style="margin:0" data-action="flash-replay" aria-label="重播音频">🔊</button>
             <div style="display:flex;flex-direction:column;align-items:center;gap:4px">
-              ${renderAraraPose('./assets/avatars/parrot_speaker.png', 94, '听音绿鹦鹉')}
-              <span style="font-size:12px;font-weight:900;color:#0284C7">点击重听 (${state.currentRate}x)</span>
+              ${renderAraraPose('./assets/avatars/parrot_headphones.png', 94, '听音绿鹦鹉')}
+              <span style="font-size:12px;font-weight:900;color:#0284C7">点击大喇叭重听 (${state.currentRate}x)</span>
             </div>
           </div>
-          ${r.answered ? `<div class="w-card" style="text-align:center;background:#ECFDF5;border-color:#86EFAC;font-size:15px;font-weight:900;color:#166534">${esc(r.sentence.pt_br)}</div>` : ''}
+          ${r.answered ? `<div class="w-card" style="text-align:center;background:#ECFDF5;border-color:#86EFAC;font-size:15.5px;font-weight:900;color:#166534">${esc(r.sentence.pt_br)}</div>` : ''}
           <div style="display:flex;flex-direction:column;gap:9px">
             ${r.options.map((o, i) => {
               const cls = r.answered ? (o.correct ? 'correct' : r.pickedIdx === i ? 'wrong' : '') : '';
@@ -2748,20 +2793,18 @@ async function handleMemoryFlip(uid) {
 
 function renderMemoryOverlay() {
   const g = state.memoryGame;
+  const pct = Math.max(8, Math.min(100, Math.round((g.pairsFound / Math.max(1, g.pairsTotal)) * 100)));
   return `
     <div class="lesson-overlay" style="background:#FFFFFF">
       <div class="lesson-frame" style="padding:0">
-        <div class="v10-overlay-top">
+        <div class="v12-top-hud">
           <button class="v10-close-btn" data-action="close-game" aria-label="退出">✕</button>
-          <div style="flex:1;display:flex;justify-content:center"><span class="v10-game-pill" style="--gp-bg:#E8F6FE;--gp-bd:#93D5FB;--gp-ink:#0369A1">🧠 记忆翻翻乐</span></div>
-          <span class="v10-prog-pill">⏱ <span id="mem-time">${g.seconds}</span>s</span>
+          <div class="v12-prog-rail">
+            <div class="v12-prog-fill" style="width:${pct}%">${g.pairsFound}/${g.pairsTotal}</div>
+          </div>
+          <span class="v11-timer-pill">⏱ <span id="mem-time">${g.seconds}</span>s</span>
         </div>
-        <div style="padding:12px 16px;flex:1;display:flex;flex-direction:column;gap:10px;overflow-y:auto">
-        <div class="stats-strip">
-          <span class="st-chip star">得分 ${g.score}</span>
-          <span class="st-chip gem">配对 ${g.pairsFound}/${g.pairsTotal}</span>
-          <span class="st-chip box">步数 ${g.moves}</span>
-        </div>
+        <div style="padding:12px 16px 24px;flex:1;display:flex;flex-direction:column;gap:10px;overflow-y:auto">
         ${g.finished ? `
           <div class="v9-victory-card" style="margin:auto 0">
             <div class="v9-sunburst-bg"></div>
@@ -2775,7 +2818,10 @@ function renderMemoryOverlay() {
             </div>
           </div>
         ` : `
-          <div style="text-align:center;font-size:12.5px;font-weight:800;color:#64748B">翻出对应的外语单词与中文释义，翻到外语自动发音！</div>
+          <div style="text-align:center">
+            <span class="v12-top-pill" style="--tp-bg:#E8F6FE;--tp-bd:#93D5FB;--tp-ink:#0369A1">🧠 记忆翻翻乐矩阵 · 得分 ${g.score}</span>
+            <h3 style="margin:6px 0 2px;font-size:18px;color:#0F172A">翻牌配对外语单词与中文释义</h3>
+          </div>
           <div class="mem-grid">
             ${g.cards.map(c => {
               const show = c.flipped || c.matched;
@@ -2783,6 +2829,12 @@ function renderMemoryOverlay() {
                 ${show ? esc(c.text) : '✦'}
               </button>`;
             }).join('')}
+          </div>
+          <div class="v11-companion-bar" style="margin-top:4px">
+            <img src="./assets/avatars/parrot_point.png" alt="绿鹦鹉" class="v11-companion-bird" width="84" height="84" style="width:84px;height:84px"/>
+            <div class="v11-companion-right">
+              <div class="v11-speech-bubble">翻出外语卡会自动朗读发音！已配对 ${g.pairsFound}/${g.pairsTotal} 组 · 当前 ${g.moves} 步</div>
+            </div>
           </div>
         `}
         </div>
@@ -2844,21 +2896,22 @@ async function finishClozeGame() {
 function renderClozeOverlay() {
   const g = state.clozeGame;
   const r = g.rounds[g.roundIdx];
-  const promptHtml = esc(r.promptPt).replace('_____', `<span class="cloze-blank">${r.answered ? esc(r.answer) : '___'}</span>`);
+  const pct = Math.max(8, Math.min(100, Math.round(((g.roundIdx + (g.finished ? 1 : 0)) / Math.max(1, g.rounds.length)) * 100)));
+  const promptHtml = esc(r.promptPt).replace('_____', `<span class="inline-blank">${r.answered ? esc(r.answer) : '?'}</span>`);
   return `
     <div class="lesson-overlay" style="background:#FFFFFF">
       <div class="lesson-frame" style="padding:0">
-        <div class="v10-overlay-top">
+        <div class="v12-top-hud">
           <button class="v10-close-btn" data-action="close-game" aria-label="退出">✕</button>
-          <div style="flex:1;display:flex;justify-content:center"><span class="v10-game-pill" style="--gp-bg:#FEF2F2;--gp-bd:#FCA5A5;--gp-ink:#DC2626">🎯 地道填空狙击</span></div>
-          <span class="v10-prog-pill">⭐ ${Math.min(g.roundIdx + 1, g.rounds.length)}/${g.rounds.length}</span>
+          <div class="v12-prog-rail">
+            <div class="v12-prog-fill" style="width:${pct}%">${Math.min(g.roundIdx + 1, g.rounds.length)}/${g.rounds.length}</div>
+          </div>
+          <span class="v12-hud-mini">
+            <span class="f">🔥 ${g.combo}</span>
+            <span class="g">⚡ ${g.score}</span>
+          </span>
         </div>
-        <div style="padding:12px 16px;flex:1;display:flex;flex-direction:column;gap:10px;overflow-y:auto">
-        <div class="stats-strip">
-          <span class="st-chip star">得分 ${g.score}</span>
-          <span class="st-chip fire">🔥 连击 ${g.combo}</span>
-          <span class="st-chip heart">命中 ${g.hits}</span>
-        </div>
+        <div style="padding:12px 16px 24px;flex:1;display:flex;flex-direction:column;gap:10px;overflow-y:auto">
         ${g.finished ? `
           <div class="v9-victory-card" style="margin:auto 0">
             <div class="v9-sunburst-bg"></div>
@@ -2872,15 +2925,22 @@ function renderClozeOverlay() {
             </div>
           </div>
         ` : `
-          <div class="w-card" style="text-align:center;margin-bottom:4px">
-            <div style="font-size:12.5px;font-weight:800;color:#64748B;margin-bottom:6px">中文意思：${esc(r.sentence.zh)}</div>
-            <div style="font-size:20px;font-weight:900;color:#0F172A;line-height:1.5">${promptHtml}</div>
+          <div style="text-align:center"><span class="v12-top-pill" style="--tp-bg:#FFF0F0;--tp-bd:#FCA5A5;--tp-ink:#DC2626">🎯 地道填空狙击 · 补全核心词</span></div>
+          <div class="w-card" style="text-align:center;padding:16px 14px;border:2px solid #E2E8F0;border-bottom:4.5px solid #CBD5E1;margin-bottom:2px">
+            <div style="font-size:13px;font-weight:800;color:#64748B;margin-bottom:8px">中文意思：“${esc(r.sentence.zh)}”</div>
+            <div style="font-size:20px;font-weight:900;color:#0F172A;line-height:1.55">${promptHtml}</div>
           </div>
           <div style="display:flex;flex-direction:column;gap:9px">
             ${r.options.map((o, i) => {
               const cls = r.answered ? (o.correct ? 'correct' : r.pickedIdx === i ? 'wrong' : '') : '';
               return `<button class="opt-card ${cls}" data-action="cloze-pick" data-idx="${i}" ${r.answered ? 'disabled' : ''}><span class="opt-k">${['A','B','C','D'][i]}</span><span>${esc(o.text)}</span></button>`;
             }).join('')}
+          </div>
+          <div class="v11-companion-bar" style="margin-top:2px">
+            <img src="./assets/avatars/parrot_point.png" alt="绿鹦鹉" class="v11-companion-bird" width="84" height="84" style="width:84px;height:84px"/>
+            <div class="v11-companion-right">
+              <div class="v11-speech-bubble">结合中文语境选出最地道的缺空词汇，选对后立即朗读整句！</div>
+            </div>
           </div>
         `}
         </div>
@@ -4383,7 +4443,7 @@ function startBubbleTimer() {
   stopBubbleTimer();
   bubbleTimerId = setInterval(() => {
     const lab = state.v8Lab;
-    if (!lab || lab.mode !== 'cat_bubble' || lab.done) { stopBubbleTimer(); return; }
+    if (!lab || (lab.mode !== 'cat_bubble' && lab.mode !== 'boss') || lab.done) { stopBubbleTimer(); return; }
     if (typeof lab.timeLeft === 'number' && lab.timeLeft > 0) {
       lab.timeLeft -= 1;
       const el = document.querySelector('.v11-timer-pill');
@@ -4393,7 +4453,7 @@ function startBubbleTimer() {
       }
       if (lab.timeLeft === 0) {
         stopBubbleTimer();
-        lab.bubbleMsg = '⏱ 时间到！没关系，继续点完剩下的泡泡就能通关！';
+        lab.bubbleMsg = '⏱ 时间到！没关系，继续完成本局即可通关！';
         render();
       }
     }
@@ -4440,7 +4500,8 @@ function startV8Lab(mode, customPayload = null) {
   } else if (mode === 'timeline') {
     Object.assign(base, { items: TIMELINE_ITEMS, total: TIMELINE_ITEMS.length });
   } else if (mode === 'boss') {
-    Object.assign(base, { items: BOSS_QUESTIONS, total: BOSS_QUESTIONS.length, bossHp: 100, playerHp: 5, lastDmg: 0 });
+    Object.assign(base, { items: BOSS_QUESTIONS, total: BOSS_QUESTIONS.length, bossHp: 100, playerHp: 5, lastDmg: 0, timeLeft: 60, hearts: 5 });
+    setTimeout(startBubbleTimer, 80);
   } else if (mode === 'contraction') {
     Object.assign(base, { items: CONTRACTION_PUZZLES, total: CONTRACTION_PUZZLES.length });
   } else if (mode === 'balance') {

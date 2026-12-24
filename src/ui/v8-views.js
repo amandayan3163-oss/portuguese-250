@@ -364,8 +364,16 @@ export function renderV8Modal(modal, ctx) {
   return '';
 }
 
-export function renderV8LabOverlay(lab, course) {
-  const pct = lab.total > 0 ? Math.min(100, Math.round(((lab.idx + (lab.done ? 1 : 0)) / lab.total) * 100)) : 100;
+export function renderV8LabOverlay(lab, course, profile = {}) {
+  let pct = lab.total > 0 ? Math.min(100, Math.round(((lab.idx + (lab.done ? 1 : 0)) / lab.total) * 100)) : 100;
+  if (!lab.done && lab.mode === 'cat_bubble' && lab.items[lab.idx]) {
+    const r = lab.items[lab.idx];
+    const subFrac = (lab.popped?.length || 0) / Math.max(1, r.targets.length);
+    pct = Math.min(100, Math.round(((lab.idx + subFrac) / Math.max(1, lab.total)) * 100));
+  }
+  const streak = profile?.streak_days || 0;
+  const gems = profile?.gems || 0;
+  const hearts = lab.hearts ?? profile?.hearts ?? 5;
   let body = '';
 
   if (lab.done) {
@@ -387,39 +395,61 @@ export function renderV8LabOverlay(lab, course) {
   } else if (lab.mode === 'flashcard') {
     const item = lab.items[lab.idx];
     body = `
-      <div class="flip-stack">
-        <div class="flip-card ${lab.flipped ? 'back' : ''}" data-action="v8-lab-flip">
-          <span class="c-tag" style="background:#EDF9E7;color:#166534">${esc(item.pos || course.shortLabel)}</span>
+      <div style="text-align:center;margin-bottom:4px">
+        <span class="v12-top-pill" style="--tp-bg:#EDF9E7;--tp-bd:#BBF7D0;--tp-ink:#166534">🃏 翻转记忆闪卡 · 卡片 ${lab.idx + 1}/${lab.total}</span>
+      </div>
+      <div class="flip-stack" style="margin:12px auto 14px">
+        <div class="flip-card ${lab.flipped ? 'back' : ''}" data-action="v8-lab-flip" style="min-height:270px;border-color:${lab.flipped ? '#58CC02' : '#CBD5E1'};border-bottom-color:${lab.flipped ? '#46A302' : '#94A3B8'}">
+          <span class="c-tag" style="background:#F1F5F9;color:#475569">${esc(item.pos || course.fullLabel)}</span>
           ${!lab.flipped ? `
-            <div style="font-size:28px;font-weight:900;color:#0F172A">${esc(item.word)}</div>
-            <div style="font-size:12.5px;color:#64748B;font-weight:700">点击卡片翻转查看释义与用法 🔄</div>
-            <button class="slow-pill-btn" data-action="speak-text" data-lang="${esc(course.ttsLang)}" data-text="${esc(item.word)}">🔊 听发音</button>
+            <div style="font-size:32px;font-weight:900;color:#0F172A;line-height:1.2;margin:6px 0">${esc(item.word)}</div>
+            <div style="font-size:12.5px;color:#64748B;font-weight:800">点击卡片可翻转查看中文释义</div>
+            <div style="width:46px;height:46px;border-radius:50%;background:#EDF9E7;border:2px solid #86EFAC;display:flex;align-items:center;justify-content:center;font-size:22px;margin:4px 0">🔄</div>
+            <button class="slow-pill-btn" data-action="speak-text" data-lang="${esc(course.ttsLang)}" data-text="${esc(item.word)}">🔊 点击发音 ${item.ipa_hint ? `· ${esc(item.ipa_hint)}` : ''}</button>
           ` : `
-            <div style="font-size:22px;font-weight:900;color:#166534">${esc(item.zh)}</div>
-            <div style="font-size:12.5px;color:#475569;line-height:1.5">${esc(item.usage || '')}</div>
-            ${item.example_pt ? `<div style="font-size:13px;font-weight:800;color:#0369A1">${esc(item.example_pt)}</div>` : ''}
+            <div style="font-size:26px;font-weight:900;color:#166534;margin:4px 0">${esc(item.zh)}</div>
+            ${item.usage ? `<div style="font-size:13px;color:#334155;font-weight:700;line-height:1.5;max-width:340px">${esc(item.usage)}</div>` : ''}
+            ${item.example_pt ? `<div class="w-card" style="background:#FFFFFF;border-color:#BBF7D0;padding:8px 12px;margin-top:4px;font-size:13px;font-weight:800;color:#0369A1">${esc(item.example_pt)}</div>` : ''}
+            <span style="font-size:11.5px;color:#64748B;font-weight:800">再次点击翻回正面 🔄</span>
           `}
         </div>
       </div>
-      <div class="grid-2" style="margin-top:16px">
-        <button class="d-btn d-btn-red" data-action="v8-flash-mark" data-ok="0">没记住 · 入回炉 ×</button>
-        <button class="d-btn d-btn-green" data-action="v8-flash-mark" data-ok="1">记住了 · 继续 ✓</button>
-      </div>`;
+      <div style="text-align:center;font-size:13.5px;font-weight:900;color:#475569;margin-bottom:10px">你记住了这个表达的意思吗？</div>
+      <div class="grid-2" style="gap:10px">
+        <button class="d-btn d-btn-ghost" style="border-color:#FCA5A5;border-bottom-color:#EF4444;color:#DC2626;background:#FFF5F5" data-action="v8-flash-mark" data-ok="0">没记住，再练练 ×</button>
+        <button class="d-btn d-btn-green" data-action="v8-flash-mark" data-ok="1">记住了，继续！ ✓</button>
+      </div>
+      ${renderCompanionBar('parrot_point.png', '加油！没记住的词会自动送进回炉复习，绝不遗漏！')}`;
   } else if (lab.mode === 'gram_flip') {
     const g = GRAMMAR_FLIP_CARDS[lab.idx % GRAMMAR_FLIP_CARDS.length];
     const rows = lab.flipped ? g.backRows : g.rows;
     body = `
-      <div class="flip-stack">
-        <div class="flip-card ${lab.flipped ? 'back' : ''}" data-action="v8-lab-flip">
-          <span class="c-tag" style="background:#E8F6FE;color:#0369A1">${esc(lab.flipped ? g.backTitle : g.frontTitle)}</span>
-          <table class="gram-table"><tbody>
-            ${rows.map(r => `<tr><th>${esc(r[0])}</th><td><b>${esc(r[1])}</b></td><td>${esc(r[2])}</td></tr>`).join('')}
-          </tbody></table>
-          <div style="font-size:12px;color:#475569;font-weight:700">${esc(lab.flipped ? g.backTip : g.frontTip)}（点击翻面 🔄）</div>
+      <div style="text-align:center;margin-bottom:8px">
+        <span class="v12-top-pill" style="--tp-bg:#EDF9E7;--tp-bd:#BBF7D0;--tp-ink:#166534">🗂️ 语法记忆翻牌 · Cartão de Gramática</span>
+        <h2 style="margin:6px 0 2px;font-size:20px;color:#0F172A">翻开卡片，复习并记忆语法规则</h2>
+        <div style="font-size:12.5px;color:#64748B;font-weight:700">点击卡片任意处即可翻面对比更多变化规律</div>
+      </div>
+      <div class="flip-stack" style="margin:10px auto 12px">
+        <div class="flip-card ${lab.flipped ? 'back' : ''}" data-action="v8-lab-flip" style="min-height:240px;padding:18px 14px">
+          <span class="v12-top-pill" style="--tp-bg:#E8F6FE;--tp-bd:#93D5FB;--tp-ink:#0369A1">${esc(lab.flipped ? g.backTitle : g.frontTitle)}</span>
+          <div class="v12-gram-grid">
+            ${rows.map(r => `
+              <div class="v12-gram-cell">
+                <small>${esc(r[0])}</small>
+                <strong>${esc(r[1])}</strong>
+                <small style="color:#334155">${esc(r[2])}</small>
+              </div>
+            `).join('')}
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;width:100%;gap:8px;background:#F8FAFC;border-radius:12px;padding:8px 10px;font-size:12px;color:#475569;font-weight:800">
+            <span style="text-align:left">💡 ${esc(lab.flipped ? g.backTip : g.frontTip)}</span>
+            <span style="color:#0284C7;white-space:nowrap">🔄 翻面</span>
+          </div>
         </div>
       </div>
-      <div class="grid-2" style="margin-top:14px">
-        <button class="d-btn d-btn-ghost" data-action="v8-lab-prev">← 上一张</button>
+      ${renderCompanionBar('parrot_point.png', '记住啦！阳性和阴性词尾成对背诵，造句准确率瞬间翻倍！')}
+      <div class="v12-cta-row">
+        <button class="v12-btn-sec" data-action="v8-lab-prev">← 上一张</button>
         <button class="d-btn d-btn-green" data-action="v8-lab-next">记住了，下一张 →</button>
       </div>`;
   } else if (lab.mode === 'cat_bubble') {
@@ -475,60 +505,86 @@ export function renderV8LabOverlay(lab, course) {
         }).join('')}
       </div>
       ${renderCompanionBar(
-        popped.length >= totalT ? 'parrot_party.png' : 'parrot_point.png',
+        popped.length >= totalT ? 'parrot_party.png' : 'parrot_bubbles.png',
         buddyMsg,
         `<button class="v11-hint-btn" data-action="v11-bubble-hint">💡 提示 (-10 宝石 · 点亮目标泡泡)</button>`
       )}`;
   } else if (lab.mode === 'particle_bubble') {
     const p = lab.items[0];
+    const sentHtml = esc(p.sent).replace(/\[\s*\?\s*\]/, `<span class="inline-blank">${esc(lab.feedback?.ok ? p.ans : '?')}</span>`);
     body = `
-      <div class="v11-bubble-task-card">
-        <span class="v11-bubble-task-pill">💠 ${esc(p.title)}</span>
-        <h2 style="margin:6px 0 4px;font-size:21px;color:#0F172A">${esc(p.sent)}</h2>
-        <div style="color:#475569;font-size:13px;font-weight:800">${esc(p.zh)}</div>
+      <div style="text-align:center;margin-bottom:8px">
+        <span class="v12-top-pill" style="--tp-bg:#E8F6FE;--tp-bd:#93D5FB;--tp-ink:#0369A1">💠 虚词 / 代词消泡 · Partículas</span>
+        <h2 style="margin:6px 0 3px;font-size:20px;color:#0F172A">${esc(p.title)}</h2>
+        <div style="font-size:12.5px;color:#64748B;font-weight:800">句子：「${esc(p.zh)}」</div>
       </div>
-      <div class="v11-bubble-pool" style="min-height:240px">
+      <div class="w-card" style="text-align:center;padding:14px 12px;border:2px solid #E2E8F0;border-bottom:4px solid #CBD5E1;margin-bottom:10px">
+        <div style="display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font-size:21px;font-weight:900;color:#0F172A">
+          <span>${sentHtml}</span>
+          <button class="spk-flat-btn" data-action="speak-text" data-lang="${esc(course.ttsLang)}" data-text="${esc(p.sent.replace(/\[\s*\?\s*\]/, p.ans))}">🔊</button>
+        </div>
+        <div style="font-size:12.5px;color:#64748B;font-weight:700;margin-top:4px">${esc(p.zh)}</div>
+      </div>
+      <div class="v11-bubble-pool" style="min-height:245px;gap:14px 18px">
         ${p.bubbles.map((b, bi) => {
           const isHit = lab.feedback?.ok && b.w === p.ans;
           const sty = BUBBLE_STYLES[bi % BUBBLE_STYLES.length];
-          if (isHit) return `<div class="v11-bubble-slot">${renderGreenSplash(b.w, '+10')}</div>`;
           return `
-            <div class="v11-bubble-slot" style="width:98px;height:98px">
-              <button class="v11-soap-bubble ${sty.cls}"
-                style="--b-hi:${sty.hi};--b-mid:${sty.mid};--b-lo:${sty.lo};--b-rim:${sty.rim};--b-sh:${sty.sh};--b-ink:${sty.ink};--stagger-y:${bi % 2 === 0 ? -6 : 6}px;--dur:${3.8 + (bi % 3) * 0.5}s;--delay:${-(bi * 0.45).toFixed(2)}s"
-                data-action="v8-part-pick" data-word="${esc(b.w)}">
-                <span class="v11-soap-word" style="font-size:20px">${esc(b.w)}</span>
-                <small style="font-size:10.5px;font-weight:800;opacity:0.92">${esc(b.zh)}</small>
-              </button>
+            <div class="v12-part-bub-wrap">
+              ${isHit ? renderGreenSplash(b.w, '+10') : `
+                <div class="v11-bubble-slot" style="width:88px;height:88px">
+                  <button class="v11-soap-bubble ${sty.cls}"
+                    style="--b-hi:${sty.hi};--b-mid:${sty.mid};--b-lo:${sty.lo};--b-rim:${sty.rim};--b-sh:${sty.sh};--b-ink:${sty.ink};--stagger-y:${bi % 2 === 0 ? -5 : 5}px;--dur:${3.8 + (bi % 3) * 0.5}s;--delay:${-(bi * 0.45).toFixed(2)}s"
+                    data-action="v8-part-pick" data-word="${esc(b.w)}">
+                    <span class="v11-soap-word" style="font-size:22px">${esc(b.w)}</span>
+                  </button>
+                </div>
+              `}
+              <span class="v12-part-label" style="--pl-bd:${sty.rim};--pl-ink:${sty.cls === 'pearl' ? '#475569' : '#0369A1'}">(${esc(b.zh)})</span>
             </div>
           `;
         }).join('')}
       </div>
-      ${lab.feedback
-        ? `${renderCompanionBar(lab.feedback.ok ? 'parrot_victory.png' : 'parrot_point.png', esc(lab.feedback.msg), `<button class="d-btn d-btn-green" style="width:100%" data-action="v8-lab-next">完成 →</button>`)}`
-        : renderCompanionBar('parrot_point.png', '点击正确的代词 / 助词泡泡，让句子语法通顺！')}`;
+      ${renderCompanionBar(
+        lab.feedback?.ok ? 'parrot_victory.png' : 'parrot_bubbles.png',
+        lab.feedback ? esc(lab.feedback.msg) : `💡 ${esc(p.tip)}`,
+        lab.feedback ? `<button class="d-btn d-btn-green" style="width:100%" data-action="v8-lab-next">确认消泡 ⚡</button>` : ''
+      )}`;
   } else if (lab.mode === 'false_friend') {
     const item = lab.items[lab.idx];
     body = `
-      <div class="flip-stack">
-        <div class="flip-card">
-          <span class="c-tag" style="background:#FEF3C7;color:#92400E">⚠️ 小心假朋友词！</span>
-          <div style="margin:2px 0">${renderPropIcon(item.word, item.icon, 56)}</div>
-          <div style="font-size:28px;font-weight:900;color:#0F172A">${esc(item.word)}</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <strong style="font-size:19px;color:#0F172A">⚡ 极速正误判</strong>
+        <span class="v12-combo-flame">🔥 连对 × ${lab.score} 题</span>
+      </div>
+      <div class="flip-stack" style="margin:8px auto 12px">
+        <div class="flip-card" style="min-height:240px;border-color:#F59E0B;border-bottom-color:#D97706">
+          <span class="v12-top-pill" style="--tp-bg:#FEF3C7;--tp-bd:#FCD34D;--tp-ink:#92400E">⚠️ 小心假朋友词！</span>
+          <div style="margin:4px 0">${renderPropIcon(item.word, item.icon, 56)}</div>
+          <div style="display:flex;align-items:center;justify-content:center;gap:8px">
+            <span style="font-size:30px;font-weight:900;color:#0F172A">${esc(item.word)}</span>
+            <button class="spk-flat-btn" data-action="speak-text" data-lang="${esc(item.lang || 'pt-BR')}" data-text="${esc(item.word)}">🔊</button>
+          </div>
           <div style="font-size:13px;color:#64748B;font-weight:800">意思是</div>
-          <div style="font-size:22px;font-weight:900;color:#0369A1">${esc(item.claim)}</div>
-          <button class="slow-pill-btn" data-action="speak-text" data-lang="${esc(item.lang || 'pt-BR')}" data-text="${esc(item.word)}">🔊 听发音</button>
+          <div style="font-size:24px;font-weight:900;color:#0284C7">${esc(item.claim)}</div>
+          <div style="display:flex;justify-content:space-between;width:100%;margin-top:4px;font-size:11.5px;font-weight:900;color:#94A3B8">
+            <span>← 错误陷阱</span><span>正确表达 →</span>
+          </div>
         </div>
       </div>
-      ${lab.feedback ? `<div class="w-card" style="background:${lab.feedback.ok ? '#EDF9E7' : '#FFEEEE'};margin:10px 0;font-weight:800">${esc(lab.feedback.msg)}</div><button class="d-btn d-btn-green" style="width:100%" data-action="v8-lab-next">下一题 →</button>` : `
-      <div class="grid-2" style="margin-top:14px">
-        <button class="d-btn d-btn-red" data-action="v8-ff-pick" data-val="0">← 错误 ×</button>
-        <button class="d-btn d-btn-green" data-action="v8-ff-pick" data-val="1">正确 ✓ →</button>
-      </div>`}`;
+      ${lab.feedback ? `
+        ${renderCompanionBar(lab.feedback.ok ? 'parrot_victory.png' : 'parrot_point.png', esc(lab.feedback.msg), `<button class="d-btn d-btn-green" style="width:100%" data-action="v8-lab-next">下一题 →</button>`)}
+      ` : `
+        <div class="grid-2" style="gap:10px;margin-top:12px">
+          <button class="d-btn d-btn-red" data-action="v8-ff-pick" data-val="0">× 错误</button>
+          <button class="d-btn d-btn-green" data-action="v8-ff-pick" data-val="1">✓ 正确</button>
+        </div>
+        ${renderCompanionBar('parrot_point.png', '仔细想想！很多长相像英文的葡语词，其实意思完全相反哦！')}
+      `}`;
   } else if (lab.mode === 'pic_quiz') {
     const item = lab.items[lab.idx];
     body = `
-      <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin:6px 0 4px">
+      <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin:4px 0 2px">
         <h2 style="margin:0;font-size:22px;color:#0F172A">哪个是「${esc(item.targetZh)}」？</h2>
         <button class="spk-flat-btn" data-action="speak-text" data-lang="${esc(course.ttsLang)}" data-text="${esc(item.ans)}" title="听发音">🔊</button>
       </div>
@@ -546,12 +602,16 @@ export function renderV8LabOverlay(lab, course) {
       </div>
       ${renderCompanionBar(
         lab.feedback?.ok ? 'parrot_victory.png' : 'parrot_point.png',
-        lab.feedback ? esc(lab.feedback.msg) : `💡 记忆小窍门：${esc(item.mnemonic)}`,
-        lab.feedback ? `<button class="d-btn d-btn-green" style="width:100%" data-action="v8-lab-next">下一题 →</button>` : ''
-      )}`;
+        lab.feedback ? esc(lab.feedback.msg) : `💡 记忆小窍门：${esc(item.mnemonic)}`
+      )}
+      <div class="v12-cta-row">
+        <button class="v12-btn-sec" data-action="v8-lab-next">跳过</button>
+        <button class="d-btn d-btn-green" data-action="v8-lab-next">${lab.feedback ? '下一题 →' : '检查 / 下一题 →'}</button>
+      </div>`;
   } else if (lab.mode === 'price_listen') {
     const item = lab.items[lab.idx];
     body = `
+      <div style="margin-bottom:4px"><span class="v12-top-pill" style="--tp-bg:#EDF9E7;--tp-bd:#BBF7D0;--tp-ink:#166534">💵 数字练习：${lab.idx + 1} / ${lab.total} 组</span></div>
       <h2 style="margin:4px 0 10px;font-size:21px;color:#0F172A">听录音，选出对应的金额价格</h2>
       <div class="v11-price-hero">
         <img src="./assets/props/prop_bills_receipt.png" alt="纸币与小票" class="v11-price-prop" width="92" height="92"/>
@@ -564,43 +624,58 @@ export function renderV8LabOverlay(lab, course) {
       <div class="grid-2" style="margin-top:12px;gap:10px">
         ${item.opts.map(o => {
           const isOk = lab.feedback && o.v === item.ans;
-          return `<button class="opt-card ${isOk ? 'selected' : ''}" style="flex-direction:column;text-align:center;padding:14px 8px;${isOk ? 'background:#E8F6FE;border-color:#1CB0F6' : ''}" data-action="v8-mcq-pick" data-val="${esc(o.v)}">
+          return `<button class="v11-pic-card ${isOk ? 'picked' : ''}" style="padding:14px 8px;gap:3px" data-action="v8-mcq-pick" data-val="${esc(o.v)}">
+            ${isOk ? `<span class="v11-check-dot">✓</span>` : ''}
             <strong style="font-size:22px;color:${isOk ? '#0284C7' : '#0F172A'}">${esc(o.v)}</strong>
-            <small style="color:#64748B;font-weight:800">${esc(o.s)}</small>
+            <small style="color:#64748B;font-weight:800;font-size:12px">${esc(o.s)}</small>
           </button>`;
         }).join('')}
       </div>
       <div class="w-card" style="background:#EDF9E7;border-color:#B7E8A0;padding:9px 12px;margin-top:12px;font-size:12.5px;font-weight:800;color:#166534">
         💡 知识点：${esc(item.tip)}
       </div>
-      ${renderCompanionBar(
-        'parrot_cash.png',
-        lab.feedback ? esc(lab.feedback.msg) : '竖起耳朵听清楚数字，买单找零不吃亏哟！',
-        lab.feedback ? `<button class="d-btn d-btn-green" style="width:100%" data-action="v8-lab-next">下一题 →</button>` : ''
-      )}`;
+      ${renderCompanionBar('parrot_cash.png', lab.feedback ? esc(lab.feedback.msg) : '竖起耳朵听清楚数字，买单找零不吃亏哟！')}
+      <div class="v12-cta-row">
+        <button class="v12-btn-sec" data-action="v8-lab-next">跳过</button>
+        <button class="d-btn d-btn-green" data-action="v8-lab-next">${lab.feedback ? '下一题 →' : '继续下一题 →'}</button>
+      </div>`;
   } else if (lab.mode === 'spell') {
     const item = lab.items[lab.idx];
+    const nextBlank = item.blanks.find(bi => !lab.spellFilled[bi]);
     body = `
-      <div class="w-card" style="text-align:center">
-        <div style="font-size:14px;color:#475569;font-weight:800;margin-bottom:6px">听录音，补全单词拼写：<b>「${esc(item.zh)}」</b></div>
-        <button class="norm-pill-btn" data-action="speak-text" data-lang="${esc(course.ttsLang)}" data-text="${esc(item.word)}">🔊 播放单词</button>
-        <button class="slow-pill-btn" data-action="speak-text" data-lang="${esc(course.ttsLang)}" data-text="${esc(item.word)}">🐢 慢速</button>
+      <h2 style="text-align:center;margin:4px 0 8px;font-size:21px;color:#0F172A">听录音，补全单词拼写</h2>
+      <div style="text-align:center">
+        <button class="v12-big-blue-spk" data-action="speak-text" data-lang="${esc(course.ttsLang)}" data-text="${esc(item.word)}" title="播放单词">🔊</button>
+        <div style="display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+          <button class="norm-pill-btn" data-action="speak-text" data-lang="${esc(course.ttsLang)}" data-text="${esc(item.word)}">🔊 正常速度</button>
+          <button class="slow-pill-btn" data-action="v8-play-slow" data-lang="${esc(course.ttsLang)}" data-text="${esc(item.word)}">🐢 慢速播放</button>
+        </div>
+        <div style="font-size:15px;color:#475569;font-weight:900">“${esc(item.zh)}”</div>
       </div>
       <div class="spell-slots">
         ${item.word.split('').map((ch, i) => {
           const isBlank = item.blanks.includes(i);
           const fillVal = lab.spellFilled[i];
-          return `<div class="spell-cell ${isBlank ? (fillVal ? 'filled' : 'blank') : ''}">${isBlank ? (fillVal || '_') : esc(ch)}</div>`;
+          const isCur = i === nextBlank;
+          return `<div class="spell-cell ${isBlank ? (fillVal ? 'filled' : 'blank') : ''}" style="${isCur ? 'box-shadow:0 0 0 3px rgba(28,176,246,0.28);transform:scale(1.06)' : ''}">${isBlank ? (fillVal || '_') : esc(ch)}</div>`;
         }).join('')}
       </div>
-      <div class="w-bank">
-        ${item.keys.map((k, ki) => `<button class="w-tile" data-action="v8-spell-key" data-ch="${esc(k)}">${esc(k)}</button>`).join('')}
+      <div class="w-bank" style="margin:12px 0">
+        ${item.keys.map((k) => `<button class="w-tile" style="min-width:44px;font-size:18px" data-action="v8-spell-key" data-ch="${esc(k)}">${esc(k)}</button>`).join('')}
       </div>
-      ${lab.feedback ? `<div class="w-card" style="background:${lab.feedback.ok ? '#EDF9E7' : '#FFEEEE'};margin-top:12px;font-weight:800">${esc(lab.feedback.msg)}</div><button class="d-btn d-btn-green" style="width:100%;margin-top:8px" data-action="v8-lab-next">下一题 →</button>` : `<button class="d-btn d-btn-ghost d-btn-sm" style="width:100%;margin-top:10px" data-action="v8-spell-reset">清空重填</button>`}`;
+      ${renderCompanionBar(
+        lab.feedback?.ok ? 'parrot_victory.png' : 'parrot_point.png',
+        lab.feedback ? esc(lab.feedback.msg) : `听清发音，点击下方字母补全「${esc(item.zh)}」的拼写吧！`
+      )}
+      <div class="v12-cta-row">
+        <button class="v12-btn-sec" data-action="v8-spell-reset">清空重填</button>
+        <button class="d-btn d-btn-green" data-action="v8-lab-next">${lab.feedback ? '下一题 →' : '跳过这词 →'}</button>
+      </div>`;
   } else if (lab.mode === 'gender_basket') {
     const item = lab.items[lab.idx];
     body = `
-      <h2 style="text-align:center;margin:4px 0 6px;font-size:21px;color:#0F172A">将单词投入正确的冠词篮子</h2>
+      <div style="text-align:center;margin-bottom:4px"><span class="v12-top-pill" style="--tp-bg:#EDF9E7;--tp-bd:#BBF7D0;--tp-ink:#166534">🎮 单词分类大作战</span></div>
+      <h2 style="text-align:center;margin:2px 0 6px;font-size:21px;color:#0F172A">将单词投入正确的冠词篮子</h2>
       <div style="text-align:center;margin-bottom:8px">
         <span class="c-tag" style="background:#EDF9E7;color:#166534;padding:5px 12px;font-size:12px">💡 ${esc(lab.tip)}</span>
       </div>
@@ -626,245 +701,480 @@ export function renderV8LabOverlay(lab, course) {
       </div>
       ${renderCompanionBar(
         lab.feedback?.ok ? 'parrot_victory.png' : 'parrot_point.png',
-        lab.feedback ? esc(lab.feedback.msg) : '观察词尾和习惯搭配，直接点击下方对应篮子快速分类~',
+        lab.feedback ? esc(lab.feedback.msg) : '干得好！直接点击下方对应篮子快速分类~',
         lab.feedback ? `<button class="d-btn d-btn-green" style="width:100%" data-action="v8-lab-next">下一题 →</button>` : ''
       )}`;
   } else if (lab.mode === 'timeline') {
     const item = lab.items[lab.idx];
     const tracks = [
-      { id: 'past', ico: '⏮️', title: '过去 Passado', sub: '昨天、以前发生的事', col: '#0284C7', bg: '#E8F6FE', bd: '#93D5FB', ink: '#0369A1' },
-      { id: 'present', ico: '▶️', title: '现在 Presente', sub: '现在、经常发生的事', col: '#58CC02', bg: '#EDF9E7', bd: '#BBF7D0', ink: '#166534' },
-      { id: 'future', ico: '⏭️', title: '将来 Futuro', sub: '明天、未来计划的事', col: '#F59E0B', bg: '#FFFBEB', bd: '#FDE68A', ink: '#92400E' }
+      { id: 'past', ico: '⏮️', title: '过去', sub: 'Passado', desc: '昨天、以前发生的事', eg: '✓ Ontem fui ao mercado.', col: '#3B82F6', bg: '#EFF6FF', bd: '#93C5FD', ink: '#1E40AF' },
+      { id: 'present', ico: '▶️', title: '现在', sub: 'Presente', desc: '现在、经常发生的事', eg: '✓ Hoje estudo português.', col: '#58CC02', bg: '#EDF9E7', bd: '#86EFAC', ink: '#166534' },
+      { id: 'future', ico: '⏭️', title: '将来', sub: 'Futuro', desc: '明天、未来计划的事', eg: '✓ Amanhã viajarei.', col: '#F59E0B', bg: '#FFFBEB', bd: '#FCD34D', ink: '#92400E' }
     ];
     body = `
-      <div class="w-card" style="text-align:center">
-        <span class="c-tag" style="background:#FFF4E3;color:#9A4E04">时态时间轴挑战</span>
-        <h2 style="margin:8px 0 4px">${esc(item.pt)}</h2>
-        <div style="font-size:13px;color:#64748B;font-weight:700">${esc(item.zh)}</div>
+      <div style="text-align:center;margin-bottom:4px">
+        <span class="v12-top-pill" style="--tp-bg:#FFF7DB;--tp-bd:#FCD34D;--tp-ink:#92400E">🕒 时态时间轴挑战 · Tempo Verbal</span>
+        <h2 style="margin:6px 0 2px;font-size:20px;color:#0F172A">判断句子的时态，投入对应时间轴</h2>
+        <div style="font-size:12px;color:#64748B;font-weight:700">点击下方 过去 / 现在 / 将来 轨道归类</div>
       </div>
-      <div class="timeline-tracks">
-        ${tracks.map(t => `<button class="tl-track" style="--tl-col:${t.col};--tl-bg:${t.bg};--tl-bd:${t.bd};--tl-ink:${t.ink}" data-action="v8-mcq-pick" data-val="${t.id}">
-          <span class="tl-badge">${t.ico}</span><div><div>${t.title}</div><small style="opacity:.8">${t.sub}</small></div>
-        </button>`).join('')}
+      <div class="v12-tl-card">
+        <div style="text-align:center;font-size:10px;color:#94A3B8;letter-spacing:3px;margin-bottom:4px">••••</div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+          <strong style="font-size:17px;color:#0F172A">${esc(item.pt)}</strong>
+          <button class="spk-flat-btn" data-action="speak-text" data-lang="${esc(course.ttsLang)}" data-text="${esc(item.pt)}">🔊</button>
+        </div>
+        <div style="font-size:12.5px;color:#64748B;font-weight:700;margin-top:3px">${esc(item.zh)}</div>
       </div>
-      ${lab.feedback ? `<div class="w-card" style="background:${lab.feedback.ok ? '#EDF9E7' : '#FFEEEE'};margin-top:10px;font-weight:800">${esc(lab.feedback.msg)}</div><button class="d-btn d-btn-green" style="width:100%;margin-top:8px" data-action="v8-lab-next">下一题 →</button>` : ''}`;
+      <svg viewBox="0 0 240 24" style="width:180px;height:20px;margin:2px auto;display:block" fill="none" aria-hidden="true">
+        <path d="M90 2 C60 6, 48 12, 42 22" stroke="#29B6F6" stroke-width="2.5" stroke-dasharray="5 4" stroke-linecap="round"/>
+      </svg>
+      <div class="timeline-tracks" style="margin-top:2px">
+        ${tracks.map(t => {
+          const isOk = lab.feedback && t.id === item.ans;
+          return `<button class="v12-tl-track-pro" style="--tl-col:${t.col};--tl-bg:${t.bg};--tl-bd:${t.bd};--tl-ink:${t.ink};${isOk ? 'box-shadow:0 0 0 3px ' + t.col + '44' : ''}" data-action="v8-mcq-pick" data-val="${t.id}">
+            <div style="display:flex;flex-direction:column;align-items:center;min-width:60px">
+              <span class="tl-badge" style="width:36px;height:36px;font-size:17px">${t.ico}</span>
+              <strong style="font-size:13.5px;margin-top:2px">${t.title}</strong>
+              <small style="font-size:10px;opacity:0.8">${t.sub}</small>
+            </div>
+            <div class="v12-tl-inner-drop">
+              <div style="font-size:12.5px;font-weight:900;color:#1E293B">${t.desc}</div>
+              <span class="c-tag" style="margin-top:4px;background:#FFFFFF;color:${t.ink};border:1px solid ${t.bd}">${isOk ? '✓ ' + esc(item.pt) : t.eg}</span>
+            </div>
+          </button>`;
+        }).join('')}
+      </div>
+      ${renderCompanionBar(
+        lab.feedback?.ok ? 'parrot_victory.png' : 'parrot_point.png',
+        lab.feedback ? esc(lab.feedback.msg) : `💡 留意句子里的时间线索词（如 ontem / hoje / amanhã）！`,
+        lab.feedback ? `<button class="d-btn d-btn-green" style="width:100%" data-action="v8-lab-next">下一题 →</button>` : ''
+      )}`;
   } else if (lab.mode === 'boss') {
     const q = lab.items[lab.idx];
     const bossPct = Math.max(0, Math.round((lab.bossHp / 100) * 100));
     const hitCls = lab.lastDmg ? 'boss-hit-shake' : '';
     const lungeCls = lab.lastDmg ? 'boss-hero-lunge' : '';
+    const promptHtml = esc(q.prompt).replace(/\[\s*\?\s*\]/, `<span class="inline-blank">${esc(lab.feedback?.ok ? q.ans : '_____')}</span>`);
     body = `
-      <div class="boss-stage">
-        <div class="boss-side">
-          <img src="./assets/avatars/parrot_champ_leap.png" alt="Arara 出击" class="${lungeCls}" width="88" height="88" style="width:88px;height:88px;object-fit:contain;filter:drop-shadow(0 6px 10px rgba(15,23,42,0.14))"/>
-          <div style="font-size:12px;font-weight:900;color:#DC2626">${'❤️'.repeat(Math.max(0, lab.playerHp))}</div>
+      <div style="text-align:center;margin-bottom:6px">
+        <span class="v12-top-pill" style="--tp-bg:#FEF3C7;--tp-bd:#F59E0B;--tp-ink:#92400E">⚔️ 语法 Boss 决战 · 不规则动词终极对决</span>
+      </div>
+      <div class="v12-boss-arena">
+        <div class="v12-boss-col">
+          <div style="font-size:11px;font-weight:900;color:#64748B">我的生命值</div>
+          <div style="font-size:12px;letter-spacing:1px">${'❤️'.repeat(Math.max(0, lab.playerHp))}</div>
+          <img src="./assets/avatars/parrot_fighter.png" alt="战斗绿鹦鹉" class="${lungeCls}" width="92" height="92" style="width:92px;height:92px;object-fit:contain;filter:drop-shadow(0 6px 10px rgba(15,23,42,0.16))"/>
         </div>
-        <div class="boss-vs">VS</div>
-        <div class="boss-side">
-          <img src="./assets/avatars/parrot_boss_robot.png" alt="紫冠齿轮 Boss" class="${hitCls}" width="88" height="88" style="width:88px;height:88px;object-fit:contain;filter:drop-shadow(0 6px 10px rgba(109,40,217,0.22))"/>
-          <div class="boss-hp-bar"><div class="boss-hp-fill" style="width:${bossPct}%"></div></div>
-          <div style="font-size:11px;font-weight:900;color:#DC2626">BOSS ${lab.bossHp}/100 ${lab.lastDmg ? `<span class="boss-dmg">-${lab.lastDmg}!</span>` : ''}</div>
+        <div style="display:flex;justify-content:center">
+          <img src="./assets/props/prop_vs_emblem.png" alt="VS" class="v12-boss-vs-img" width="72" height="84"/>
+        </div>
+        <div class="v12-boss-col">
+          <div style="font-size:11px;font-weight:900;color:#DC2626">BOSS 血量 ${lab.bossHp}/100</div>
+          <div class="boss-hp-bar" style="max-width:118px;border:1.5px solid #FCA5A5"><div class="boss-hp-fill" style="width:${bossPct}%"></div></div>
+          <img src="./assets/avatars/parrot_boss_robot.png" alt="机械 Boss" class="${hitCls}" width="92" height="92" style="width:92px;height:92px;object-fit:contain;filter:drop-shadow(0 6px 10px rgba(30,41,59,0.22))"/>
+          ${lab.lastDmg ? `<span class="v12-boss-dmg-star">-${lab.lastDmg}!</span>` : ''}
         </div>
       </div>
-      <div class="w-card" style="text-align:center;margin-bottom:10px">
-        <div style="font-size:13px;color:#64748B;font-weight:700">快速作答，发动攻击！</div>
-        <h3 style="margin:4px 0">「${esc(q.zh)}」</h3>
-        <div style="font-size:15px;font-weight:900;color:#0369A1">${esc(q.prompt)}</div>
+      <h3 style="text-align:center;margin:4px 0 8px;font-size:18px;color:#0F172A">快速变位，击败不规则动词 Boss！</h3>
+      <div class="w-card" style="text-align:center;padding:10px 12px;margin-bottom:8px;border:2px solid #E2E8F0;border-bottom:4px solid #CBD5E1">
+        <div style="font-size:16px;font-weight:900;color:#0F172A">“${esc(q.zh)}” ${course.flag}</div>
       </div>
+      <div style="text-align:center;font-size:17px;font-weight:900;color:#1E293B;margin:6px 0 12px">${promptHtml}</div>
       <div style="display:flex;flex-direction:column;gap:8px">
-        ${q.opts.map(o => `<button class="opt-card" data-action="v8-boss-pick" data-val="${esc(o.v)}"><strong>${esc(o.v)}</strong><span class="opt-sub-tag">${esc(o.s)}</span></button>`).join('')}
+        ${q.opts.map(o => {
+          const isOk = lab.feedback && o.v === q.ans;
+          return `<button class="opt-card ${isOk ? 'selected' : ''}" style="padding:12px 14px;${isOk ? 'background:#E8F6FE;border-color:#1CB0F6' : ''}" data-action="v8-boss-pick" data-val="${esc(o.v)}">
+            <div style="text-align:left"><strong style="font-size:16px;display:block;color:${isOk ? '#0284C7' : '#0F172A'}">${esc(o.v)}</strong><small style="color:#64748B;font-weight:700">${esc(o.s)}</small></div>
+            ${isOk ? `<span style="margin-left:auto;width:22px;height:22px;border-radius:50%;background:#1CB0F6;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900">✓</span>` : ''}
+          </button>`;
+        }).join('')}
       </div>
-      ${lab.feedback ? `<div class="w-card" style="background:${lab.feedback.ok ? '#EDF9E7' : '#FFEEEE'};margin-top:10px;font-weight:800">${esc(lab.feedback.msg)}</div><button class="d-btn d-btn-green" style="width:100%;margin-top:8px" data-action="v8-lab-next">继续出击 ⚡</button>` : ''}`;
+      ${lab.feedback ? `<div class="w-card" style="background:${lab.feedback.ok ? '#EDF9E7' : '#FFEEEE'};margin-top:10px;font-weight:800">${esc(lab.feedback.msg)}</div><button class="d-btn d-btn-green" style="width:100%;margin-top:8px" data-action="v8-lab-next">继续发动攻击！⚡</button>` : ''}`;
   } else if (lab.mode === 'contraction') {
     const item = lab.items[lab.idx];
     body = `
-      <div class="formula-box">
-        <span class="f-chip-block">${esc(item.a)}<small style="display:block;font-size:11px">${esc(item.az)}</small></span>
-        <strong style="font-size:26px">+</strong>
-        <span class="f-chip-block b">${esc(item.b)}<small style="display:block;font-size:11px">${esc(item.bz)}</small></span>
-        <strong style="font-size:26px">=</strong>
-        <span class="f-chip-block q">${esc(lab.feedback ? item.ans : '?')}</span>
+      <div style="text-align:center;margin-bottom:6px">
+        <span class="v12-top-pill" style="--tp-bg:#1CB0F6;--tp-bd:#0284C7;--tp-ink:#FFFFFF">🧩 介词缩合挑战 · Contração</span>
+        <h2 style="margin:6px 0 4px;font-size:20px;color:#0F172A">介词 + 冠词，合并成哪个缩合词？</h2>
+        <span class="c-tag" style="background:#E8F6FE;color:#0369A1">💡 规律：de + o = do | em + a = na</span>
       </div>
-      <div class="c-tag" style="margin-bottom:8px;background:${item.scope === 'pt-PT' ? '#FEE2E2' : '#DCFCE7'};color:${item.scope === 'pt-PT' ? '#991B1B' : '#166534'}">${item.scope === 'pt-PT' ? '🇵🇹 欧葡/书面高阶' : '🇧🇷 巴西常用缩合'}</div>
-      <div class="grid-2">
-        ${item.opts.map(o => `<button class="opt-card" style="flex-direction:column;text-align:center" data-action="v8-mcq-pick" data-val="${esc(o.v)}">
-          <strong style="font-size:20px">${esc(o.v)}</strong><small style="color:#64748B">${esc(o.s)}</small>
-        </button>`).join('')}
+      <div class="w-card" style="padding:0;overflow:hidden;border:2.5px solid #29B6F6;border-bottom:5px solid #0284C7;margin:10px 0 12px">
+        <div style="background:#E8F6FE;padding:6px 12px;text-align:center;font-size:13px;font-weight:900;color:#0369A1">
+          介词缩合公式 · ${item.scope === 'pt-PT' ? '🇵🇹 欧葡/书面高阶' : '🇧🇷 巴西常用缩合'}
+        </div>
+        <div class="formula-box" style="margin:0;border:none;border-radius:0;background:#FFFFFF;padding:16px 10px">
+          <span class="f-chip-block">${esc(item.a)}<small style="display:block;font-size:11px">${esc(item.az)}</small></span>
+          <strong style="font-size:26px;color:#475569">+</strong>
+          <span class="f-chip-block b">${esc(item.b)}<small style="display:block;font-size:11px">${esc(item.bz)}</small></span>
+          <strong style="font-size:26px;color:#475569">=</strong>
+          <span class="f-chip-block q" style="${lab.feedback?.ok ? 'background:#EDF9E7;border-style:solid;border-color:#58CC02;color:#166534' : ''}">${esc(lab.feedback ? item.ans : '?')}</span>
+        </div>
       </div>
-      ${lab.feedback ? `<div class="w-card" style="background:${lab.feedback.ok ? '#EDF9E7' : '#FFEEEE'};margin-top:10px;font-weight:800">${esc(lab.feedback.msg)}</div><button class="d-btn d-btn-green" style="width:100%;margin-top:8px" data-action="v8-lab-next">下一题 →</button>` : ''}`;
+      <div class="grid-2" style="gap:10px">
+        ${item.opts.map(o => {
+          const isOk = lab.feedback && o.v === item.ans;
+          return `<button class="v11-pic-card ${isOk ? 'picked' : ''}" style="padding:14px 8px;gap:3px" data-action="v8-mcq-pick" data-val="${esc(o.v)}">
+            ${isOk ? `<span class="v11-check-dot">✓</span>` : ''}
+            <strong style="font-size:24px;color:${isOk ? '#0284C7' : '#0F172A'}">${esc(o.v)}</strong>
+            <small style="color:#64748B;font-weight:800;font-size:12px">${esc(o.s)}</small>
+          </button>`;
+        }).join('')}
+      </div>
+      ${renderCompanionBar(
+        'parrot_wand.png',
+        lab.feedback ? esc(lab.feedback.msg) : `✨ 施展缩合魔法！把 ${esc(item.a)} 和 ${esc(item.b)} 合成一个词吧！`,
+        lab.feedback ? `<button class="d-btn d-btn-green" style="width:100%" data-action="v8-lab-next">确认合并 ⚡</button>` : ''
+      )}`;
   } else if (lab.mode === 'balance') {
     const item = lab.items[lab.idx];
     const isBalanced = Boolean(lab.feedback?.ok);
     const leftProp = item.left.toLowerCase().includes('casa') ? './assets/props/prop_houses.png' : './assets/props/prop_girls.png';
     body = `
       <div class="v11-scale-wrap">
-        <span class="c-tag" style="background:#EDF9E7;color:#166534;margin-bottom:6px">${esc(item.tag)}</span>
-        <h3 style="margin:4px 0 12px;font-size:19px;color:#0F172A">选择正确词形，让微笑天平保持平衡！</h3>
+        <span class="v12-top-pill" style="--tp-bg:#EDF9E7;--tp-bd:#BBF7D0;--tp-ink:#166534">⚖️ ${esc(item.tag)}</span>
+        <h3 style="margin:6px 0 12px;font-size:19.5px;color:#0F172A">选择正确的词形，让天平保持平衡！</h3>
         <div class="v11-scale-arm ${isBalanced ? 'balanced' : ''}">
           <div class="v11-scale-card">
-            <div style="font-size:14px;color:#0F172A;margin-bottom:4px">${esc(item.left)}</div>
-            <img src="${leftProp}" alt="${esc(item.left)}" width="74" height="46" style="width:74px;height:46px;object-fit:contain;margin:0 auto 3px;display:block"/>
+            <div style="font-size:14.5px;color:#0F172A;margin-bottom:4px">${esc(item.left)}</div>
+            <img src="${leftProp}" alt="${esc(item.left)}" width="78" height="48" style="width:78px;height:48px;object-fit:contain;margin:0 auto 3px;display:block"/>
             <small style="color:#64748B;font-size:11px">${esc(item.leftSub)}</small>
           </div>
           <div class="v11-scale-card target ${isBalanced ? 'ok' : ''}">
-            <div style="font-size:20px;margin:10px 0 4px">${esc(isBalanced ? item.ans : '?')}</div>
+            <div style="font-size:21px;margin:10px 0 4px">${esc(isBalanced ? item.ans : '?')}</div>
             <small style="display:block;font-size:11px;opacity:0.85">${esc(item.rightHint)}</small>
           </div>
           <div class="v11-scale-bar"></div>
         </div>
-        <svg viewBox="0 0 160 64" style="width:150px;height:60px;margin:-16px auto 0;display:block" fill="none" aria-hidden="true">
-          <path d="M52 56 L68 18 L92 18 L108 56 Z" fill="${isBalanced ? '#FDE047' : '#E2E8F0'}" stroke="${isBalanced ? '#D97706' : '#64748B'}" stroke-width="3" stroke-linejoin="round"/>
-          <rect x="28" y="52" width="104" height="10" rx="5" fill="${isBalanced ? '#F59E0B' : '#CBD5E1'}" stroke="${isBalanced ? '#B45309' : '#64748B'}" stroke-width="2.5"/>
-          <circle cx="80" cy="24" r="17" fill="${isBalanced ? '#FEF08A' : '#FFFFFF'}" stroke="${isBalanced ? '#D97706' : '#64748B'}" stroke-width="3"/>
+        <svg viewBox="0 0 160 66" style="width:154px;height:62px;margin:-16px auto 0;display:block" fill="none" aria-hidden="true">
+          <path d="M52 58 L68 18 L92 18 L108 58 Z" fill="${isBalanced ? '#FDE047' : '#E2E8F0'}" stroke="${isBalanced ? '#D97706' : '#64748B'}" stroke-width="3" stroke-linejoin="round"/>
+          <rect x="28" y="54" width="104" height="10" rx="5" fill="${isBalanced ? '#F59E0B' : '#CBD5E1'}" stroke="${isBalanced ? '#B45309' : '#64748B'}" stroke-width="2.5"/>
+          <circle cx="80" cy="24" r="18" fill="${isBalanced ? '#FEF08A' : '#FFFFFF'}" stroke="${isBalanced ? '#D97706' : '#64748B'}" stroke-width="3"/>
           <circle cx="74" cy="21" r="2.3" fill="#334155"/>
           <circle cx="86" cy="21" r="2.3" fill="#334155"/>
           <path d="${isBalanced ? 'M73 28 Q80 35 87 28' : 'M74 29 Q80 32 86 29'}" stroke="#334155" stroke-width="2.4" stroke-linecap="round"/>
+          <polygon points="80,40 82.5,45 88,45.5 84,49 85,54 80,51.2 75,54 76,49 72,45.5 77.5,45" fill="#FACC15" stroke="#B45309" stroke-width="1.2"/>
         </svg>
       </div>
-      <div class="grid-3" style="gap:8px">
-        ${item.opts.map(o => `<button class="opt-card ${isBalanced && o.v === item.ans ? 'selected' : ''}" style="flex-direction:column;text-align:center;padding:12px 6px" data-action="v8-mcq-pick" data-val="${esc(o.v)}">
-          <strong style="font-size:15.5px">${esc(o.v)}</strong><small style="color:#64748B">${esc(o.s)}</small>
+      <div class="v12-maze-grid-opts" style="margin-bottom:4px">
+        ${item.opts.map(o => `<button class="v12-maze-opt ${isBalanced && o.v === item.ans ? 'picked' : ''}" data-action="v8-mcq-pick" data-val="${esc(o.v)}">
+          ${isBalanced && o.v === item.ans ? `<span class="v11-check-dot">✓</span>` : ''}
+          <strong>${esc(o.v)}</strong><small>${esc(o.s)}</small>
         </button>`).join('')}
       </div>
-      ${renderCompanionBar(
-        'parrot_scale.png',
-        lab.feedback ? esc(lab.feedback.msg) : `💡 ${esc(item.left)}（${esc(item.leftSub)}）需要配对完全一致的词尾哦！`,
-        lab.feedback ? `<button class="d-btn d-btn-green" style="width:100%" data-action="v8-lab-next">下一题 →</button>` : ''
-      )}`;
+      ${renderCompanionBar('parrot_scale.png', lab.feedback ? esc(lab.feedback.msg) : `💡 ${esc(item.left)}（${esc(item.leftSub)}）需要配对完全一致的词尾哦！`)}
+      ${lab.feedback ? `<div class="v12-cta-row"><button class="v12-btn-sec" data-action="v8-lab-prev">重置</button><button class="d-btn d-btn-green" data-action="v8-lab-next">确认平衡 →</button></div>` : ''}`;
   } else if (lab.mode === 'spot_error') {
     const item = lab.items[lab.idx];
     body = `
-      <h2 style="text-align:center;margin:4px 0 4px;font-size:20px;color:#0F172A">找出并点击句子中错误的一个词</h2>
-      <div style="text-align:center;font-size:13px;color:#64748B;font-weight:800;margin-bottom:10px">中文原意：「${esc(item.zh)}」</div>
-      <div class="w-bank" style="margin:14px 0">
-        ${item.tokens.map((t, i) => `<button class="w-tile ${lab.picked === i ? (i === item.badIdx ? 'placed' : '') : ''}" style="${lab.picked === i && i === item.badIdx ? 'background:#FEE2E2;border-color:#EF4444;color:#991B1B' : ''}" data-action="v8-spot-pick" data-idx="${i}">${esc(t)}</button>`).join('')}
+      <h2 style="text-align:center;margin:4px 0 3px;font-size:21px;color:#0F172A">找出并点击句子中错误的一个词</h2>
+      <div style="text-align:center;font-size:13.5px;color:#64748B;font-weight:800;margin-bottom:6px">中文原意：「${esc(item.zh)}」</div>
+      ${renderCompanionBar('parrot_s8_doctor.png', '火眼金睛！仔细诊断句子的动词变位和介词搭配哦~')}
+      <div class="w-bank" style="margin:18px 0 14px;gap:9px">
+        ${item.tokens.map((t, i) => {
+          const isBadHit = lab.picked === i && i === item.badIdx;
+          const isRevealedBad = lab.feedback && i === item.badIdx;
+          return `<button class="v12-spot-tile ${(isBadHit || isRevealedBad) ? 'bad-hit' : ''}" data-action="v8-spot-pick" data-idx="${i}">
+            ${(isBadHit || isRevealedBad) ? `<span class="v12-spot-x">✕</span>` : ''}
+            ${esc(t)}
+          </button>`;
+        }).join('')}
       </div>
-      ${renderCompanionBar(
-        'parrot_s8_doctor.png',
-        lab.feedback ? esc(lab.feedback.msg) : '火眼金睛！仔细检查每个动词变位和介词搭配哦~',
-        lab.feedback ? `<button class="d-btn d-btn-green" style="width:100%" data-action="v8-lab-next">下一题 →</button>` : ''
-      )}`;
+      ${lab.feedback ? `
+        <div class="w-card" style="background:#EDF9E7;border:2px solid #86EFAC;padding:12px 14px;margin-bottom:10px">
+          <div style="font-size:15px;font-weight:900;color:#166534;margin-bottom:3px">${lab.feedback.ok ? '✅ 找对了！' : '💡 正确诊断：'} 应改为：${esc(item.fix)}</div>
+          <div style="font-size:12.5px;color:#1F3D2B;font-weight:700">${esc(item.tip)}</div>
+        </div>
+        <button class="d-btn d-btn-green" style="width:100%" data-action="v8-lab-next">继续下一题 →</button>
+      ` : ''}`;
   } else if (lab.mode === 'maze') {
     const item = lab.items[lab.idx];
+    const ys = [36, 98, 160, 222];
+    const ansIdx = Math.max(0, item.paths.indexOf(item.ans));
+    const solved = Boolean(lab.feedback);
+    const ansY = ys[ansIdx] ?? 36;
+    const winPathD = `M 94 129 L 116 129 Q 124 129 124 ${ansY < 129 ? 121 : 137} L 124 ${ansY + (ansY < 129 ? 8 : -8)} Q 124 ${ansY} 134 ${ansY} L 286 ${ansY} Q 298 ${ansY} 298 ${ansY < 129 ? ansY + 12 : ansY - 12} L 298 ${ansY < 129 ? 117 : 141} Q 298 129 310 129 L 332 129`;
     body = `
       <div style="text-align:center;margin-bottom:6px">
-        <span class="c-tag" style="background:#FFF7E3;color:#92400E">${esc(item.tag)}</span>
-        <h3 style="margin:6px 0 2px;font-size:19px;color:#0F172A">走通迷宫：引导绿鹦鹉抵达金色奖杯！</h3>
-        <div style="font-size:12.5px;color:#64748B;font-weight:700">目标动词：${esc(item.verb)}</div>
+        <span class="v12-top-pill" style="--tp-bg:#E8F6FE;--tp-bd:#93D5FB;--tp-ink:#0369A1">🏆 ${esc(item.tag)}</span>
+        <h2 style="margin:6px 0 2px;font-size:20px;color:#0F172A">走通迷宫：连接 ${esc(item.start)} 的正确形式</h2>
+        <div style="font-size:12.5px;color:#64748B;font-weight:800">动词 ${esc(item.verb)} · 引导绿鹦鹉走到正确出口</div>
       </div>
-      <div class="v11-maze-stage">
-        <div class="v11-maze-end">
-          <img src="./assets/avatars/parrot_s1_daily.png" alt="起点" width="48" height="48" style="width:48px;height:48px;object-fit:contain;margin:0 auto 2px;display:block"/>
-          <div>${esc(item.start)}</div>
-        </div>
-        <div style="display:flex;flex-direction:column;gap:8px">
-          ${item.paths.map(p => {
-            const isAns = p === item.ans;
-            const lit = lab.feedback && isAns;
-            return `<div class="v11-maze-pipe-row">
-              <span class="v11-maze-pipe-line ${lit ? 'lit' : ''}"></span>
-              <button class="v11-maze-choice ${lab.feedback ? (isAns ? 'good' : 'bad') : ''}" data-action="v8-mcq-pick" data-val="${esc(p)}">${esc(p)} ${lab.feedback ? (isAns ? '✓' : '×') : ''}</button>
-              <span class="v11-maze-pipe-line ${lit ? 'lit' : ''}"></span>
-            </div>`;
+      <div class="v12-maze-wrap">
+        <svg class="v12-maze-svg" viewBox="0 0 430 264" fill="none" role="img" aria-label="SVG 路径迷宫">
+          <!-- Main trunk & 4 hollow white double-wall branches -->
+          <path d="M 94 129 L 124 129" stroke="#CBD5E1" stroke-width="18" stroke-linecap="round"/>
+          <path d="M 124 36 L 124 222" stroke="#CBD5E1" stroke-width="18" stroke-linecap="round"/>
+          ${item.paths.map((p, idx) => {
+            const cy = ys[idx];
+            const isWin = idx === ansIdx;
+            const endX = isWin ? 298 : 272;
+            return `
+              <path d="M 124 ${cy} L ${endX} ${cy}" stroke="#CBD5E1" stroke-width="18" stroke-linecap="round"/>
+              ${isWin ? `<path d="M 298 ${cy} L 298 129 L 334 129" stroke="#CBD5E1" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
+            `;
           }).join('')}
-        </div>
-        <div class="v11-maze-end goal">
-          <img src="./assets/props/prop_trophy.png" alt="金色奖杯" width="48" height="48" style="width:48px;height:48px;object-fit:contain;margin:0 auto 2px;display:block;animation:v11PropFloat 2.8s ease-in-out infinite"/>
-          <div style="color:#92400E">${esc(item.goal)}</div>
-        </div>
+          <!-- Inner white tube fill -->
+          <path d="M 94 129 L 124 129" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round"/>
+          <path d="M 124 36 L 124 222" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round"/>
+          ${item.paths.map((p, idx) => {
+            const cy = ys[idx];
+            const isWin = idx === ansIdx;
+            const endX = isWin ? 298 : 272;
+            return `
+              <path d="M 124 ${cy} L ${endX} ${cy}" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round"/>
+              ${isWin ? `<path d="M 298 ${cy} L 298 129 L 334 129" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
+            `;
+          }).join('')}
+
+          <!-- Animated glowing sky-blue dashed trail when answered! -->
+          ${solved ? `
+            <path d="${winPathD}" stroke="#BAE6FD" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" opacity="0.72"/>
+            <path d="${winPathD}" stroke="#1CB0F6" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" class="v12-maze-dash-flow"/>
+            <polygon points="335,129 324,122 324,136" fill="#1CB0F6"/>
+            <text x="308" y="${Math.max(24, ansY - 12)}" fill="#38BDF8" font-size="16" font-weight="900">✦</text>
+          ` : ''}
+
+          <!-- Left Start Card + Green Parrot -->
+          <rect x="6" y="88" width="88" height="84" rx="16" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2.5"/>
+          <image href="./assets/avatars/parrot_s1_daily.png" x="23" y="54" width="54" height="54"/>
+          <text x="50" y="132" text-anchor="middle" fill="#0F172A" font-size="12.5" font-weight="900">${esc(item.start.split(' ')[0])}</text>
+          <text x="50" y="152" text-anchor="middle" fill="#475569" font-size="11" font-weight="800">${esc(item.start.split(' ').slice(1).join(' ') || '起点 →')}</text>
+
+          <!-- Right Golden Trophy Goal Card -->
+          <rect x="336" y="88" width="88" height="84" rx="16" fill="#FFFDF5" stroke="#F59E0B" stroke-width="2.5"/>
+          <image href="./assets/props/prop_trophy.png" x="353" y="52" width="54" height="54"/>
+          <text x="380" y="128" text-anchor="middle" fill="#B45309" font-size="11" font-weight="900">🏆 目标</text>
+          <text x="380" y="149" text-anchor="middle" fill="#0F172A" font-size="11.5" font-weight="900">${esc(item.goal)}</text>
+
+          <!-- 4 Interactive Branch Verb Pills + Dead-End × Stoppers -->
+          ${item.paths.map((p, idx) => {
+            const cy = ys[idx];
+            const isWin = idx === ansIdx;
+            const strokeC = solved ? (isWin ? '#1CB0F6' : '#CBD5E1') : '#CBD5E1';
+            const fillC = solved ? (isWin ? '#E8F6FE' : '#F8FAFC') : '#FFFFFF';
+            const txtC = solved ? (isWin ? '#0369A1' : '#64748B') : '#0F172A';
+            return `
+              <g style="cursor:pointer" data-action="v8-mcq-pick" data-val="${esc(p)}">
+                <rect x="150" y="${cy - 18}" width="118" height="36" rx="11" fill="${fillC}" stroke="${strokeC}" stroke-width="${solved && isWin ? 2.8 : 2}"/>
+                <text x="209" y="${cy + 5}" text-anchor="middle" fill="${txtC}" font-size="13.5" font-weight="900">${esc(p)}</text>
+              </g>
+              ${(solved && !isWin) ? `
+                <rect x="272" y="${cy - 14}" width="26" height="28" rx="7" fill="#E2E8F0"/>
+                <text x="285" y="${cy + 5}" text-anchor="middle" fill="#64748B" font-size="14" font-weight="900">×</text>
+              ` : ''}
+            `;
+          }).join('')}
+        </svg>
+      </div>
+      <div class="v12-maze-grid-opts">
+        ${(item.opts || item.paths.slice(0, 3).map(v => ({ v, s: '' }))).map(o => {
+          const isOk = solved && o.v === item.ans;
+          return `<button class="v12-maze-opt ${isOk ? 'picked' : ''}" data-action="v8-mcq-pick" data-val="${esc(o.v)}">
+            ${isOk ? `<span class="v11-check-dot">✓</span>` : ''}
+            <strong>${esc(o.v)}</strong>
+            <small>${esc(o.s || '')}</small>
+          </button>`;
+        }).join('')}
       </div>
       ${renderCompanionBar(
         lab.feedback?.ok ? 'parrot_trophy.png' : 'parrot_point.png',
-        lab.feedback ? esc(lab.feedback.msg) : '选出唯一连通奖杯的正确变位管道，点亮蓝光冲出迷宫！',
-        lab.feedback ? `<button class="d-btn d-btn-green" style="width:100%" data-action="v8-lab-next">冲出迷宫 →</button>` : ''
-      )}`;
-  } else if (lab.mode === 'hex_conj' || lab.mode === 'verb_matrix') {
+        lab.feedback ? esc(lab.feedback.msg) : `💡 ${esc(item.tip)}`
+      )}
+      ${lab.feedback ? `<button class="d-btn d-btn-green" style="width:100%;margin-top:10px" data-action="v8-lab-next">冲出迷宫 →</button>` : ''}`;
+  } else if (lab.mode === 'hex_conj') {
     const curSet = lab.items[lab.idx];
-    const isHex = lab.mode === 'hex_conj';
+    const col0 = [], col1 = [], col2 = [];
+    lab.tiles.forEach((t, i) => {
+      if (i % 3 === 0) col0.push(t);
+      else if (i % 3 === 1) col1.push(t);
+      else col2.push(t);
+    });
+    const renderHex = (t) => `
+      <button class="v12-hex-outer ${t.side === 'L' ? 'pron' : ''} ${lab.selUid === t.uid ? 'selected' : ''} ${lab.matched.includes(t.uid) ? 'matched' : ''}" data-action="v8-pair-tap" data-uid="${t.uid}">
+        <span class="v12-hex-inner">${esc(t.text)}</span>
+      </button>`;
+    const doneAll = lab.matched.length === lab.tiles.length;
     body = `
-      <div style="text-align:center">
-        <span class="c-tag" style="background:#FFF7E3;color:#7A5408">${esc(curSet.title)}</span>
-        <div style="font-size:12.5px;color:#64748B;font-weight:700;margin-top:4px">${esc(curSet.tip)}</div>
+      <div style="text-align:center;margin-bottom:4px">
+        <span class="v12-top-pill" style="--tp-bg:#FFF7DB;--tp-bd:#FCD34D;--tp-ink:#92400E">🐝 ${esc(curSet.title)}</span>
+        <h2 style="margin:6px 0 2px;font-size:20px;color:#0F172A">点击蜂巢，连线人称与不规则变位</h2>
+        <div style="font-size:12.5px;color:#64748B;font-weight:700">${esc(curSet.tip)}</div>
       </div>
-      <div class="${isHex ? 'hex-grid' : 'grid-3'}" style="${isHex ? '' : 'margin:16px 0'}">
-        ${lab.tiles.map(t => `<button class="${isHex ? 'hex-btn' : 'match-card'} ${t.side === 'L' ? 'pron' : ''} ${lab.selUid === t.uid ? 'selected' : ''} ${lab.matched.includes(t.uid) ? 'matched' : ''}" data-action="v8-pair-tap" data-uid="${t.uid}">${esc(t.text)}</button>`).join('')}
+      <div class="v12-honeycomb">
+        <div class="v12-hc-col">${col0.map(renderHex).join('')}</div>
+        <div class="v12-hc-col mid">${col1.map(renderHex).join('')}</div>
+        <div class="v12-hc-col">${col2.map(renderHex).join('')}</div>
       </div>
       ${renderCompanionBar(
         'parrot_honey.png',
-        lab.matched.length === lab.tiles.length ? '🍯 蜂巢全连通！不规则变位彻底拿下！' : `点击一个人称格 + 对应变位格配对（已完成 ${Math.floor(lab.matched.length / 2)}/${Math.floor(lab.tiles.length / 2)} 组）`,
-        lab.matched.length === lab.tiles.length ? `<button class="d-btn d-btn-green" style="width:100%" data-action="v8-lab-next">全部配对完成 →</button>` : ''
-      )}`;
-  } else if (lab.mode === 'conj_lab') {
-    const q = lab.items[lab.idx];
+        doneAll ? '🍯 蜂巢全连通！不规则变位彻底拿下！' : `点击一个人称六边形 + 对应变位六边形配对（已完成 ${Math.floor(lab.matched.length / 2)}/${Math.floor(lab.tiles.length / 2)} 组）`
+      )}
+      <div class="v12-cta-row">
+        <button class="v12-btn-sec" data-action="v8-start-lab" data-mode="hex_conj">重新连线</button>
+        <button class="d-btn d-btn-green" ${doneAll ? '' : 'disabled'} data-action="v8-lab-next">${doneAll ? '确认连线 →' : `还差 ${Math.floor((lab.tiles.length - lab.matched.length) / 2)} 组`}</button>
+      </div>`;
+  } else if (lab.mode === 'verb_matrix') {
+    const curSet = lab.items[lab.idx];
+    const doneAll = lab.matched.length === lab.tiles.length;
     body = `
-      <div class="w-card" style="text-align:center;margin-bottom:10px">
-        <span class="c-tag" style="background:#E8F6FE;color:#0369A1">${esc(q.tag)}</span>
-        <h2 style="margin:8px 0 4px">${esc(q.prompt)}</h2>
-        <div style="font-size:12.5px;color:#B45309;font-weight:800">${esc(q.stemHint)}</div>
+      <div style="text-align:center;margin-bottom:6px">
+        <span class="v12-top-pill" style="--tp-bg:#EDF9E7;--tp-bd:#BBF7D0;--tp-ink:#166534">🔲 ${esc(curSet.title)}</span>
+        <h2 style="margin:6px 0 2px;font-size:20px;color:#0F172A">过去时变位配对，完成变位记忆矩阵</h2>
+        <div style="font-size:12.5px;color:#64748B;font-weight:700">${esc(curSet.tip)}</div>
       </div>
-      <div style="display:flex;flex-direction:column;gap:8px">
-        ${q.opts.map(o => `<button class="opt-card" data-action="v8-mcq-pick" data-val="${esc(o.v)}">
-          <strong style="font-size:17px">${esc(o.v)}</strong>
-          <span class="opt-sub-tag ${o.wrongForm ? 'is-wrong-form' : ''}">${esc(o.s)}</span>
+      <div class="v12-matrix-3x3">
+        ${lab.tiles.map(t => `<button class="v12-m3-tile ${lab.selUid === t.uid ? 'selected' : ''} ${lab.matched.includes(t.uid) ? 'matched' : ''}" data-action="v8-pair-tap" data-uid="${t.uid}">
+          <span>${esc(t.text)}</span>
+          <small>${t.side === 'L' ? '人称主语' : '过去时词形'}</small>
         </button>`).join('')}
       </div>
-      ${lab.feedback ? `<div class="w-card" style="background:${lab.feedback.ok ? '#EDF9E7' : '#FFEEEE'};margin-top:10px;font-weight:800">${esc(lab.feedback.msg)}</div><button class="d-btn d-btn-green" style="width:100%;margin-top:8px" data-action="v8-lab-next">下一题 →</button>` : ''}`;
+      ${renderCompanionBar(
+        doneAll ? 'parrot_trophy.png' : 'parrot_point.png',
+        doneAll ? '🎉 矩阵全配对通关！过去完成时词尾牢牢记住了！' : `点击人称卡片与对应变位卡片配对（已完成 ${Math.floor(lab.matched.length / 2)}/${Math.floor(lab.tiles.length / 2)} 组）`
+      )}
+      <div class="v12-cta-row">
+        <button class="v12-btn-sec" data-action="v8-start-lab" data-mode="verb_matrix">重置记忆</button>
+        <button class="d-btn d-btn-green" ${doneAll ? '' : 'disabled'} data-action="v8-lab-next">完成检查 →</button>
+      </div>`;
+  } else if (lab.mode === 'conj_lab') {
+    const q = lab.items[lab.idx];
+    const isRoadSign = q.prompt.includes('路牌');
+    const promptHtml = esc(q.prompt.replace(/^路牌：\s*/, '')).replace(/\[\s*\?\s*\]/, `<span class="inline-blank">${esc(lab.feedback?.ok ? q.ans : '?')}</span>`);
+    body = `
+      <div style="text-align:center;margin-bottom:8px">
+        <span class="v12-top-pill" style="--tp-bg:#E8F6FE;--tp-bd:#93D5FB;--tp-ink:#0369A1">🧪 ${esc(q.tag)}</span>
+      </div>
+      ${isRoadSign ? `
+        <div class="road-sign">
+          <div style="font-size:28px;margin-bottom:4px">🚶‍♂️➡️</div>
+          <div>${promptHtml}</div>
+        </div>
+      ` : `
+        <div class="w-card" style="text-align:center;padding:16px 14px;border:2px solid #E2E8F0;border-bottom:4.5px solid #CBD5E1;margin-bottom:10px">
+          <div style="font-size:12.5px;color:#B45309;font-weight:900;background:#FFF7DB;display:inline-block;padding:3px 10px;border-radius:999px;margin-bottom:8px">${esc(q.stemHint)}</div>
+          <div style="font-size:21px;font-weight:900;color:#0F172A;line-height:1.45">${promptHtml}</div>
+        </div>
+      `}
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
+        ${q.opts.map(o => {
+          const isOk = lab.feedback && o.v === q.ans;
+          return `<button class="opt-card ${isOk ? 'selected' : ''}" style="${isOk ? 'background:#E8F6FE;border-color:#1CB0F6' : ''}" data-action="v8-mcq-pick" data-val="${esc(o.v)}">
+            <strong style="font-size:17.5px;color:${isOk ? '#0284C7' : '#0F172A'}">${esc(o.v)}</strong>
+            <span class="opt-sub-tag ${o.wrongForm ? 'is-wrong-form' : ''}">${esc(o.s)}</span>
+          </button>`;
+        }).join('')}
+      </div>
+      ${renderCompanionBar(
+        lab.feedback?.ok ? 'parrot_victory.png' : 'parrot_point.png',
+        lab.feedback ? esc(lab.feedback.msg) : `💡 观察人称和时态标志，避开常见错误词形！`,
+        lab.feedback ? `<button class="d-btn d-btn-green" style="width:100%" data-action="v8-lab-next">下一题 →</button>` : ''
+      )}`;
   } else if (lab.mode === 'mini_story') {
     const st = lab.items[lab.idx];
+    const avas = ['./assets/props/prop_ana.png', './assets/props/prop_lucas.png'];
     body = `
-      <div class="w-card" style="background:#FFF8DC;border-color:#F5DFAA;margin-bottom:10px">
-        <strong style="font-size:15px">📖 迷你故事 · ${esc(st.title)}</strong>
-        <div style="font-size:12px;color:#7A5408">根据对话上下文，补全空白处的表达！</div>
+      <div class="v12-story-banner">
+        <div style="min-width:0">
+          <strong style="font-size:18px;color:#78350F;display:block">迷你故事 · ${esc(st.title)}</strong>
+          <div style="font-size:12px;color:#92400E;font-weight:800;margin-top:2px">场景阅读 · 根据上下文对话补全空缺表达</div>
+        </div>
+        <img src="./assets/props/prop_gold_key.png" alt="故事钥匙" width="54" height="54" style="width:54px;height:54px;object-fit:contain;flex-shrink:0;animation:v11PropFloat 3s ease-in-out infinite"/>
       </div>
-      ${st.lines.map(l => `<div class="w-card" style="padding:10px 12px;margin-bottom:8px">
-        <div style="font-size:11px;font-weight:900;color:#64748B">${esc(l.who)}</div>
-        <div style="font-size:15px;font-weight:900;margin:2px 0">${l.blank ? esc(l.before) + `<span class="inline-blank">${esc(lab.feedback?.ok ? st.ans : '?')}</span>` + esc(l.after) : esc(l.pt)}</div>
-        <div style="font-size:12px;color:#64748B">${esc(l.zh)}</div>
-      </div>`).join('')}
-      <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
-        ${st.opts.map(o => `<button class="opt-card" data-action="v8-mcq-pick" data-val="${esc(o)}"><strong>${esc(o)}</strong></button>`).join('')}
+      ${st.lines.map((l, li) => `
+        <div class="v12-story-row">
+          <img src="${avas[li % 2]}" alt="${esc(l.who)}" class="v12-story-ava" width="50" height="50"/>
+          <div class="v12-story-bubble">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:3px">
+              <span style="font-size:11.5px;font-weight:900;color:#64748B">${esc(l.who)}</span>
+              <button class="spk-flat-btn" data-action="speak-text" data-lang="${esc(course.ttsLang)}" data-text="${esc(l.blank ? (l.before + st.ans + l.after) : l.pt)}">🔊</button>
+            </div>
+            <div style="font-size:15.5px;font-weight:900;color:#0F172A;line-height:1.45">${l.blank ? esc(l.before) + `<span class="inline-blank">${esc(lab.feedback?.ok ? st.ans : '_____')}</span>` + esc(l.after) : esc(l.pt)}</div>
+            <div style="font-size:12px;color:#64748B;font-weight:700;margin-top:3px">“${esc(l.zh)}”</div>
+          </div>
+        </div>
+      `).join('')}
+      <div style="display:flex;align-items:center;gap:8px;margin:10px 0 8px">
+        <img src="./assets/avatars/parrot_point.png" alt="Arara" width="54" height="54" style="width:54px;height:54px;object-fit:contain"/>
+        <strong style="font-size:16px;color:#0F172A">补全对话空缺：</strong>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        ${st.opts.map(o => {
+          const isOk = lab.feedback && o === st.ans;
+          return `<button class="opt-card ${isOk ? 'selected' : ''}" style="justify-content:center;${isOk ? 'background:#E8F6FE;border-color:#1CB0F6' : ''}" data-action="v8-mcq-pick" data-val="${esc(o)}">
+            <strong style="font-size:16px;color:${isOk ? '#0284C7' : '#0F172A'}">${esc(o)}</strong>
+            ${isOk ? `<span style="margin-left:auto;width:22px;height:22px;border-radius:50%;background:#1CB0F6;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px">✓</span>` : ''}
+          </button>`;
+        }).join('')}
       </div>
       ${lab.feedback ? `<div class="w-card" style="background:${lab.feedback.ok ? '#EDF9E7' : '#FFEEEE'};margin-top:10px;font-weight:800">${esc(lab.feedback.msg)}</div><button class="d-btn d-btn-green" style="width:100%;margin-top:8px" data-action="v8-lab-next">继续故事 →</button>` : ''}`;
   } else if (lab.mode === 'rhythm') {
     const item = lab.items[lab.idx];
-    const colors = ['#58CC02', '#1CB0F6', '#FF9600', '#10B981'];
+    const colors = ['#58CC02', '#1CB0F6', '#F59E0B', '#EC4899'];
+    const words = String(item.pt_br || '').split(/\s+/);
+    const activeWordIdx = lab.beat >= 0 ? Math.min(words.length - 1, Math.floor((lab.beat / 4) * words.length)) : -1;
     body = `
-      <div class="w-card" style="text-align:center">
-        <span class="c-tag" style="background:#EAF8F5;color:#0F766E">🎵 节拍节奏挑战 · ${lab.bpm} BPM</span>
-        <h2 style="margin:10px 0 4px">${esc(item.pt_br)}</h2>
-        <div style="font-size:13px;color:#64748B">${esc(item.zh)}</div>
-        <div class="rhythm-beats">
-          ${[0, 1, 2, 3].map(b => `<div class="r-beat ${lab.beat === b ? 'on' : ''}" style="--rb-col:${colors[b]}">${b + 1}</div>`).join('')}
+      <div style="text-align:center;margin-bottom:4px">
+        <span class="v12-top-pill" style="--tp-bg:#E8F6FE;--tp-bd:#93D5FB;--tp-ink:#0369A1">⚡ 节拍加速挑战 ×2</span>
+        <h2 style="margin:6px 0 2px;font-size:21px;color:#0F172A">跟着节拍，逐级加速朗读！</h2>
+        <div style="font-size:12.5px;color:#64748B;font-weight:800">🎵 节拍节奏挑战 · 训练地道语速与连读节奏感</div>
+      </div>
+      <div class="v12-speed-bar">
+        <button class="v12-speed-seg ${lab.bpm <= 90 ? 'active' : 'done'}" data-action="v8-rhythm-bpm" data-bpm="85">0.75x 慢速 ${lab.bpm > 90 ? '✓' : ''}</button>
+        <button class="v12-speed-seg ${lab.bpm > 90 && lab.bpm <= 120 ? 'active' : ''}" data-action="v8-rhythm-bpm" data-bpm="110">1.0x 正常</button>
+        <button class="v12-speed-seg ${lab.bpm > 120 ? 'active' : ''}" data-action="v8-rhythm-bpm" data-bpm="138">1.25x 快语 ⚡</button>
+      </div>
+      <div class="w-card" style="text-align:center;padding:18px 14px;border:2px solid #E2E8F0;border-bottom:4.5px solid #CBD5E1">
+        <span class="v12-top-pill" style="--tp-bg:#EDF9E7;--tp-bd:#BBF7D0;--tp-ink:#166534;margin-bottom:10px">🎵 节拍器节奏 (${lab.bpm} BPM)</span>
+        <div style="font-size:21px;font-weight:900;line-height:1.5;margin:6px 0">
+          ${words.map((w, wi) => `<span style="display:inline-block;margin:0 3px;color:${wi === activeWordIdx ? '#0284C7' : wi < activeWordIdx ? '#58CC02' : '#0F172A'};transform:${wi === activeWordIdx ? 'scale(1.12) translateY(-2px)' : 'none'};transition:all 0.12s ease">${esc(w)}</span>`).join('')}
         </div>
-        <div class="dual-speed-row" style="justify-content:center">
-          <button class="norm-pill-btn" data-action="v8-rhythm-bpm" data-bpm="85">0.75x 慢速</button>
-          <button class="slow-pill-btn" data-action="v8-rhythm-bpm" data-bpm="110">1.0x 正常</button>
-          <button class="f-chip" data-action="v8-rhythm-bpm" data-bpm="138">1.25x 快语</button>
+        <div style="font-size:13.5px;color:#64748B;font-weight:700;margin-bottom:8px">${esc(item.zh)}</div>
+        <div class="v12-rhythm-waves">
+          ${[0, 1, 2, 3].map(b => `
+            <div class="v12-rw-group ${lab.beat === b ? 'on' : ''}" style="--rw-c:${colors[b]}">
+              <div class="v12-rw-bars">
+                <span style="height:10px"></span><span style="height:20px"></span><span style="height:28px"></span><span style="height:18px"></span><span style="height:12px"></span>
+              </div>
+              <span style="font-size:11px;font-weight:900;color:${colors[b]}">● ${b + 1}</span>
+            </div>
+          `).join('')}
         </div>
       </div>
-      <div class="grid-2" style="margin-top:12px">
-        <button class="d-btn d-btn-orange" data-action="v8-rhythm-toggle">${lab.running ? '⏸ 暂停节拍' : '▶ 开始节拍'}</button>
-        <button class="d-btn d-btn-blue" data-action="speak-text" data-lang="${esc(course.ttsLang)}" data-text="${esc(item.pt_br)}">🔊 示范朗读</button>
+      <div style="display:flex;align-items:center;justify-content:center;gap:22px;margin:14px 0 8px">
+        <img src="./assets/avatars/parrot_headphones.png" alt="耳机音乐绿鹦鹉" width="114" height="114" style="width:114px;height:114px;object-fit:contain;animation:v11ParrotBob 1.8s ease-in-out infinite"/>
+        <button class="v12-rhythm-play-btn ${lab.running ? 'live' : ''}" data-action="v8-rhythm-toggle">
+          <span style="font-size:30px">${lab.running ? '⏸' : '🎙️'}</span>
+          <span>${lab.running ? '节拍跟读中…' : '开启节拍'}</span>
+        </button>
       </div>
-      <button class="d-btn d-btn-green" style="width:100%;margin-top:10px" data-action="v8-lab-next">跟读完成，下一句 →</button>`;
+      <div class="v12-cta-row">
+        <button class="v12-btn-sec" data-action="speak-text" data-lang="${esc(course.ttsLang)}" data-text="${esc(item.pt_br)}">🔊 示范朗读</button>
+        <button class="d-btn d-btn-green" data-action="v8-lab-next">跟读完成，下一句 →</button>
+      </div>`;
   }
 
   const secLeft = typeof lab.timeLeft === 'number' ? lab.timeLeft : null;
   const timerStr = secLeft !== null ? `00:${String(Math.max(0, secLeft)).padStart(2, '0')}` : '';
   return `
     <div class="lesson-overlay" style="background:#FFFFFF">
-      <div class="lesson-frame">
-        <div class="v10-overlay-top">
+      <div class="lesson-frame" style="padding:0">
+        <div class="v12-top-hud">
           <button class="v10-close-btn" data-action="v8-close-lab" aria-label="退出">✕</button>
-          <div class="v10-prog-wrap">
-            <div class="p-rail" style="flex:1"><div class="p-fill" style="width:${pct}%;background:#58CC02"></div></div>
-            ${secLeft !== null
-              ? `<span class="v11-timer-pill ${secLeft <= 10 ? 'low' : ''}">⏱ ${timerStr}</span>`
-              : `<span class="v10-prog-pill">⭐ ${Math.min(lab.idx + 1, lab.total)}/${lab.total}</span>`}
+          <div class="v12-prog-rail">
+            <div class="v12-prog-fill" style="width:${Math.max(8, pct)}%">${!lab.done && secLeft === null ? `${Math.min(lab.idx + 1, lab.total)}/${lab.total}` : ''}</div>
           </div>
-          <span style="font-size:12.5px;font-weight:900;color:${secLeft !== null ? '#EF4444' : '#0284C7'};white-space:nowrap">${secLeft !== null ? `❤️ ${lab.hearts ?? 5}` : `⚡ ${lab.score * 10}`}</span>
+          ${secLeft !== null ? `
+            <span class="v11-timer-pill ${secLeft <= 10 ? 'low' : ''}">⏱ ${timerStr}</span>
+            <span class="v12-hud-mini"><span class="h">❤️ ${hearts}</span></span>
+          ` : `
+            <span class="v12-hud-mini">
+              <span class="f">🔥 ${streak}</span>
+              <span class="g">💎 ${gems}</span>
+              <span class="h">❤️ ${hearts}</span>
+            </span>
+          `}
         </div>
-        <div class="lesson-body" style="padding-bottom:28px">${body}</div>
+        <div class="lesson-body" style="padding:14px 16px 28px">${body}</div>
       </div>
     </div>
   `;

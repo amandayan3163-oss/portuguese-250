@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'pt250-v11.5.0';
+const CACHE_VERSION = 'pt250-v12.0.0';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -30,6 +30,10 @@ const SHELL_ASSETS = [
   './assets/avatars/parrot_scale.png',
   './assets/avatars/parrot_honey.png',
   './assets/avatars/parrot_point.png',
+  './assets/avatars/parrot_headphones.png',
+  './assets/avatars/parrot_wand.png',
+  './assets/avatars/parrot_fighter.png',
+  './assets/avatars/parrot_bubbles.png',
   './assets/avatars/parrot_chest_open.png',
   './assets/avatars/parrot_chest_gold.png',
   './assets/avatars/parrot_chest_blue.png',
@@ -63,6 +67,10 @@ const SHELL_ASSETS = [
   './assets/props/prop_notebook.png',
   './assets/props/prop_tambourine.png',
   './assets/props/prop_chili.png',
+  './assets/props/prop_vs_emblem.png',
+  './assets/props/prop_ana.png',
+  './assets/props/prop_lucas.png',
+  './assets/props/prop_gold_key.png',
   './assets/ui/emblem_blitz.png',
   './assets/ui/emblem_celpe.png',
   './assets/ui/emblem_call.png',
