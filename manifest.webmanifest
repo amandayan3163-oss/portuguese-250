@@ -1,14 +1,14 @@
 {
-  "name": "Arara · 葡语天天学",
+  "name": "Arara",
   "short_name": "Arara",
-  "description": "Arara 金刚鹦鹉 11 门语言学伴：总计 228,133 句（巴西葡语 23,333 句 + 英/欧洲葡语/西/法/意/德/日/韩/泰/马来语各 20,480 句）、40 细分场景、160 节微课、各国词典自动入回炉与语音通话",
+  "description": "Arara 鹦鹉 11 门语言学伴：总计 228,133 句、300 套×3 段实景语音通话、3 星渐进微课与 25 款趣味小游戏",
   "start_url": "./index.html",
   "scope": "./",
   "id": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#FFF8F2",
-  "theme_color": "#E85B48",
+  "background_color": "#F4FBF6",
+  "theme_color": "#F4FBF6",
   "lang": "zh-CN",
   "icons": [
     {
@@ -22,11 +22,6 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
-    },
-    {
-      "src": "assets/icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml"
     }
   ]
 }

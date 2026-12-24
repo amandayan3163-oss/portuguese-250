@@ -758,6 +758,7 @@ export function renderV9ProfileView({ course, profile, items, cards, stats, achi
   ];
 
   return `
+    <div class="v15-prof">
     <!-- 1:1 复刻国风全景个人中心头图（切换 11 门语言实时变身对应国家风景！）-->
     <div class="v14-prof-hero">
       ${renderCountryHeroMedia(course.id)}
@@ -791,64 +792,64 @@ export function renderV9ProfileView({ course, profile, items, cards, stats, achi
     <!-- 学习概览（1:1 复刻 2x2 亮彩 3D 渐变数据卡）-->
     <div class="v14-sec-head">
       <strong>学习概览</strong>
-      <button class="f-chip" style="padding:3px 10px;font-size:11.5px" data-action="v8-open-poster">📸 生成战报</button>
+      <button class="v15-whistle" data-action="v8-open-poster" title="生成学习战报">📣</button>
     </div>
     <div class="v14-kpi-grid">
-      <div class="v14-kpi-box" style="--k-grad:linear-gradient(135deg,#FF9B26,#FF6B1A);--k-deep:#D64E00;--k-sh:rgba(255,107,26,0.45)">
-        <span class="v14-kpi-ico">🔥</span>
-        <div><span class="v14-kpi-val">${profile.streak_days || 0} 天</span><span class="v14-kpi-lbl">连胜天数</span></div>
+      <div class="v15-kpi" style="--kb:#FFF1E4;--kd:#F7C79A;--kv:#E8590C">
+        <span class="v15-kpi-ico">🔥</span>
+        <div><span class="v15-kpi-val">${profile.streak_days || 0} 天</span><span class="v15-kpi-lbl">连胜天数</span></div>
       </div>
-      <div class="v14-kpi-box dark-txt" style="--k-grad:linear-gradient(135deg,#FFE047,#F8B916);--k-deep:#D49300;--k-sh:rgba(245,158,11,0.42)">
-        <span class="v14-kpi-ico">⚡</span>
-        <div><span class="v14-kpi-val">${(profile.xp || 0).toLocaleString()} XP</span><span class="v14-kpi-lbl">总经验值</span></div>
+      <div class="v15-kpi" style="--kb:#FFF7DD;--kd:#F3D98A;--kv:#9A5B00">
+        <span class="v15-kpi-ico">⚡</span>
+        <div><span class="v15-kpi-val">${(profile.xp || 0).toLocaleString()} XP</span><span class="v15-kpi-lbl">总经验值</span></div>
       </div>
-      <div class="v14-kpi-box" style="--k-grad:linear-gradient(135deg,#42B8F8,#1689DB);--k-deep:#0E6AB3;--k-sh:rgba(28,176,246,0.42)">
-        <span class="v14-kpi-ico">📖</span>
-        <div><span class="v14-kpi-val">${stats.familiar + stats.master} 句</span><span class="v14-kpi-lbl">熟词+大师句</span></div>
+      <div class="v15-kpi" style="--kb:#E8F5FC;--kd:#A9D8F2;--kv:#0B6FA4">
+        <span class="v15-kpi-ico">📖</span>
+        <div><span class="v15-kpi-val">${stats.familiar + stats.master} 句</span><span class="v15-kpi-lbl">熟词+大师句</span></div>
       </div>
-      <div class="v14-kpi-box" style="--k-grad:linear-gradient(135deg,#FF746B,#EE4444);--k-deep:#C62828;--k-sh:rgba(239,68,68,0.42)">
-        <span class="v14-kpi-ico">⭐</span>
-        <div><span class="v14-kpi-val">${stats.totalNodeStars} 星</span><span class="v14-kpi-lbl">关卡总星级</span></div>
+      <div class="v15-kpi" style="--kb:#FDECEC;--kd:#F4B9B9;--kv:#D63B3B">
+        <span class="v15-kpi-ico">🏅</span>
+        <div><span class="v15-kpi-val">${stats.totalNodeStars} 星</span><span class="v15-kpi-lbl">关卡总星级</span></div>
       </div>
     </div>
 
-    <!-- 今日学习目标卡（带国风球标 + 宝箱奖励）-->
-    <div class="v14-goal-card">
-      <span style="font-size:30px;line-height:1;flex-shrink:0">🎯</span>
+    <!-- 今日学习目标卡（靶心 + 球标进度 + 绿色百分比 + 宝箱奖励）-->
+    <div class="v15-card v15-goal">
+      <span class="v15-goal-ico">🎯</span>
       <div style="flex:1;min-width:0">
-        <div style="display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:900;color:#0F172A">
+        <div class="v15-goal-head">
           <span>今日学习目标 · ${todayXp} / ${goalXp} XP</span>
-          <span style="color:#64748B;font-size:12.5px">${todayPct}%</span>
+          <span class="v15-pct-pill">${todayPct}%</span>
         </div>
-        <div class="v14-goal-bar-wrap">
-          <div class="v14-goal-bar-fill" style="width:${Math.max(4, todayPct)}%"></div>
-          <span class="v14-goal-ball" style="left:${Math.max(6, Math.min(94, todayPct))}%">${heroMeta.ballIcon}</span>
+        <div class="v15-goal-row">
+          <span class="v15-goal-ball">${heroMeta.ballIcon}</span>
+          <div class="v15-goal-bar"><div class="v15-goal-fill" style="width:${todayPct}%"></div></div>
+          <button class="v15-goal-chest" data-action="open-box" title="每日达标开启宝箱">
+            <img src="./assets/avatars/parrot_chest_gold.png" alt="目标宝箱" width="30" height="30"/>
+            <span>+10 💎</span>
+          </button>
         </div>
       </div>
-      <button class="v14-goal-chest" data-action="open-box" title="每日达标开启盲盒/宝箱">
-        <img src="./assets/avatars/parrot_chest_gold.png" alt="目标宝箱" width="38" height="38" style="width:38px;height:38px;object-fit:contain"/>
-        <span>+10 💎</span>
-      </button>
     </div>
 
-    <!-- 本周连胜打卡卡（带国风主题草坪/主题条 + 火焰今日节点 + 守护卡）-->
-    <div class="v14-streak-card">
-      <div class="v14-streak-top">
-        <strong style="font-size:15px;color:#0F172A">🔥 本周连胜打卡 · ${profile.streak_days || 0} 天</strong>
-        <button class="v14-shield-pill" data-action="v8-buy-freeze">🛡️ 守护卡 (${freezes}) · 💎 200</button>
+    <!-- 本周连胜打卡卡（米色火焰圆点 + 今日橙色发光 + 守护卡）-->
+    <div class="v15-card v15-streak">
+      <div class="v15-streak-top">
+        <strong>🔥 本周连胜打卡 · ${profile.streak_days || 0} 天</strong>
+        <button class="v15-shield-pill" data-action="v8-buy-freeze">🛡️ 守护卡 (${freezes}) · 💎 200</button>
       </div>
-      <div class="v14-streak-turf" style="--turf-grad:${heroMeta.turfGrad};--turf-line:${heroMeta.turfLine}">
+      <div class="v15-week">
         ${days.map((d, i) => {
           const isLit = wkSet.has(i) || ((profile.streak_days || 0) > 0 && i === dow);
           const isToday = i === dow;
-          return `<div class="v14-st-day">
+          return `<div class="v15-day ${isToday ? 'today' : ''}">
             <span class="wk">${d}</span>
-            <div class="v14-st-orb ${isLit ? 'lit' : ''}">🔥</div>
+            <div class="v15-orb ${isLit ? 'lit' : ''} ${isToday ? 'today' : ''}">🔥</div>
             <span class="st">${isToday ? '今日' : (isLit ? '已签' : '待签')}</span>
           </div>`;
         }).join('')}
       </div>
-      <div style="font-size:11.5px;color:#64748B;font-weight:700;margin-top:8px">守护卡可在漏签 1 天时自动保住连胜 · 当前宝石：💎 ${profile.gems || 0}</div>
+      <div class="v15-streak-foot">守护卡可在漏签 1 天时自动保住连胜 · 当前宝石：💎 ${profile.gems || 0}</div>
     </div>
 
     <!-- 分级成就勋章库（1:1 复刻六角徽章 2x2 卡片）-->
@@ -862,11 +863,12 @@ export function renderV9ProfileView({ course, profile, items, cards, stats, achi
         return `<div class="v14-ach-card">
           <div class="v14-hex-shield" style="--hx-grad:${b.hx}">${b.ico}</div>
           <div style="flex:1;min-width:0">
-            <div style="font-size:13px;font-weight:900;color:#0F172A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${b.name}</div>
-            <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:800;color:#64748B;margin:3px 0 4px">
-              <span style="color:${b.bar}">${pct}%</span><span>${b.cur} / ${b.target}${b.unit}</span>
+            <div style="font-size:14px;font-weight:900;color:#3B2A1A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${b.name}</div>
+            <div class="v15-ach-row">
+              <div class="v15-ach-bar"><div style="width:${pct}%;background:${b.bar}"></div></div>
+              <span>${b.cur} / ${b.target}${b.unit}</span>
             </div>
-            <div class="p-rail" style="height:7px"><div class="p-fill" style="width:${Math.max(4, pct)}%;background:${b.bar}"></div></div>
+            ${pct > 0 ? `<div style="font-size:10.5px;font-weight:900;color:${b.bar};margin-top:2px">● ${pct}%</div>` : ''}
           </div>
         </div>`;
       }).join('')}
@@ -947,6 +949,7 @@ export function renderV9ProfileView({ course, profile, items, cards, stats, achi
       <button class="d-btn d-btn-green" data-action="open-backup">📦 JSON 备份与恢复</button>
       <button class="d-btn d-btn-ghost" data-action="migrate-legacy">🔄 检查旧版 localStorage 迁移</button>
       <button class="d-btn d-btn-ghost" style="color:var(--duo-red)" data-action="reset-progress">🗑️ 重置本地进度</button>
+    </div>
     </div>
   `;
 }
