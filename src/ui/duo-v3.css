@@ -391,36 +391,126 @@ button:hover .ui-emblem, .side-blitz-card:hover .ui-emblem { transform: scale(1.
 .p-fill { height: 100%; border-radius: 999px; background: var(--duo-green); position: relative; transition: width 0.35s var(--ease-expo); }
 .p-fill::after { content: ""; position: absolute; top: 3px; left: 7px; right: 7px; height: 4px; border-radius: 999px; background: rgba(255,255,255,0.42); }
 
-/* === BRIGHT CHEERFUL HERO BANNER (多邻国元气青绿蓝!) === */
+/* === CLEAN BRIGHT DUOLINGO HERO STAGE (清爽白底不杂糅 · 波波鸟靠右 · 勋章进化槽!) === */
 .hero-banner {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(125deg, #58CC02 0%, #3AC57B 55%, #1CB0F6 100%);
-  border: none;
-  border-bottom: 5px solid #46A302;
+  background: linear-gradient(135deg, #FFFFFF 0%, #F8FCFF 68%, #EFFAE6 100%);
+  border: 2px solid var(--border);
+  border-bottom: 5px solid var(--border-dark);
   border-radius: 24px;
-  padding: 18px 20px;
+  padding: 16px 18px;
   margin-bottom: 14px;
-  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: var(--ink-900);
+}
+.hero-banner.hero-colored {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  border: none;
+  border-bottom: 5px solid rgba(0, 0, 0, 0.16);
   color: #FFFFFF;
 }
-.hero-banner h1 { margin: 5px 0 5px; font-size: 22px; font-weight: 900; color: #FFFFFF; }
-.hero-banner p { margin: 0 0 11px; font-size: 13px; font-weight: 700; color: rgba(255, 255, 255, 0.96); line-height: 1.45; }
+.hero-banner.hero-colored h1 { color: #FFFFFF; }
+.hero-banner.hero-colored p { color: rgba(255, 255, 255, 0.94); }
+.hero-banner.hero-colored .hero-lv-ribbon { background: rgba(255, 255, 255, 0.94); color: var(--ink-900); }
+
+.hero-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.hero-banner h1 { margin: 5px 0 4px; font-size: 21px; font-weight: 900; color: var(--ink-900); line-height: 1.2; }
+.hero-banner p { margin: 0 0 8px; font-size: 12.5px; font-weight: 700; color: var(--ink-500); line-height: 1.45; }
 .hero-lv-ribbon {
-  display: inline-flex; align-items: center; gap: 7px;
-  background: rgba(255, 255, 255, 0.94);
-  color: #46A302;
-  padding: 3px 12px; border-radius: 999px;
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--duo-blue-soft);
+  color: var(--duo-blue-dark);
+  padding: 3px 11px; border-radius: 999px;
   font-size: 11.5px; font-weight: 900;
 }
-.hero-xp-row { display: flex; align-items: center; gap: 9px; margin-bottom: 12px; font-size: 11.5px; font-weight: 900; color: #FFFFFF; }
-.hero-xp-row .p-rail { background: rgba(255, 255, 255, 0.32); }
-.hero-cta-row { display: flex; flex-wrap: wrap; gap: 8px; }
-@media (max-width: 620px) {
-  .hero-banner { flex-direction: column-reverse; align-items: stretch; gap: 10px; padding: 14px; }
-  .hero-banner > div:last-child { align-self: center; }
-  .hero-cta-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .hero-cta-row .d-btn { width: 100%; font-size: 12px; padding: 8px 6px; }
+.hero-xp-row { display: flex; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 900; color: var(--duo-green-dark); }
+.hero-xp-row .p-rail { background: #EBEBEB; height: 11px; }
+
+/* 波波鸟靠右进化展台 */
+.bobo-evo-stage {
+  position: relative;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 92px;
+}
+.bobo-evo-ring {
+  position: relative;
+  display: flex; align-items: center; justify-content: center;
+  padding: 4px;
+  border-radius: 50%;
+  transition: transform 0.25s var(--ease-spring), box-shadow 0.25s ease;
+}
+.bobo-evo-ring.stage-2 { background: radial-gradient(circle, rgba(28, 176, 246, 0.26), transparent 72%); box-shadow: 0 0 22px rgba(28, 176, 246, 0.28); }
+.bobo-evo-ring.stage-3 { background: radial-gradient(circle, rgba(255, 200, 0, 0.34), transparent 72%); box-shadow: 0 0 26px rgba(255, 200, 0, 0.42); }
+.bobo-evo-ring.stage-4 { background: radial-gradient(circle, rgba(255, 200, 0, 0.44), rgba(206, 130, 255, 0.28) 55%, transparent 76%); box-shadow: 0 0 30px rgba(255, 180, 0, 0.52); }
+.bobo-crown { position: absolute; top: -10px; font-size: 20px; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.18)); animation: bob 1.8s ease-in-out infinite; }
+.bobo-evo-label {
+  margin-top: 2px;
+  font-size: 10px;
+  font-weight: 900;
+  color: var(--ink-500);
+  background: #F4F4F4;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+/* 6 枚进化勋章槽（未点亮灰色 → 随课程推进逐一亮彩！） */
+.hero-medals-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  background: #F7F7F7;
+  border-radius: 16px;
+  flex-wrap: wrap;
+}
+.hero-medals-meta { font-size: 11.5px; font-weight: 900; color: var(--ink-700); white-space: nowrap; }
+.hero-medals-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.evo-medal {
+  position: relative;
+  width: 38px; height: 38px;
+  border-radius: 12px;
+  background: #EBEBEB;
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 4px;
+  transition: transform 0.16s var(--ease-spring), filter 0.2s ease, background 0.2s ease;
+}
+.evo-medal img { width: 100%; height: 100%; object-fit: contain; transition: filter 0.2s ease, opacity 0.2s ease; }
+.evo-medal.locked img { filter: grayscale(1) brightness(0.92); opacity: 0.36; }
+.evo-medal.unlocked {
+  background: #FFF9DC;
+  box-shadow: 0 3px 10px rgba(255, 190, 0, 0.32);
+}
+.evo-medal:hover { transform: scale(1.12); }
+
+.hero-cta-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 680px) {
+  .hero-banner { padding: 14px; gap: 10px; }
+  .hero-banner h1 { font-size: 18.5px; }
+  .hero-top-row { align-items: center; }
+  .bobo-evo-stage { min-width: 78px; }
+  .bobo-evo-stage .sync-avatar { width: 76px !important; height: 76px !important; }
+  .hero-cta-row { grid-template-columns: 1fr 1fr; }
+  .hero-cta-row .d-btn { width: 100%; font-size: 12px; padding: 8px 6px; min-height: 40px; }
+  .hero-medals-bar { gap: 6px; padding: 8px 10px; }
+  .evo-medal { width: 34px; height: 34px; }
+  .hero-banner.hero-colored .sync-avatar { width: 76px !important; height: 76px !important; }
 }
 
 /* Tier Pills */

@@ -758,25 +758,57 @@ function renderLearnTab(stats) {
   const xpNow = state.profile.xp || 0;
   const lvNow = Math.floor(xpNow / 100) + 1;
   const lvPct = xpNow % 100;
+  const totalGamesPts = getAllGamePoints(state.profile);
+  const evoMedals = [
+    { id: 'm1', img: './assets/ui/emblem_star.png', name: '萌芽启程', hint: '完成 1 节微课', ok: (state.profile.lessons_completed || 0) >= 1 },
+    { id: 'm2', img: './assets/ui/emblem_call.png', name: '开口破冰', hint: '完成 1 次语音通话', ok: (state.profile.calls_completed || 0) >= 1 },
+    { id: 'm3', img: './assets/ui/emblem_blitz.png', name: '连击新星', hint: '累计 150 XP 或连学 3 天', ok: xpNow >= 150 || (state.profile.best_streak || 0) >= 3 },
+    { id: 'm4', img: './assets/ui/emblem_games.png', name: '游戏达人', hint: '小游戏累计 150 分', ok: totalGamesPts >= 150 },
+    { id: 'm5', img: './assets/ui/emblem_celpe.png', name: '入籍先锋', hint: '入籍专区练熟 ≥ 3 项', ok: citDoneTotal >= 3 },
+    { id: 'm6', img: './assets/ui/emblem_box.png', name: '皇冠导师', hint: '累计 600 XP 解锁终极形态', ok: xpNow >= 600 }
+  ];
+  const litCount = evoMedals.filter(m => m.ok).length;
+  const evoStage = litCount >= 6 ? 4 : litCount >= 4 ? 3 : litCount >= 2 ? 2 : 1;
+  const evoNames = ['', '雏羽波波', '旋风波波', '领航波波', 'EX 皇冠波波'];
 
   return `
     <div class="hero-banner">
-      <div style="flex:1;min-width:0">
-        <div class="hero-lv-ribbon"><span>⚡ 训练家 Lv.${lvNow}</span><span>·</span><span>第 ${dayInfo.day} / 1,095 天</span></div>
-        <h1>波波鸟拍组已就绪！</h1>
-        <p>每课轻松学 <strong>10 新词 + 5 句话</strong> · 核心 <strong>${stats.total}</strong> 句 (${Math.ceil(stats.total / 5)}课) + 24细场景 <strong>${stats.matrixCount.toLocaleString()}</strong> 句（总计 <strong>${stats.grandTotalSentences.toLocaleString()}</strong> 句）+ <strong>${VOICE_CALLS.length}</strong> 套通话</p>
-        <div class="hero-xp-row">
-          <span>XP ${lvPct}/100</span>
-          <div class="p-rail" style="flex:1;max-width:220px"><div class="p-fill" style="width:${Math.max(4, lvPct)}%;background:#FFC800"></div></div>
+      <div class="hero-top-row">
+        <div style="flex:1;min-width:0">
+          <div class="hero-lv-ribbon"><span>Lv.${lvNow}</span><span>·</span><span>第 ${dayInfo.day} / 1,095 天</span></div>
+          <h1>${evoNames[evoStage]}已就绪！</h1>
+          <p>每课 <strong>10 新词 + 5 句</strong> · 核心 <strong>${stats.total}</strong> + 24细场景 <strong>${stats.matrixCount.toLocaleString()}</strong> = <strong>${stats.grandTotalSentences.toLocaleString()}</strong> 句</p>
+          <div class="hero-xp-row">
+            <span>XP ${lvPct}/100</span>
+            <div class="p-rail" style="flex:1;max-width:200px"><div class="p-fill" style="width:${Math.max(4, lvPct)}%;background:var(--duo-green)"></div></div>
+          </div>
         </div>
-        <div class="hero-cta-row">
-          <button class="d-btn d-btn-green d-btn-sm" style="min-height:40px;padding:8px 15px" data-action="start-quick">🚀 今日微课(5句+10词)</button>
-          <button class="d-btn d-btn-gold d-btn-sm" style="min-height:40px;padding:8px 13px" data-action="start-star-review"><img src="./assets/ui/emblem_star.png" alt="" class="ui-emblem" width="20" height="20"/>星级复习(${stats.starredCount})</button>
-          <button class="d-btn d-btn-blue d-btn-sm" style="min-height:40px;padding:8px 13px" data-action="start-speed-listen">🎧 快语听辨</button>
-          <button class="d-btn d-btn-purple d-btn-sm" style="min-height:40px;padding:8px 13px" data-action="tab" data-val="calls">📞 ${VOICE_CALLS.length}套通话</button>
+        <div class="bobo-evo-stage">
+          <div class="bobo-evo-ring stage-${evoStage}">
+            ${evoStage === 4 ? `<span class="bobo-crown">👑</span>` : ''}
+            ${renderCharacter('bobo', evoStage >= 3 ? 'cheer' : 'happy', 94)}
+          </div>
+          <span class="bobo-evo-label">${evoNames[evoStage]} · ${litCount}/6</span>
         </div>
       </div>
-      <div style="flex-shrink:0">${renderCharacter('bobo', 'cheer', 108)}</div>
+
+      <div class="hero-medals-bar">
+        <span class="hero-medals-meta">进化勋章（${litCount}/6）</span>
+        <div class="hero-medals-row">
+          ${evoMedals.map(m => `
+            <button class="evo-medal ${m.ok ? 'unlocked' : 'locked'}" data-action="toast-msg" data-msg="${m.ok ? `✅ 已点亮「${m.name}」` : `🔒 ${m.hint}即可点亮「${m.name}」`}" title="${m.name}：${m.hint}">
+              <img src="${m.img}" alt="${m.name}" width="30" height="30"/>
+            </button>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="hero-cta-row">
+        <button class="d-btn d-btn-green d-btn-sm" style="min-height:40px;padding:8px 10px" data-action="start-quick">🚀 今日微课</button>
+        <button class="d-btn d-btn-ghost d-btn-sm" style="min-height:40px;padding:8px 10px" data-action="start-star-review"><img src="./assets/ui/emblem_star.png" alt="" class="ui-emblem" width="18" height="18"/>星级(${stats.starredCount})</button>
+        <button class="d-btn d-btn-blue d-btn-sm" style="min-height:40px;padding:8px 10px" data-action="start-speed-listen">🎧 快语听辨</button>
+        <button class="d-btn d-btn-ghost d-btn-sm" style="min-height:40px;padding:8px 10px" data-action="tab" data-val="calls"><img src="./assets/ui/emblem_call.png" alt="" class="ui-emblem" width="18" height="18"/>${VOICE_CALLS.length}套通话</button>
+      </div>
     </div>
     <button class="cit-entry-card" data-action="tab" data-val="citizenship">
       <img src="./assets/ui/emblem_celpe.png" alt="Celpe-Bras" class="ui-emblem float" width="58" height="58"/>
@@ -992,7 +1024,7 @@ function renderCallsTab() {
     : VOICE_CALLS.filter(c => String(c.year) === String(state.callYearFilter));
 
   return `
-    <div class="hero-banner" style="background:linear-gradient(125deg,#CE82FF 0%,#9B5DE5 100%);border-bottom-color:#A568CC">
+    <div class="hero-banner hero-colored" style="background:linear-gradient(125deg,#CE82FF 0%,#9B5DE5 100%);border-bottom-color:#A568CC">
       <div style="flex:1">
         <div class="hero-lv-ribbon"><span>🎙️ 语音通讯室</span><span>·</span><span>${VOICE_CALLS.length} 套全场景</span></div>
         <h1>里奥拍组 · 语音通话实战</h1>
@@ -1038,7 +1070,7 @@ function renderGamesTab() {
   const rank = getGameRank(totalPts);
   const nextGap = rank.next ? rank.next.min - totalPts : 0;
   return `
-    <div class="hero-banner" style="background:linear-gradient(125deg,#FFC800 0%,#FF9600 100%);border-bottom-color:#E08600">
+    <div class="hero-banner hero-colored" style="background:linear-gradient(125deg,#FFC800 0%,#FF9600 100%);border-bottom-color:#E08600">
       <div style="flex:1">
         <div class="hero-lv-ribbon"><span>⚡ 萨米游乐场</span><span>·</span><span>5 大互动游戏</span></div>
         <h1>五款小游戏竞技场</h1>
@@ -1130,7 +1162,7 @@ function renderFurnaceTab(stats) {
   const furnaceList = state.allSentences.filter(s => state.metaMap.get(s.id)?.in_furnace);
   const starredList = state.allSentences.filter(s => (state.profile.starred_ids || []).includes(s.id));
   return `
-    <div class="hero-banner" style="background:linear-gradient(125deg,#FF9600 0%,#FF4B4B 100%);border-bottom-color:#EA2B2B">
+    <div class="hero-banner hero-colored" style="background:linear-gradient(125deg,#FF9600 0%,#FF4B4B 100%);border-bottom-color:#EA2B2B">
       <div style="flex:1">
         <div class="hero-lv-ribbon"><span>🔥 熔炼工坊</span><span>·</span><span>零惩罚温情回炉</span></div>
         <h1>米娅的回炉熔炼炉</h1>
@@ -2475,6 +2507,7 @@ function bindEvents() {
 async function handleAction(act, ds) {
   switch (act) {
     case 'tab': playSfx('tap', state.profile.sound_fx); state.activeTab = ds.val; render(); window.scrollTo({ top: 0 }); break;
+    case 'toast-msg': toast(ds.msg || ''); break;
     case 'switch-tier': state.activeTier = ds.tier; state.expandAllNodes = false; state.profile.active_tier = ds.tier; await db.saveProfile(state.profile); render(); break;
     case 'toggle-more-nodes': state.expandAllNodes = !state.expandAllNodes; render(); break;
     case 'call-year': state.callYearFilter = ds.val; render(); break;
