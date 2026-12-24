@@ -1117,7 +1117,7 @@ export function renderV8LabOverlay(lab, course, profile = {}) {
       </div>
       ${st.lines.map((l, li) => `
         <div class="v12-story-row">
-          <img src="${avas[li % 2]}" alt="${esc(l.who)}" class="v12-story-ava" width="50" height="50"/>
+          <img src="${l.ava || avas[li % 2]}" alt="${esc(l.who)}" class="v12-story-ava" width="50" height="50"/>
           <div class="v12-story-bubble">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:3px">
               <span style="font-size:11.5px;font-weight:900;color:#64748B">${esc(l.who)}</span>
