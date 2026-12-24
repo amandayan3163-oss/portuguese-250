@@ -333,6 +333,22 @@ export function renderV9StageMap({ course, year, monthIdx, expandMonth, profile,
       `;
     }).join('');
 
+    const vidDone = Boolean(profile.video_lessons_done?.[`${course.id}_vid_w1_cafe`] || profile.video_lessons_done?.vid_w1_cafe);
+    const week1VideoCard = (mObj.m === 1 && wkIdx === 0) ? `
+      <button class="vl-week-card" data-action="vl-start" data-id="vid_w1_cafe" title="开启第 1 课实景视频对话体验">
+        <div class="vl-week-thumb">
+          <span class="vl-week-live-dot">${vidDone ? '✓ 已通关' : 'LIVE'}</span>
+          <img src="./assets/video/barista_stage.png" alt="咖啡师 Arara" width="54" height="54"/>
+        </div>
+        <div class="vl-week-meta">
+          <span class="vl-week-kicker">🎬 每周实景视频课 · 第1课体验版</span>
+          <strong>☕ 咖啡馆早间点单 · 第1段</strong>
+          <small>全屏互动视频开口 · 4 轮实战 + 难度评估 + 对话复盘</small>
+        </div>
+        <span class="vl-week-cta">${vidDone ? '再练一遍' : '📹 接通'}</span>
+      </button>
+    ` : '';
+
     return `
       <div class="v11-week-banner" style="--wk-col:${wkTheme.col};--wk-bd:${wkTheme.col}44">
         <div style="min-width:0">
@@ -341,6 +357,7 @@ export function renderV9StageMap({ course, year, monthIdx, expandMonth, profile,
         </div>
         <button class="d-btn d-btn-ghost d-btn-sm" style="min-height:34px;padding:4px 10px;white-space:nowrap" data-action="${isBr ? 'start-blitz' : 'v8-start-lab'}" data-tier="${wkTheme.tier}" data-unit="${(wkIdx % 5) + 1}" data-mode="boss">🔥 50题/Boss</button>
       </div>
+      ${week1VideoCard}
       ${nodesHtml}
     `;
   }).join('');

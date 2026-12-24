@@ -135,6 +135,11 @@ import {
   renderV9ChestModal
 } from './ui/v9-screens.js';
 import {
+  createVideoLessonState,
+  matchVideoSpokenReply,
+  renderVideoLessonOverlay
+} from './ui/video-lesson.js';
+import {
   playV9Sfx,
   burstConfetti,
   floatBadge,
@@ -281,6 +286,9 @@ const state = {
   // 电话语音对话
   activeCall: null,
   callTimerId: null,
+  // V15.0 实景视频通话课程
+  activeVideoLesson: null,
+  vlAutoTimerId: null,
   // 小游戏
   matchGame: null,
   matchTimerId: null,
@@ -860,7 +868,8 @@ function render() {
 
   const widgets = renderRightWidgets(stats);
 
-  const overlay = state.v8Lab ? renderV8LabOverlay(state.v8Lab, getCourseInfo(), state.profile)
+  const overlay = state.activeVideoLesson ? renderVideoLessonOverlay(state.activeVideoLesson, (getGroqConfig().enabled && canUseMediaRecorder()) || hasSpeechRecognition())
+    : state.v8Lab ? renderV8LabOverlay(state.v8Lab, getCourseInfo(), state.profile)
     : state.session ? renderLessonOverlay()
     : state.activeCall ? renderCallOverlay()
     : state.matchGame ? renderMatchOverlay()
@@ -3911,6 +3920,210 @@ function bindEvents() {
 
 async function handleAction(act, ds) {
   if (act && act.startsWith('v8-')) { await handleV8Action(act, ds); return; }
+  if (act && act.startsWith('vl-')) {
+    const speakVlTurn = async (turn) => {
+      const vl = state.activeVideoLesson;
+      if (!vl || !turn) return;
+      vl.isSpeaking = true;
+      render();
+      try {
+        await playTextOrSentence({ text: turn.araraSpeak || turn.araraDisplay, rate: state.currentRate || 1.0, lang: vl.lang });
+      } catch (_) {}
+      if (state.activeVideoLesson !== vl) return;
+      vl.isSpeaking = false;
+      render();
+      if (turn.isClosing) {
+        clearTimeout(state.vlAutoTimerId);
+        state.vlAutoTimerId = setTimeout(() => {
+          if (state.activeVideoLesson === vl && vl.stage === 'live') {
+            vl.stage = 'feedback';
+            playV9Sfx('perfect', { enabled: state.profile.sound_fx });
+            render();
+          }
+        }, 1200);
+      }
+    };
+
+    const advanceVlTurn = async (spokenText, shouldSpeakUser = false) => {
+      const vl = state.activeVideoLesson;
+      if (!vl || vl.stage !== 'live') return;
+      const curTurn = vl.script.turns[vl.turnIdx];
+      if (!curTurn || curTurn.isClosing) return;
+      vl.isListening = false;
+      vl.showQuickPanel = false;
+      vl.liveDraft = '';
+      vl.history.push({ who: 'user', text: spokenText, speakText: spokenText });
+      playV9Sfx('perfect', { enabled: state.profile.sound_fx });
+      haptic(18);
+      if (shouldSpeakUser) {
+        try { await playTextOrSentence({ text: spokenText, rate: state.currentRate || 1.0, lang: vl.lang }); } catch (_) {}
+      }
+      if (state.activeVideoLesson !== vl) return;
+      const nextIdx = vl.turnIdx + 1;
+      const nextTurn = vl.script.turns[nextIdx];
+      if (!nextTurn) {
+        vl.stage = 'feedback';
+        render();
+        return;
+      }
+      vl.turnIdx = nextIdx;
+      vl.history.push({ who: 'arara', text: nextTurn.araraDisplay, speakText: nextTurn.araraSpeak, zh: nextTurn.araraZh });
+      render();
+      setTimeout(() => speakVlTurn(nextTurn), 220);
+    };
+
+    if (act === 'vl-start') {
+      stopPlayback(); stopRecognition(); clearTimeout(state.vlAutoTimerId);
+      state.modalDialog = null;
+      const course = getCourseInfo();
+      state.activeVideoLesson = createVideoLessonState(course);
+      playSfx('tap', state.profile.sound_fx);
+      haptic(14);
+      render();
+      const firstTurn = state.activeVideoLesson.script.turns[0];
+      setTimeout(() => speakVlTurn(firstTurn), 260);
+      return;
+    }
+    if (act === 'vl-close') {
+      stopPlayback(); stopRecognition(); clearTimeout(state.vlAutoTimerId);
+      state.activeVideoLesson = null;
+      render();
+      return;
+    }
+    if (act === 'vl-replay') {
+      const vl = state.activeVideoLesson;
+      const t = vl?.script.turns[vl.turnIdx];
+      if (t) speakVlTurn(t);
+      return;
+    }
+    if (act === 'vl-cc') {
+      const vl = state.activeVideoLesson;
+      if (!vl) return;
+      const nextMap = { orig: 'bilingual', bilingual: 'off', off: 'orig' };
+      vl.ccMode = nextMap[vl.ccMode] || 'orig';
+      playSfx('tap', state.profile.sound_fx);
+      render();
+      return;
+    }
+    if (act === 'vl-quick-reply') {
+      const vl = state.activeVideoLesson;
+      const t = vl?.script.turns[vl.turnIdx];
+      const qr = t?.quickReplies?.[Number(ds.idx)];
+      if (qr) {
+        stopRecognition();
+        await advanceVlTurn(qr.text, true);
+      }
+      return;
+    }
+    if (act === 'vl-mic') {
+      const vl = state.activeVideoLesson;
+      if (!vl || vl.stage !== 'live') return;
+      const curTurn = vl.script.turns[vl.turnIdx];
+      if (!curTurn || curTurn.isClosing) return;
+      stopPlayback();
+      vl.isSpeaking = false;
+      vl.showQuickPanel = true;
+
+      const gq = getGroqConfig();
+      if (gq.enabled && canUseMediaRecorder()) {
+        if (!vl.isListening) {
+          const started = await startGroqRecording();
+          if (!started.ok) { toast('已为你展开快捷开口句，点一下就能跟读！'); render(); return; }
+          vl.isListening = true; render(); return;
+        }
+        vl.isListening = false; render();
+        const clip = await stopGroqRecordingWithTail(450);
+        if (clip) {
+          const tr = await transcribeWithGroq({ blob: clip.blob, ext: clip.ext, bcp47Lang: vl.lang });
+          if (tr.ok && tr.text) {
+            await advanceVlTurn(tr.text, false);
+            return;
+          }
+        }
+        toast('没听清，可直接点击上方参考句开口哦'); render(); return;
+      }
+
+      if (!hasSpeechRecognition()) {
+        playSfx('tap', state.profile.sound_fx);
+        render();
+        return;
+      }
+      if (vl.isListening) {
+        stopRecognition();
+        vl.isListening = false;
+        render();
+        return;
+      }
+      vl.isListening = true;
+      render();
+      const res = await listenForSpeech({ lang: vl.lang });
+      if (state.activeVideoLesson !== vl) return;
+      vl.isListening = false;
+      if (res.transcript && res.transcript.trim()) {
+        vl.liveDraft = res.transcript.trim();
+        const ok = matchVideoSpokenReply(res.transcript, curTurn);
+        if (ok || res.transcript.trim().length >= 3) {
+          await advanceVlTurn(res.transcript.trim(), false);
+          return;
+        }
+      }
+      toast('可以直接点击上方引导句跟读，或再点一次重新说哦');
+      render();
+      return;
+    }
+    if (act === 'vl-to-feedback') {
+      const vl = state.activeVideoLesson;
+      if (!vl) return;
+      stopPlayback(); stopRecognition(); clearTimeout(state.vlAutoTimerId);
+      vl.stage = 'feedback';
+      playV9Sfx('perfect', { enabled: state.profile.sound_fx });
+      render();
+      return;
+    }
+    if (act === 'vl-pick-fb') {
+      const vl = state.activeVideoLesson;
+      if (!vl) return;
+      vl.feedbackChoice = ds.val || 'just_right';
+      playSfx('tap', state.profile.sound_fx);
+      render();
+      return;
+    }
+    if (act === 'vl-to-review') {
+      const vl = state.activeVideoLesson;
+      if (!vl) return;
+      state.profile.video_call_diff = vl.feedbackChoice;
+      await db.saveProfile(state.profile);
+      vl.stage = 'review';
+      playSfx('tap', state.profile.sound_fx);
+      render();
+      return;
+    }
+    if (act === 'vl-speak-line') {
+      const vl = state.activeVideoLesson;
+      if (!vl) return;
+      const txt = ds.text || '';
+      if (txt) playTextOrSentence({ text: txt, rate: state.currentRate || 1.0, lang: vl.lang });
+      return;
+    }
+    if (act === 'vl-finish') {
+      const vl = state.activeVideoLesson;
+      stopPlayback(); stopRecognition(); clearTimeout(state.vlAutoTimerId);
+      const cid = vl?.courseId || state.activeCourse;
+      const vidId = vl?.script?.id || 'vid_w1_cafe';
+      state.profile.video_lessons_done = state.profile.video_lessons_done || {};
+      state.profile.video_lessons_done[vidId] = true;
+      state.profile.video_lessons_done[`${cid}_${vidId}`] = true;
+      state.profile.xp = (state.profile.xp || 0) + 30;
+      state.profile.gems = (state.profile.gems || 0) + 15;
+      await db.saveProfile(state.profile);
+      state.activeVideoLesson = null;
+      playV9Sfx('level_up', { enabled: state.profile.sound_fx });
+      burstConfetti();
+      toast('🎉 视频通话第 1 课通关！+30 XP · +15 💎');
+      render();
+      return;
+    }
+  }
   if (act && act.startsWith('v11-')) {
     if (act === 'v11-bubble-hint') {
       const lab = state.v8Lab;
