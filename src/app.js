@@ -645,7 +645,7 @@ function renderLearnTab(stats) {
     const rowsHtml = visibleNodes.map((n, k) => {
       const isCur = n.stars < 3 && !pulseDone;
       if (isCur) pulseDone = true;
-      const r = 38;
+      const r = 42;
       const c = 2 * Math.PI * r;
       const off = c * (1 - n.pct / 100);
       const uTheme = UNIT_THEMES[(n.unitNo - 1 + unitBaseOffset) % UNIT_THEMES.length];
@@ -689,19 +689,24 @@ function renderLearnTab(stats) {
         <div class="side-mascot ${sideClass}">${renderCharacter(sideMascotKey, 'cheer', 68)}<span class="mascot-bubble">${mascotQuotes[k % 4]}</span></div>
       ` : '';
       const chestRow = rowInUnit === 5 ? `
-        <div class="snake-row">
+        <div class="snake-row chest-row">
           <div class="node-box off-${offs[(k + 2) % offs.length]}">
-            <button class="chest-node-btn ${chestOpened ? 'opened' : ''}" data-action="claim-unit-chest" data-key="${chestKey}">
-              <img src="./assets/ui/emblem_box.png" alt="单元宝箱" class="ui-emblem ${chestOpened ? '' : 'float'}" width="64" height="64"/>
-              <span class="chest-label">${chestOpened ? '已领取' : '单元宝箱 +20💎'}</span>
+            <button class="chest-node-btn ${chestOpened ? 'opened' : 'unopened'}" data-action="claim-unit-chest" data-key="${chestKey}" data-unit="${n.unitNo}">
+              ${chestOpened ? '' : `<span class="chest-aura"></span><span class="chest-sp sp1">✨</span><span class="chest-sp sp2">🌟</span><span class="chest-sp sp3">✨</span>`}
+              <img src="./assets/ui/emblem_box.png" alt="单元惊喜宝箱" class="ui-emblem chest-img" width="108" height="108"/>
+              <span class="chest-label">${chestOpened ? '✓ 已开启' : '🎁 惊喜宝箱 +20💎'}</span>
             </button>
           </div>
         </div>
       ` : '';
-      const ringColor = n.stars === 3 ? '#FFC800' : uTheme.color;
-      const btnBg = n.stars === 3 ? '#FFC800' : uTheme.color;
-      const btnLip = n.stars === 3 ? '#E5B400' : uTheme.deep;
-      const nodeGlyph = n.stars === 3 ? '👑' : spec.icon;
+      const isDone = n.stars === 3;
+      const isInProgress = !isDone && (n.stars > 0 || n.pct > 0);
+      const isPending = !isCur && !isDone && !isInProgress;
+      const nodeStateCls = isDone ? 'is-done' : isPending ? 'is-pending' : isCur ? 'is-current' : 'is-progress';
+      const ringColor = isDone ? '#FFC800' : isPending ? '#E5E5E5' : uTheme.color;
+      const btnBg = isDone ? '#FFC800' : isPending ? '#E5E5E5' : uTheme.color;
+      const btnLip = isDone ? '#E5B400' : isPending ? '#CECECE' : uTheme.deep;
+      const nodeGlyph = isDone ? '👑' : spec.icon;
       const btnAttrs = spec.kind === 'call' && matchedCall
         ? `data-action="start-call" data-id="${matchedCall.id}"`
         : `data-action="start-slice" data-tier="${tierObj.tier}" data-start="${n.idx}" data-len="${n.len}" data-key="${n.key}" data-lno="${n.lessonNo}"`;
@@ -710,16 +715,16 @@ function renderLearnTab(stats) {
         ${chestRow}
         <div class="snake-row">
           ${sideCardHtml}
-          <div class="node-box off-${rowOffset}">
+          <div class="node-box off-${rowOffset} ${nodeStateCls}">
             ${isCur ? `<div class="start-bubble">开始!</div>` : ''}
             <div class="ring-wrap ${isCur ? 'pulse' : ''}">
-              <svg width="92" height="92" viewBox="0 0 92 92">
-                <circle cx="46" cy="46" r="${r}" fill="none" stroke="#E5E5E5" stroke-width="6.5"/>
-                <circle cx="46" cy="46" r="${r}" fill="none" stroke="${ringColor}" stroke-width="6.5"
+              <svg width="98" height="98" viewBox="0 0 98 98">
+                <circle cx="49" cy="49" r="${r}" fill="none" stroke="#E5E5E5" stroke-width="6"/>
+                <circle cx="49" cy="49" r="${r}" fill="none" stroke="${ringColor}" stroke-width="6"
                   stroke-linecap="round" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/>
               </svg>
-              <button class="step-node" style="background:${btnBg};border-bottom-color:${btnLip}" ${btnAttrs} title="第${n.lessonNo}课 · ${spec.label}">
-                ${nodeGlyph}
+              <button class="step-node" style="--node-bg:${btnBg};--node-lip:${btnLip}" ${btnAttrs} title="第${n.lessonNo}课 · ${spec.label}${isPending ? '（未完成，点击可提前学）' : ''}">
+                <span class="node-glyph">${nodeGlyph}</span>
               </button>
             </div>
             <div class="node-stars">${starStr}</div>
@@ -2417,6 +2422,24 @@ function renderUnitGuideOverlay() {
 
 function renderModal() {
   const { type, payload } = state.modalDialog;
+  if (type === 'chest_reveal') {
+    const { unitNo, gems, shards, xp } = payload;
+    return `<div class="modal-bg" data-action="close-modal-bg"><div class="modal-card chest-modal">
+      <span class="c-tag" style="background:#FFC800;color:#5C4300">🎉 单元惊喜宝箱 · 第 ${unitNo} 单元</span>
+      <div class="chest-modal-stage">
+        <span class="chest-modal-rays"></span>
+        <img src="./assets/ui/emblem_box.png" alt="惊喜宝箱" class="ui-emblem chest-modal-img" width="128" height="128"/>
+      </div>
+      <h2 style="margin:0 0 6px;font-size:24px;color:var(--ink-900)">开出大宝藏啦！</h2>
+      <div class="chest-reward-row">
+        <span class="chest-reward-pill gem">💎 +${gems} 宝石</span>
+        <span class="chest-reward-pill shard">✨ +${shards} 词魂</span>
+        <span class="chest-reward-pill xp">⚡ +${xp} XP</span>
+      </div>
+      <p style="font-size:12.5px;color:var(--ink-500);font-weight:700;margin:8px 0 16px">继续推进微课，下一个转角还有更大的惊喜宝箱！</p>
+      <button class="d-btn d-btn-gold" data-action="close-modal">太棒了，收下奖励！</button>
+    </div></div>`;
+  }
   if (type === 'gacha_reveal') {
     const { card, rarityMeta, isNew, bonusGems, bonusShards } = payload;
     return `<div class="modal-bg" data-action="close-modal-bg"><div class="modal-card" style="text-align:center">
@@ -2544,10 +2567,12 @@ async function handleAction(act, ds) {
       if (state.profile.unit_chests[ds.key]) { toast('这个单元宝箱已经领过啦！'); break; }
       state.profile.unit_chests[ds.key] = true;
       state.profile.gems = (state.profile.gems || 0) + 20;
+      state.profile.xp = (state.profile.xp || 0) + 15;
+      state.profile.today_xp = (state.profile.today_xp || 0) + 15;
       state.items.soul_shards = (state.items.soul_shards || 0) + 10;
       await Promise.all([db.saveProfile(state.profile), db.saveItems(state.items)]);
       playSfx('combo', state.profile.sound_fx);
-      toast('🎉 单元宝箱已开启！+20 💎 · +10 词魂');
+      state.modalDialog = { type: 'chest_reveal', payload: { unitNo: ds.unit || '?', gems: 20, shards: 10, xp: 15 } };
       render(); break;
     }
     case 'pwa-install': await handlePwaInstall(); break;
