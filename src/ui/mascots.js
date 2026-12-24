@@ -3,14 +3,14 @@
  * - bobo: 波波鸟（无边框透明全身立绘）
  * - sami: 萨米金狮猴（无边框透明全身立绘）
  * - leo : 里奥树蛙（无边框透明全身立绘）
- * - mia : 米娅小虎猫（柔光羽化圆形融底，无方框；待生图额度恢复后可直换 mia_cutout.png）
+ * - mia : 米娅小虎猫（无边框透明半身立绘）
  */
 
 const META = {
   bobo: { label: '波波鸟', src: './assets/avatars/bobo_cutout.png', cutout: true, emoji: '🦜' },
   sami: { label: '萨米', src: './assets/avatars/sami_cutout.png', cutout: true, emoji: '🐒' },
   leo:  { label: '里奥', src: './assets/avatars/leo_cutout.png', cutout: true, emoji: '🐸' },
-  mia:  { label: '米娅', src: './assets/avatars/mia.jpg', cutout: false, emoji: '🐱' }
+  mia:  { label: '米娅', src: './assets/avatars/mia_cutout.png', cutout: true, emoji: '🐱' }
 };
 
 export function renderCharacter(name = 'bobo', mood = 'happy', size = 80) {

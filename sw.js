@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'pt250-v4.9.2';
+const CACHE_VERSION = 'pt250-v4.9.3';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -14,6 +14,7 @@ const SHELL_ASSETS = [
   './assets/avatars/bobo_cutout.png',
   './assets/avatars/sami_cutout.png',
   './assets/avatars/leo_cutout.png',
+  './assets/avatars/mia_cutout.png',
   './assets/ui/emblem_blitz.png',
   './assets/ui/emblem_celpe.png',
   './assets/ui/emblem_call.png',
