@@ -24,7 +24,7 @@ export function renderV8ArcadeHub(course) {
   const items = [
     { id: 'boss', ico: '⚔️', name: 'VS Boss 战', sub: '血条对决不规则动词', bg: '#FFF5E8', bd: '#F7DEC1', lip: '#DFAC69', ink: '#6E3D0F' },
     { id: 'cat_bubble', ico: '🫧', name: '词义泡泡消消乐', sub: '11语言单字分类点泡', bg: '#EBF6FD', bd: '#C6E4F7', lip: '#7EBDE4', ink: '#1B5E86' },
-    { id: 'particle_bubble', ico: '💠', name: '虚词/助词泡泡', sub: '带括注区分代词助词', bg: '#F4EFFD', bd: '#DDD0F6', lip: '#B69CE6', ink: '#5C3A92' },
+    { id: 'particle_bubble', ico: '💠', name: '虚词/助词泡泡', sub: '带括注区分代词助词', bg: '#EBF6FD', bd: '#C6E4F7', lip: '#7EBDE4', ink: '#0369A1' },
     { id: 'flashcard', ico: '🃏', name: '翻转记忆闪卡', sub: '叠层卡片·没记住入回炉', bg: '#EDF9E7', bd: '#C4E8B6', lip: '#8CD170', ink: '#256430' },
     { id: 'spell', ico: '✏️', name: '逐字母缺口拼写', sub: '听音补齐元音与词尾', bg: '#FFF7E3', bd: '#F5DFAA', lip: '#DEC06A', ink: '#7A5408' },
     { id: 'false_friend', ico: '⚡', name: '极速正误判', sub: '小心假朋友词陷阱！', bg: '#FFF0F0', bd: '#F6CECE', lip: '#DF9595', ink: '#7D2C2C' },
@@ -36,11 +36,11 @@ export function renderV8ArcadeHub(course) {
     { id: 'contraction', ico: '🧩', name: '介词缩合公式', sub: 'em + o = no · de + a', bg: '#E8F6FE', bd: '#BCE2FA', lip: '#74BFEA', ink: '#1B5E86' },
     { id: 'balance', ico: '⚖️', name: '性数一致平衡天平', sub: '词尾配平 & 被动 se', bg: '#EDF9E7', bd: '#C4E8B6', lip: '#8CD170', ink: '#256430' },
     { id: 'spot_error', ico: '🔎', name: '句子找茬改错', sub: '点出错误变位或搭配', bg: '#FFF0F0', bd: '#F6CECE', lip: '#DF9595', ink: '#7D2C2C' },
-    { id: 'maze', ico: '🏆', name: 'SVG 路径迷宫', sub: '找出正确出口连线通关', bg: '#F8EFFD', bd: '#E5CEF8', lip: '#C39CE6', ink: '#6A2E91' },
-    { id: 'hex_conj', ico: '🐝', name: '蜂巢不规则变位', sub: '六边形攻克 ir / ser', bg: '#FFF7E3', bd: '#F5DFAA', lip: '#DEC06A', ink: '#7A5408' },
-    { id: 'conj_lab', ico: '🧪', name: '动词变位实验室', sub: '词尾/反转/双胞胎/陷阱', bg: '#F4EFFD', bd: '#DDD0F6', lip: '#B69CE6', ink: '#5C3A92' },
-    { id: 'gram_flip', ico: '🗂️', name: '语法规则翻牌表', sub: '2×2 冠词/缩合/词尾卡', bg: '#EBF6FD', bd: '#C6E4F7', lip: '#7EBDE4', ink: '#1B5E86' },
-    { id: 'rhythm', ico: '🎵', name: '110 BPM 节拍跟读', sub: 'Web Audio 真合成节拍', bg: '#F8EFFD', bd: '#E5CEF8', lip: '#C39CE6', ink: '#6A2E91' },
+    { id: 'maze', ico: '🏆', name: 'SVG 路径迷宫', sub: '找出正确出口连线通关', bg: '#FFF7E3', bd: '#F5DFAA', lip: '#DEC06A', ink: '#92400E' },
+    { id: 'hex_conj', ico: '🐝', name: '蜂巢不规则变位', sub: '六边形攻克 ir / ser', bg: '#FFF4E6', bd: '#F7DEC1', lip: '#DFAC69', ink: '#9A3412' },
+    { id: 'conj_lab', ico: '🧪', name: '动词变位实验室', sub: '词尾/反转/双胞胎/陷阱', bg: '#EBF6FD', bd: '#C6E4F7', lip: '#7EBDE4', ink: '#0369A1' },
+    { id: 'gram_flip', ico: '🗂️', name: '语法规则翻牌表', sub: '2×2 冠词/缩合/词尾卡', bg: '#EDF9E7', bd: '#C4E8B6', lip: '#8CD170', ink: '#166534' },
+    { id: 'rhythm', ico: '🎵', name: '110 BPM 节拍跟读', sub: 'Web Audio 真合成节拍', bg: '#EAF8F5', bd: '#C0E7DF', lip: '#73C4B5', ink: '#0F766E' },
     { id: 'verb_matrix', ico: '🔲', name: '3×3 变位矩阵', sub: '一屏紧凑过去时配对', bg: '#EAF8F5', bd: '#C0E7DF', lip: '#73C4B5', ink: '#1B665A' }
   ];
   return `
@@ -271,13 +271,19 @@ export function renderV8LabOverlay(lab, course) {
 
   if (lab.done) {
     body = `
-      <div style="text-align:center;padding:18px 8px">
-        <img src="./assets/avatars/parrot_trophy.png" alt="Arara 冠军" width="118" height="118" style="width:118px;height:118px;object-fit:contain"/>
-        <h2 style="margin:6px 0 4px;font-size:24px;color:#166534">挑战完成！太棒啦！</h2>
-        <div class="xp-bill-row" style="max-width:320px;margin:10px auto"><span>答对 / 完成</span><strong>${lab.score} 题</strong></div>
-        <div class="xp-bill-row" style="max-width:320px;margin:0 auto"><span>基础 + 连击奖励</span><strong style="color:#0369A1">+${lab.xpEarned} XP</strong></div>
-        <div class="xp-bill-row" style="max-width:320px;margin:0 auto 14px"><span>宝石奖励</span><strong style="color:#B45309">+${lab.gemsEarned} 💎</strong></div>
-        <button class="d-btn d-btn-green" style="width:100%;max-width:320px" data-action="v8-close-lab">收下奖励并返回 →</button>
+      <div class="v9-victory-card" style="margin:auto 0">
+        <div class="v9-sunburst-bg"></div>
+        <div class="v9-ribbon-pill" style="margin-bottom:8px">🏆 DESAFIO CONCLUÍDO · 挑战达成</div>
+        <div style="position:relative;z-index:2;margin:6px 0">
+          <img src="./assets/avatars/parrot_trophy.png" alt="Arara 冠军" width="122" height="122" style="width:122px;height:122px;object-fit:contain"/>
+        </div>
+        <h2 style="position:relative;z-index:2;margin:4px 0 10px;font-size:24px;color:#0F172A">挑战完成！太棒啦！</h2>
+        <div class="profile-kpi-grid" style="position:relative;z-index:2;margin:0 0 12px">
+          <div class="kpi-card" style="background:#EFF8FF;border-color:#BAE6FD;justify-content:center"><div><strong style="color:#0284C7">⚡ +${lab.xpEarned} XP</strong><span>获得经验</span></div></div>
+          <div class="kpi-card" style="background:#FFFBEB;border-color:#FDE68A;justify-content:center"><div><strong style="color:#D97706">💎 +${lab.gemsEarned}</strong><span>宝石奖励</span></div></div>
+        </div>
+        <div style="position:relative;z-index:2;font-size:12.5px;font-weight:800;color:#475569;margin-bottom:14px">本次答对 / 完成：<b>${lab.score} 题</b></div>
+        <button class="d-btn d-btn-green" style="position:relative;z-index:2;width:100%" data-action="v8-close-lab">收下奖励并返回 →</button>
       </div>`;
   } else if (lab.mode === 'flashcard') {
     const item = lab.items[lab.idx];
@@ -334,7 +340,7 @@ export function renderV8LabOverlay(lab, course) {
     const p = lab.items[0];
     body = `
       <div class="w-card" style="text-align:center">
-        <span class="c-tag" style="background:#F4EFFD;color:#5C3A92">${esc(p.title)}</span>
+        <span class="c-tag" style="background:#E8F6FE;color:#0369A1">${esc(p.title)}</span>
         <h2 style="margin:10px 0 4px">${esc(p.sent)}</h2>
         <div style="color:#64748B;font-size:13px;font-weight:700">${esc(p.zh)}</div>
       </div>
@@ -427,7 +433,7 @@ export function renderV8LabOverlay(lab, course) {
   } else if (lab.mode === 'timeline') {
     const item = lab.items[lab.idx];
     const tracks = [
-      { id: 'past', ico: '⏮️', title: '过去 Passado', sub: '昨天、以前发生的事', col: '#6366F1', bg: '#EEF2FF', bd: '#C7D2FE', ink: '#3730A3' },
+      { id: 'past', ico: '⏮️', title: '过去 Passado', sub: '昨天、以前发生的事', col: '#0284C7', bg: '#E8F6FE', bd: '#93D5FB', ink: '#0369A1' },
       { id: 'present', ico: '▶️', title: '现在 Presente', sub: '现在、经常发生的事', col: '#58CC02', bg: '#EDF9E7', bd: '#BBF7D0', ink: '#166534' },
       { id: 'future', ico: '⏭️', title: '将来 Futuro', sub: '明天、未来计划的事', col: '#F59E0B', bg: '#FFFBEB', bd: '#FDE68A', ink: '#92400E' }
     ];
@@ -456,7 +462,7 @@ export function renderV8LabOverlay(lab, course) {
         <div class="boss-side">
           <img src="./assets/avatars/parrot_boss_robot.png" alt="紫冠齿轮 Boss" width="84" height="84" style="width:84px;height:84px;object-fit:contain;filter:drop-shadow(0 6px 10px rgba(109,40,217,0.22))"/>
           <div class="boss-hp-bar"><div class="boss-hp-fill" style="width:${bossPct}%"></div></div>
-          <div style="font-size:11px;font-weight:900;color:#6D28D9">BOSS ${lab.bossHp}/100 ${lab.lastDmg ? `<span class="boss-dmg">-${lab.lastDmg}!</span>` : ''}</div>
+          <div style="font-size:11px;font-weight:900;color:#DC2626">BOSS ${lab.bossHp}/100 ${lab.lastDmg ? `<span class="boss-dmg">-${lab.lastDmg}!</span>` : ''}</div>
         </div>
       </div>
       <div class="w-card" style="text-align:center;margin-bottom:10px">
@@ -505,8 +511,12 @@ export function renderV8LabOverlay(lab, course) {
   } else if (lab.mode === 'spot_error') {
     const item = lab.items[lab.idx];
     body = `
-      <h3 style="text-align:center;margin:6px 0">找出并点击句子中错误的一个词</h3>
-      <div style="text-align:center;font-size:13px;color:#64748B;margin-bottom:14px">原意：「${esc(item.zh)}」</div>
+      <h2 style="text-align:center;margin:4px 0 4px;font-size:20px;color:#0F172A">找出并点击句子中错误的一个词</h2>
+      <div style="text-align:center;font-size:13px;color:#64748B;font-weight:800;margin-bottom:10px">中文原意：「${esc(item.zh)}」</div>
+      <div style="display:flex;align-items:center;gap:10px;justify-content:center;margin-bottom:12px">
+        <img src="./assets/avatars/parrot_s8_doctor.png" alt="诊断绿鹦鹉" width="70" height="70" style="width:70px;height:70px;object-fit:contain"/>
+        <div class="w-card" style="padding:10px 13px;font-size:13px;font-weight:900;color:#1E293B">火眼金睛！注意动词变位和搭配哦~</div>
+      </div>
       <div class="w-bank" style="margin:14px 0">
         ${item.tokens.map((t, i) => `<button class="w-tile ${lab.picked === i ? (i === item.badIdx ? 'placed' : '') : ''}" style="${lab.picked === i && i === item.badIdx ? 'background:#FEE2E2;border-color:#EF4444;color:#991B1B' : ''}" data-action="v8-spot-pick" data-idx="${i}">${esc(t)}</button>`).join('')}
       </div>
@@ -514,7 +524,7 @@ export function renderV8LabOverlay(lab, course) {
   } else if (lab.mode === 'maze') {
     const item = lab.items[lab.idx];
     body = `
-      <div style="text-align:center;margin-bottom:8px"><span class="c-tag" style="background:#F8EFFD;color:#6A2E91">${esc(item.tag)}</span></div>
+      <div style="text-align:center;margin-bottom:8px"><span class="c-tag" style="background:#FFF7E3;color:#92400E">${esc(item.tag)}</span></div>
       <div class="maze-box">
         <div class="maze-node">${renderCharacter('arara', 'happy', 44)}<div>${esc(item.start)}</div></div>
         <div class="maze-paths">
@@ -536,7 +546,7 @@ export function renderV8LabOverlay(lab, course) {
     const q = lab.items[lab.idx];
     body = `
       <div class="w-card" style="text-align:center;margin-bottom:10px">
-        <span class="c-tag" style="background:#F4EFFD;color:#5C3A92">${esc(q.tag)}</span>
+        <span class="c-tag" style="background:#E8F6FE;color:#0369A1">${esc(q.tag)}</span>
         <h2 style="margin:8px 0 4px">${esc(q.prompt)}</h2>
         <div style="font-size:12.5px;color:#B45309;font-weight:800">${esc(q.stemHint)}</div>
       </div>
@@ -565,10 +575,10 @@ export function renderV8LabOverlay(lab, course) {
       ${lab.feedback ? `<div class="w-card" style="background:${lab.feedback.ok ? '#EDF9E7' : '#FFEEEE'};margin-top:10px;font-weight:800">${esc(lab.feedback.msg)}</div><button class="d-btn d-btn-green" style="width:100%;margin-top:8px" data-action="v8-lab-next">继续故事 →</button>` : ''}`;
   } else if (lab.mode === 'rhythm') {
     const item = lab.items[lab.idx];
-    const colors = ['#58CC02', '#1CB0F6', '#A568CC', '#EC4899'];
+    const colors = ['#58CC02', '#1CB0F6', '#FF9600', '#10B981'];
     body = `
       <div class="w-card" style="text-align:center">
-        <span class="c-tag" style="background:#F8EFFD;color:#6A2E91">🎵 节拍节奏挑战 · ${lab.bpm} BPM</span>
+        <span class="c-tag" style="background:#EAF8F5;color:#0F766E">🎵 节拍节奏挑战 · ${lab.bpm} BPM</span>
         <h2 style="margin:10px 0 4px">${esc(item.pt_br)}</h2>
         <div style="font-size:13px;color:#64748B">${esc(item.zh)}</div>
         <div class="rhythm-beats">
@@ -581,19 +591,22 @@ export function renderV8LabOverlay(lab, course) {
         </div>
       </div>
       <div class="grid-2" style="margin-top:12px">
-        <button class="d-btn d-btn-purple" data-action="v8-rhythm-toggle">${lab.running ? '⏸ 暂停节拍' : '▶ 开始节拍'}</button>
+        <button class="d-btn d-btn-orange" data-action="v8-rhythm-toggle">${lab.running ? '⏸ 暂停节拍' : '▶ 开始节拍'}</button>
         <button class="d-btn d-btn-blue" data-action="speak-text" data-lang="${esc(course.ttsLang)}" data-text="${esc(item.pt_br)}">🔊 示范朗读</button>
       </div>
       <button class="d-btn d-btn-green" style="width:100%;margin-top:10px" data-action="v8-lab-next">跟读完成，下一句 →</button>`;
   }
 
   return `
-    <div class="lesson-overlay">
+    <div class="lesson-overlay" style="background:#FFFFFF">
       <div class="lesson-frame">
-        <div class="lesson-top">
-          <button class="btn-icon" data-action="v8-close-lab" aria-label="退出">✕</button>
-          <div class="p-rail" style="flex:1"><div class="p-fill" style="width:${pct}%;background:#58CC02"></div></div>
-          <span style="font-size:13px;font-weight:900;color:#475569">${Math.min(lab.idx + 1, lab.total)}/${lab.total}</span>
+        <div class="v10-overlay-top">
+          <button class="v10-close-btn" data-action="v8-close-lab" aria-label="退出">✕</button>
+          <div class="v10-prog-wrap">
+            <div class="p-rail" style="flex:1"><div class="p-fill" style="width:${pct}%;background:#58CC02"></div></div>
+            <span class="v10-prog-pill">⭐ ${Math.min(lab.idx + 1, lab.total)}/${lab.total}</span>
+          </div>
+          <span style="font-size:12.5px;font-weight:900;color:#0284C7;white-space:nowrap">⚡ ${lab.score * 10}</span>
         </div>
         <div class="lesson-body" style="padding-bottom:28px">${body}</div>
       </div>

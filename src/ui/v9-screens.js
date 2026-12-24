@@ -15,8 +15,8 @@ export const V9_TEN_STAGES = [
   { n: 2, tier: 'T1', short: '美食', title: '第 2 阶段：美食点餐与集市采买', sub: '美食文化', cta: '开始点单 🍽️', col: '#FF9600', deep: '#DB7E00', ring: 'rgba(255,150,0,0.34)', ambient: 'radial-gradient(circle at 50% 0%, #FFF7ED 0%, #FFFFFF 68%)', xp: 18, propL: '🥐', propR: '☕', chest: '美食宝箱', chestImg: './assets/avatars/parrot_chest_gold.png', end: '美食终点测验', mascotImg: './assets/avatars/parrot_s2_chef.png', mascotName: '主厨 Arara', buddy: 'megaphone', cheer: 'Que delícia! 点杯拿铁配牛角包吧！', sceneIdxs: [4, 5, 6, 7], enSubs: ['Delivery', 'Market', 'Shopping', 'Time'] },
   { n: 3, tier: 'T2', short: '出行', title: '第 3 阶段：城市出行与交通路线', sub: '出行指南', cta: '去乘车 🚇', col: '#1CB0F6', deep: '#1899D6', ring: 'rgba(28,176,246,0.34)', ambient: 'radial-gradient(circle at 50% 0%, #F0F9FF 0%, #FFFFFF 68%)', xp: 20, propL: '🚏', propR: '✈️', chest: '交通宝箱', chestImg: './assets/avatars/parrot_chest_blue.png', end: '出行终点测验', mascotImg: './assets/avatars/parrot_s3_travel.png', mascotName: '领航 Arara', buddy: 'speaker', cheer: 'Boa viagem! 戴上护目镜出发探索！', sceneIdxs: [8, 9, 10, 11], enSubs: ['Weather', 'Directions', 'Transit', 'Airport'] },
   { n: 4, tier: 'T2', short: '度假', title: '第 4 阶段：酒店入住与海滩度假', sub: '度假休闲', cta: '去冲浪 🏄', col: '#10B981', deep: '#059669', ring: 'rgba(16,185,129,0.34)', ambient: 'radial-gradient(circle at 50% 0%, #ECFDF5 0%, #FFFFFF 68%)', xp: 22, propL: '🌴', propR: '🏄', chest: '海滩宝箱', chestImg: './assets/avatars/parrot_chest_gold.png', end: '度假终点测验', mascotImg: './assets/avatars/parrot_s4_surf.png', mascotName: '冲浪 Arara', buddy: 'party', cheer: 'Tudo joia! 戴上墨镜去里约海滩！', sceneIdxs: [12, 30, 31, 38], enSubs: ['Hotel', 'Beach', 'Cooking', 'Photos'] },
-  { n: 5, tier: 'T2', short: '居家', title: '第 5 阶段：购物集市与居家生活', sub: '日常生活', cta: '去购物 🛍️', col: '#C026D3', deep: '#9333EA', ring: 'rgba(192,38,211,0.34)', ambient: 'radial-gradient(circle at 50% 0%, #FAF5FF 0%, #FFFFFF 68%)', xp: 25, propL: '🛒', propR: '🏡', chest: '购物宝箱', chestImg: './assets/avatars/parrot_chest_purple.png', end: '居家终点测验', mascotImg: './assets/avatars/parrot_s5_shop.png', mascotName: '逛街 Arara', buddy: 'megaphone', cheer: 'Mãos à obra! 采购居家全搞定！', sceneIdxs: [13, 14, 27, 28], enSubs: ['Home', 'Repair', 'Laundry', 'Moving'] },
-  { n: 6, tier: 'T3', short: '娱乐', title: '第 6 阶段：社交聚会与桑巴音乐', sub: '文化艺术', cta: '去跳舞 💃', col: '#8B5CF6', deep: '#6D28D9', ring: 'rgba(139,92,246,0.34)', ambient: 'radial-gradient(circle at 50% 0%, #F5F3FF 0%, #FFFFFF 68%)', xp: 28, propL: '🎸', propR: '🎵', chest: '音乐宝箱', chestImg: './assets/avatars/parrot_chest_purple.png', end: '音乐终点测验', mascotImg: './assets/avatars/parrot_s6_samba.png', mascotName: '桑巴 Arara', buddy: 'party', cheer: 'Viva o samba! 跟着节拍嗨起来！', sceneIdxs: [21, 22, 23, 37], enSubs: ['Emotion', 'Social', 'Music', 'Party'] },
+  { n: 5, tier: 'T2', short: '居家', title: '第 5 阶段：购物集市与居家生活', sub: '日常生活', cta: '去购物 🛍️', col: '#EC4899', deep: '#DB2777', ring: 'rgba(236,72,153,0.34)', ambient: 'radial-gradient(circle at 50% 0%, #FDF2F8 0%, #FFFFFF 68%)', xp: 25, propL: '🛒', propR: '🏡', chest: '购物宝箱', chestImg: './assets/avatars/parrot_chest_purple.png', end: '居家终点测验', mascotImg: './assets/avatars/parrot_s5_shop.png', mascotName: '逛街 Arara', buddy: 'megaphone', cheer: 'Mãos à obra! 采购居家全搞定！', sceneIdxs: [13, 14, 27, 28], enSubs: ['Home', 'Repair', 'Laundry', 'Moving'] },
+  { n: 6, tier: 'T3', short: '娱乐', title: '第 6 阶段：社交聚会与桑巴音乐', sub: '文化艺术', cta: '去跳舞 💃', col: '#0284C7', deep: '#0369A1', ring: 'rgba(2,132,199,0.34)', ambient: 'radial-gradient(circle at 50% 0%, #F0F9FF 0%, #FFFFFF 68%)', xp: 28, propL: '🎸', propR: '🎵', chest: '音乐宝箱', chestImg: './assets/avatars/parrot_chest_blue.png', end: '音乐终点测验', mascotImg: './assets/avatars/parrot_s6_samba.png', mascotName: '桑巴 Arara', buddy: 'party', cheer: 'Viva o samba! 跟着节拍嗨起来！', sceneIdxs: [21, 22, 23, 37], enSubs: ['Emotion', 'Social', 'Music', 'Party'] },
   { n: 7, tier: 'T3', short: '职场', title: '第 7 阶段：工作职场与商务交流', sub: '职场商务', cta: '入职场 💼', col: '#2563EB', deep: '#1D4ED8', ring: 'rgba(37,99,235,0.34)', ambient: 'radial-gradient(circle at 50% 0%, #EFF6FF 0%, #FFFFFF 68%)', xp: 30, propL: '💻', propR: '📋', chest: '职场宝箱', chestImg: './assets/avatars/parrot_chest_blue.png', end: '职场终点测验', mascotImg: './assets/avatars/parrot_s7_biz.png', mascotName: '精英 Arara', buddy: 'teacher', cheer: 'Sucesso total! 职场会议自信发言！', sceneIdxs: [19, 20, 32, 33], enSubs: ['Phone', 'Work', 'Tech', 'Study'] },
   { n: 8, tier: 'T3', short: '健康', title: '第 8 阶段：医疗健康与应急求助', sub: '健康生活', cta: '看医生 🏥', col: '#059669', deep: '#047857', ring: 'rgba(5,150,105,0.34)', ambient: 'radial-gradient(circle at 50% 0%, #ECFDF5 0%, #FFFFFF 68%)', xp: 32, propL: '🩺', propR: '💊', chest: '健康宝箱', chestImg: './assets/avatars/parrot_chest_med.png', end: '健康终点测验', mascotImg: './assets/avatars/parrot_s8_doctor.png', mascotName: '医师 Arara', buddy: 'speaker', cheer: 'Saúde em primeiro lugar! 应急不慌张！', sceneIdxs: [16, 24, 25, 35], enSubs: ['Health', 'Gym', 'Pets', 'Emergency'] },
   { n: 9, tier: 'T4', short: '定居', title: '第 9 阶段：租房定居与银行开户', sub: '定居生活', cta: '看房子 🔑', col: '#65A30D', deep: '#4D7C0F', ring: 'rgba(101,163,13,0.34)', ambient: 'radial-gradient(circle at 50% 0%, #F7FEE7 0%, #FFFFFF 68%)', xp: 35, propL: '🔑', propR: '🏦', chest: '定居宝箱', chestImg: './assets/avatars/parrot_chest_gold.png', end: '定居终点测验', mascotImg: './assets/avatars/parrot_s9_home.png', mascotName: '定居 Arara', buddy: 'megaphone', cheer: 'Tudo certo! 租房开户一把罩！', sceneIdxs: [15, 17, 29, 36], enSubs: ['Bank', 'Booking', 'Driving', 'Rights'] },
@@ -258,7 +258,7 @@ export function renderV9GamesHub({ course, profile, gameGroup, totalPts, rank })
       { act: 'v8-start-lab', val: 'price_listen', ico: '💵', badge: '货币小票', name: '听音选金额价格', desc: 'R$ / $ / € / ¥ / ฿ 生活高频数字听辨！', bg: '#EFF8E8', bd: '#CCE6B8', lip: '#8CC068', ink: '#32631F' },
       { act: 'v8-start-lab', val: 'pic_quiz', ico: '🖼️', badge: '点卡播音', name: '看图选词', desc: '2×2 图像直连词义，绕过翻译弯路！', bg: '#EBF6FD', bd: '#C6E4F7', lip: '#7EBDE4', ink: '#1B5E86' },
       { act: 'v8-start-lab', val: 'spell', ico: '✏️', badge: '字母缺口', name: '逐字母缺口拼写', desc: '听音补全易错元音与阴阳性词尾！', bg: '#FFF7E3', bd: '#F5DFAA', lip: '#DEC06A', ink: '#7A5408' },
-      { act: 'v8-start-lab', val: 'rhythm', ico: '🎵', badge: '110 BPM', name: '节拍节奏跟读', desc: 'Web Audio 实时节拍器练出自然流利语速！', bg: '#F8EFFD', bd: '#E5CEF8', lip: '#C39CE6', ink: '#6A2E91' },
+      { act: 'v8-start-lab', val: 'rhythm', ico: '🎵', badge: '110 BPM', name: '节拍节奏跟读', desc: 'Web Audio 实时节拍器练出自然流利语速！', bg: '#EAF8F5', bd: '#C0E7DF', lip: '#73C4B5', ink: '#0F766E' },
       { act: 'v8-start-lab', val: 'mini_story', ico: '📖', badge: '对话改编', name: '迷你故事阅读填空', desc: '由 40 套真实通话剧本生成的上下文填空！', bg: '#FFF4E6', bd: '#F7DEC1', lip: '#DFB178', ink: '#8C4F16' },
       { act: 'start-bubble', val: '', ico: '🫧', badge: `最高 ${profile.bubble_best || 0}`, name: '泡泡词序冲刺', desc: '按正确语序戳破飘浮泡泡拼完整句！', bg: '#E8F6FE', bd: '#BCE2FA', lip: '#74BFEA', ink: '#1B5E86' },
       { act: 'start-cloze', val: '', ico: '🎯', badge: `最高 ${profile.cloze_best || 0}`, name: '地道填空狙击', desc: '抠出核心实词，4 选 1 精准狙击补位！', bg: '#FFF0F0', bd: '#F6CECE', lip: '#DF9595', ink: '#7D2C2C' }
@@ -270,14 +270,14 @@ export function renderV9GamesHub({ course, profile, gameGroup, totalPts, rank })
       { act: 'v8-start-lab', val: 'contraction', ico: '🧩', badge: '公式拼图', name: '介词缩合公式', desc: 'em+o=no / de+a=da / por+o=pelo！', bg: '#E8F6FE', bd: '#BCE2FA', lip: '#74BFEA', ink: '#1B5E86' },
       { act: 'v8-start-lab', val: 'spot_error', ico: '🔎', badge: '火眼金睛', name: '句子找茬改错', desc: '点出句子中错误变位或搭配并秒懂原因！', bg: '#FFF0F0', bd: '#F6CECE', lip: '#DF9595', ink: '#7D2C2C' },
       { act: 'v8-start-lab', val: 'false_friend', ico: '⚡', badge: '防陷阱', name: '极速正误判', desc: '专治假朋友词（Puxar=拉≠推 / Parentes=亲戚）！', bg: '#FFF4E6', bd: '#F7DEC1', lip: '#DFAC69', ink: '#6E3D0F' },
-      { act: 'v8-start-lab', val: 'particle_bubble', ico: '💠', badge: '带括注泡', name: '虚词/助词泡泡', desc: '葡语间接宾语 lhe / 日语助词 を / 韩语 를！', bg: '#F4EFFD', bd: '#DDD0F6', lip: '#B69CE6', ink: '#5C3A92' },
-      { act: 'v8-start-lab', val: 'gram_flip', ico: '🗂️', badge: '2×2速查', name: '语法规则翻牌表', desc: '翻面速记定/不定冠词、缩合与变位词尾！', bg: '#EBF6FD', bd: '#C6E4F7', lip: '#7EBDE4', ink: '#1B5E86' }
+      { act: 'v8-start-lab', val: 'particle_bubble', ico: '💠', badge: '带括注泡', name: '虚词/助词泡泡', desc: '葡语间接宾语 lhe / 日语助词 を / 韩语 를！', bg: '#EBF6FD', bd: '#C6E4F7', lip: '#7EBDE4', ink: '#0369A1' },
+      { act: 'v8-start-lab', val: 'gram_flip', ico: '🗂️', badge: '2×2速查', name: '语法规则翻牌表', desc: '翻面速记定/不定冠词、缩合与变位词尾！', bg: '#EDF9E7', bd: '#C4E8B6', lip: '#8CD170', ink: '#166534' }
     ],
     verbs: [
-      { act: 'v8-start-lab', val: 'maze', ico: '🏆', badge: 'SVG 迷宫', name: '路径迷宫连线', desc: '条件式 falaríamos & 否定强引力词闯迷宫！', bg: '#F8EFFD', bd: '#E5CEF8', lip: '#C39CE6', ink: '#6A2E91' },
-      { act: 'v8-start-lab', val: 'hex_conj', ico: '🐝', badge: '六边形', name: '蜂巢不规则变位', desc: '六边形蜂巢棋盘专门攻克 ir / ser！', bg: '#FFF7E3', bd: '#F5DFAA', lip: '#DEC06A', ink: '#7A5408' },
-      { act: 'v8-start-lab', val: 'verb_matrix', ico: '🔲', badge: '一屏矩阵', name: '3×3 变位矩阵配对', desc: '紧凑九宫格攻克过去完成时词尾！', bg: '#EAF8F5', bd: '#C0E7DF', lip: '#73C4B5', ink: '#1B665A' },
-      { act: 'v8-start-lab', val: 'conj_lab', ico: '🧪', badge: '14项全套', name: '动词变位实验室', desc: '词根拼尾/元音反转/双胞胎 ver·vir/错词免疫！', bg: '#F4EFFD', bd: '#DDD0F6', lip: '#B69CE6', ink: '#5C3A92' }
+      { act: 'v8-start-lab', val: 'maze', ico: '🏆', badge: 'SVG 迷宫', name: '路径迷宫连线', desc: '条件式 falaríamos & 否定强引力词闯迷宫！', bg: '#FFF7E3', bd: '#F5DFAA', lip: '#DEC06A', ink: '#92400E' },
+      { act: 'v8-start-lab', val: 'hex_conj', ico: '🐝', badge: '六边形', name: '蜂巢不规则变位', desc: '六边形蜂巢棋盘专门攻克 ir / ser！', bg: '#FFF4E6', bd: '#F7DEC1', lip: '#DFAC69', ink: '#9A3412' },
+      { act: 'v8-start-lab', val: 'verb_matrix', ico: '🔲', badge: '一屏矩阵', name: '3×3 变位矩阵配对', desc: '紧凑九宫格攻克过去完成时词尾！', bg: '#EAF8F5', bd: '#C0E7DF', lip: '#73C4B5', ink: '#0F766E' },
+      { act: 'v8-start-lab', val: 'conj_lab', ico: '🧪', badge: '14项全套', name: '动词变位实验室', desc: '词根拼尾/元音反转/双胞胎 ver·vir/错词免疫！', bg: '#EBF6FD', bd: '#C6E4F7', lip: '#7EBDE4', ink: '#0369A1' }
     ]
   };
 
@@ -380,7 +380,7 @@ export function renderV9FurnaceHub({ course, isBr, subTab, wrongLog, errFilterSc
         ${shop.map(item => `
           <div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1.5px solid #F1F5F9">
             <div><strong>${item.icon} ${esc(item.title)}</strong><div style="font-size:11.5px;color:#64748B;font-weight:700">${esc(item.desc)}</div></div>
-            <button class="d-btn d-btn-purple d-btn-sm" data-action="buy-furnace" data-id="${item.id}" ${(items.soul_shards || 0) >= item.cost ? '' : 'disabled'}>✨ ${item.cost}</button>
+            <button class="d-btn d-btn-gold d-btn-sm" data-action="buy-furnace" data-id="${item.id}" ${(items.soul_shards || 0) >= item.cost ? '' : 'disabled'}>✨ ${item.cost}</button>
           </div>
         `).join('')}
         <div style="display:flex;justify-content:space-between;align-items:center;padding-top:9px">
@@ -406,24 +406,31 @@ export function renderV9FurnaceHub({ course, isBr, subTab, wrongLog, errFilterSc
       <button class="v9-stage-pill ${sub === 'errors' ? 'active' : ''}" style="--st-col:#FF4B4B;--st-deep:#D93636" data-action="v9-furnace-sub" data-val="errors">📕 错题本 (${langErrs.length})</button>
       <button class="v9-stage-pill ${sub === 'dict' ? 'active' : ''}" style="--st-col:#FF9600;--st-deep:#DB7E00" data-action="v9-furnace-sub" data-val="dict">📖 查词复习 (${dfList.length})</button>
       ${isBr ? `<button class="v9-stage-pill ${sub === 'smelt' ? 'active' : ''}" style="--st-col:#58CC02;--st-deep:#46A302" data-action="v9-furnace-sub" data-val="smelt">🔥 熔炼/星标 (${furnaceList.length})</button>` : ''}
-      <button class="v9-stage-pill ${sub === 'shop' ? 'active' : ''}" style="--st-col:#A855F7;--st-deep:#8B35E0" data-action="v9-furnace-sub" data-val="shop">🏪 词魂铺 (✨${items.soul_shards || 0})</button>
+      <button class="v9-stage-pill ${sub === 'shop' ? 'active' : ''}" style="--st-col:#F59E0B;--st-deep:#D97706" data-action="v9-furnace-sub" data-val="shop">🏪 词魂铺 (✨${items.soul_shards || 0})</button>
     </div>
 
     ${inner}
   `;
 }
 
-export function renderV9CallOverlay(ac, hasRec, formatClockFn) {
+export function renderV9CallOverlay(ac, hasRec, formatClockFn, profile = {}) {
   const turn = ac.call.turns[ac.turnIdx];
   const gq = getGroqConfig();
   const pct = Math.min(100, Math.round(((ac.turnIdx + (ac.finished ? 1 : 0)) / Math.max(1, ac.call.turns.length)) * 100));
   return `
     <div class="lesson-overlay" style="background:#FFFFFF">
       <div class="v9-call-sheet">
-        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
-          <button class="d-btn d-btn-ghost d-btn-sm" data-action="end-call">✕</button>
-          <div class="p-rail" style="flex:1"><div class="p-fill" style="width:${pct}%;background:#58CC02"></div></div>
-          <span id="call-clock" style="font-size:12px;font-weight:900;color:#64748B">${formatClockFn(ac.seconds)}</span>
+        <div class="v10-overlay-top" style="padding:0 0 10px;margin-bottom:10px">
+          <button class="v10-close-btn" data-action="end-call" aria-label="结束通话">✕</button>
+          <div class="v10-prog-wrap">
+            <div class="p-rail" style="flex:1"><div class="p-fill" style="width:${pct}%;background:#58CC02"></div></div>
+            <span class="v10-prog-pill">${Math.min(ac.turnIdx + 1, ac.call.turns.length)}/${ac.call.turns.length}</span>
+          </div>
+          <div class="v10-mini-hud">
+            <span style="color:#F97316">🔥 ${profile.streak_days || 0}</span>
+            <span style="color:#0EA5E9">💎 ${profile.gems || 0}</span>
+            <span id="call-clock" style="color:#64748B;font-size:11.5px">${formatClockFn(ac.seconds)}</span>
+          </div>
         </div>
 
         <div class="v9-ctx-strip">
@@ -606,7 +613,7 @@ export function renderV9ProfileView({ course, profile, items, cards, stats, achi
     <div class="w-card" style="margin-bottom:14px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
         <strong style="font-size:15px">🎁 街头盲盒 & 巴西文化图鉴</strong>
-        <button class="d-btn d-btn-purple d-btn-sm" data-action="open-box" ${items.blind_boxes > 0 ? '' : 'disabled'}>开盲盒 (${items.blind_boxes || 0})</button>
+        <button class="d-btn d-btn-gold d-btn-sm" data-action="open-box" ${items.blind_boxes > 0 ? '' : 'disabled'}>开盲盒 (${items.blind_boxes || 0})</button>
       </div>
       <div class="grid-3">
         ${collectibleCards.slice(0, 6).map(c => {
@@ -713,7 +720,7 @@ export function renderV9VictoryCard({ ses, acc, isBlitz, prevBest }) {
       </div>
       <div class="grid-2" style="position:relative;z-index:2">
         <button class="d-btn d-btn-green" data-action="close-lesson">继续前进 →</button>
-        ${wrongCnt > 0 ? `<button class="d-btn d-btn-orange" data-action="v8-review-wrong">回顾错题 (${wrongCnt})</button>` : `<button class="d-btn d-btn-purple" data-action="finish-open-box">去开盲盒 🎁</button>`}
+        ${wrongCnt > 0 ? `<button class="d-btn d-btn-orange" data-action="v8-review-wrong">回顾错题 (${wrongCnt})</button>` : `<button class="d-btn d-btn-gold" data-action="finish-open-box">去开盲盒 🎁</button>`}
       </div>
     </div>
   `;

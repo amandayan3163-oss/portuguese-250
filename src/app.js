@@ -831,11 +831,11 @@ function renderRightWidgets(stats) {
         <div style="display:flex;align-items:center;gap:11px;margin-bottom:9px">
           ${renderAraraPose('./assets/avatars/parrot_megaphone.png', 56, 'Arara 通话')}
           <div>
-            <strong style="font-size:14.5px;display:flex;align-items:center;gap:5px;color:#7C3AED">📞 Arara 陪你打实战电话</strong>
+            <strong style="font-size:14.5px;display:flex;align-items:center;gap:5px;color:#0284C7">📞 Arara 陪你打实战电话</strong>
             <span style="font-size:11.5px;font-weight:700;color:var(--ink-500)">${VOICE_CALLS.length} 套真实巴西生活对话</span>
           </div>
         </div>
-        <button class="d-btn d-btn-purple d-btn-sm" style="width:100%" data-action="start-call" data-id="call_cafe">立即接通：咖啡馆点单</button>
+        <button class="d-btn d-btn-blue d-btn-sm" style="width:100%" data-action="start-call" data-id="call_cafe">立即接通：咖啡馆点单</button>
       </div>
 
       <div class="w-card" style="background:#FFFFFF;border-color:#E5E5E5">
@@ -855,7 +855,7 @@ function renderRightWidgets(stats) {
       <div class="w-card">
         <strong style="font-size:14px;display:block;margin-bottom:4px">🗓️ 三年计划 · 第 ${dayInfo.day} / 1,095 天</strong>
         <div style="font-size:12px;font-weight:700;color:var(--ink-500);margin-bottom:7px">第 ${dayInfo.year} 年 · 本月主题：${esc(dayInfo.monthTitle)}</div>
-        <div class="p-rail"><div class="p-fill" style="width:${Math.max(2, Math.round((dayInfo.day / 1095) * 100))}%;background:var(--duo-purple)"></div></div>
+        <div class="p-rail"><div class="p-fill" style="width:${Math.max(2, Math.round((dayInfo.day / 1095) * 100))}%;background:#58CC02"></div></div>
       </div>
     </aside>
   `;
@@ -1437,7 +1437,7 @@ function renderCitizenshipTab() {
         </div>
         <div class="cit-card ${done ? 'mastered' : ''}">
           <div class="cit-card-top">
-            <span class="c-tag" style="background:var(--duo-purple-soft);color:var(--duo-purple-dark)">笔试模板</span>
+            <span class="c-tag" style="background:#E8F6FE;color:#0369A1">笔试模板</span>
             <button class="cit-done-btn ${done ? 'done' : ''}" data-action="cit-toggle-done" data-bucket="writing" data-id="${activeW.id}">${done ? '✓ 已练熟' : '标记练熟'}</button>
           </div>
           <h3 style="margin:0 0 4px;font-size:18px">${esc(activeW.title_zh)}</h3>
@@ -1494,27 +1494,20 @@ function renderCitizenshipTab() {
   }
 
   return `
-    <div class="cit-hero" style="display:flex;flex-direction:column;gap:8px">
+    <div class="v9-stage-hero" style="--st-col:#10B981;--st-deep:#059669;--st-ring:rgba(16,185,129,0.38);flex-direction:column;align-items:stretch;gap:10px">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
         <div style="flex:1;min-width:0">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-            <span class="cit-entry-badge">${BR_FLAG_SVG} Naturalização · 目标 Intermediário+</span>
-            <button class="d-btn d-btn-ghost d-btn-sm" style="min-height:30px;padding:3px 10px" data-action="tab" data-val="learn">← 返回地图</button>
-          </div>
-          <h1>${BR_FLAG_SVG} 巴西入籍专区 · Celpe-Bras</h1>
-          <p style="margin-bottom:4px">独立分片数据（不混入日常句库），复用纯 pt-BR 三档语速音频引擎，离线可用、自动纳入 JSON 备份。</p>
+          <div class="v9-stage-hero-kicker">${BR_FLAG_SVG}<span>Naturalização · 目标 Intermediário+ · 总进度 ${pct}%</span></div>
+          <h1>巴西入籍专区 · Celpe-Bras</h1>
+          <div class="v9-stage-hero-sub">口试 ${oralDone}/${oralTot} · 议题 ${topicDone}/${topicTot} · 写作 ${writeDone}/${writeTot} · 盲听 ${listenDone}/${listenTot}</div>
         </div>
-        <img src="./assets/avatars/parrot_s10_grad.png" alt="Celpe-Bras" width="84" height="84" style="width:84px;height:84px;object-fit:contain;display:block"/>
+        <img src="./assets/avatars/parrot_s10_grad.png" alt="Celpe-Bras" width="84" height="84" style="width:84px;height:84px;object-fit:contain;flex-shrink:0"/>
       </div>
-      <div class="cit-prog-pills">
-        <span class="cit-prog-pill">口试 ${oralDone}/${oralTot}</span>
-        <span class="cit-prog-pill">议题 ${topicDone}/${topicTot}</span>
-        <span class="cit-prog-pill">模板 ${writeDone}/${writeTot}</span>
-        <span class="cit-prog-pill">听写 ${listenDone}/${listenTot}</span>
-        <span class="cit-prog-pill" style="background:#FFF3C4;color:#7A5700;border-color:#F0D882">总进度 ${pct}%</span>
+      <div class="p-rail" style="background:rgba(255,255,255,0.28)"><div class="p-fill" style="width:${Math.max(4, pct)}%;background:#FDE047"></div></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+        <div class="speed-pills" style="margin-top:0">${ratePills}</div>
+        <button class="v9-hero-cta" style="padding:7px 12px;font-size:12px" data-action="tab" data-val="learn">← 返回地图</button>
       </div>
-      <div class="p-rail" style="margin-bottom:9px;background:#DCEFE2"><div class="p-fill" style="width:${Math.max(2, pct)}%;background:#63BE72"></div></div>
-      <div class="speed-pills" style="margin-top:0"><span style="font-size:11.5px;font-weight:800;color:#41634E;align-self:center">语速：</span>${ratePills}</div>
     </div>
     <div class="cit-sub-tabs">
       <button class="cit-tab-btn ${state.citSub === 'oral' ? 'active' : ''}" data-action="cit-sub" data-val="oral">🗣️ 口试破冰 (${oralDone}/${oralTot})</button>
@@ -1539,7 +1532,7 @@ function renderCallsTab() {
     : list.filter(c => String(c.year) === String(state.callYearFilter));
 
   return `
-    <div class="v9-stage-hero" style="--st-col:#8B5CF6;--st-deep:#6D28D9;--st-ring:rgba(139,92,246,0.38)">
+    <div class="v9-stage-hero" style="--st-col:#1CB0F6;--st-deep:#0284C7;--st-ring:rgba(28,176,246,0.38)">
       <div style="flex:1;min-width:0">
         <div class="v9-stage-hero-kicker">${course.flag}<span>${course.fullLabel} · 语音通讯室 · ${list.length} 套实景</span></div>
         <h1>${course.fullLabel} · 语音通话实战</h1>
@@ -1549,36 +1542,41 @@ function renderCallsTab() {
         ${renderAraraPose('./assets/avatars/parrot_megaphone.png', 86, '通话绿鹦鹉')}
       </button>
     </div>
-    ${isBr ? `<div class="chip-row">
-      <button class="f-chip ${state.callYearFilter === 'all' ? 'active' : ''}" data-action="call-year" data-val="all">全部 (${list.length})</button>
-      <button class="f-chip ${state.callYearFilter === '1' ? 'active' : ''}" data-action="call-year" data-val="1">第1年 生存 (${y1})</button>
-      <button class="f-chip ${state.callYearFilter === '2' ? 'active' : ''}" data-action="call-year" data-val="2">第2年 职场生活 (${y2})</button>
-      <button class="f-chip ${state.callYearFilter === '3' ? 'active' : ''}" data-action="call-year" data-val="3">第3年 社交文化 (${y3})</button>
+    ${isBr ? `<div class="v9-stage-strip">
+      <button class="v9-stage-pill ${state.callYearFilter === 'all' ? 'active' : ''}" style="--st-col:#1CB0F6;--st-deep:#1899D6" data-action="call-year" data-val="all">全部 (${list.length})</button>
+      <button class="v9-stage-pill ${state.callYearFilter === '1' ? 'active' : ''}" style="--st-col:#58CC02;--st-deep:#46A302" data-action="call-year" data-val="1">第1年 生存 (${y1})</button>
+      <button class="v9-stage-pill ${state.callYearFilter === '2' ? 'active' : ''}" style="--st-col:#0284C7;--st-deep:#0369A1" data-action="call-year" data-val="2">第2年 职场生活 (${y2})</button>
+      <button class="v9-stage-pill ${state.callYearFilter === '3' ? 'active' : ''}" style="--st-col:#FF9600;--st-deep:#DB7E00" data-action="call-year" data-val="3">第3年 社交文化 (${y3})</button>
     </div>` : ''}
     <div class="calls-grid">
-      ${shown.map(call => `
-        <div class="call-card">
-          <div class="call-card-head">
-            ${renderCharacter(call.mascot, 'happy', 58)}
-            <div>
-              <div style="font-size:16px;font-weight:900">${call.icon} ${esc(call.title)}</div>
-              <div style="font-size:12px;font-weight:700;color:var(--ink-500)">${esc(call.partner)} · ${esc(call.sceneTag)}</div>
+      ${shown.map(call => {
+        const yCol = call.year === 3 ? '#FF9600' : call.year === 2 ? '#1CB0F6' : '#58CC02';
+        const yBg = call.year === 3 ? '#FFF7E3' : call.year === 2 ? '#E8F6FE' : '#EDF9E7';
+        const yInk = call.year === 3 ? '#92400E' : call.year === 2 ? '#0369A1' : '#166534';
+        return `
+        <div class="v10-call-card" style="--call-col:${yCol}">
+          <div class="v10-call-top-bar"></div>
+          <div class="v10-call-body">
+            <div style="display:flex;align-items:center;gap:11px">
+              ${renderCharacter(call.mascot, 'happy', 56)}
+              <div style="min-width:0;flex:1">
+                <div style="font-size:15.5px;font-weight:900;color:#0F172A">${call.icon} ${esc(call.title)}</div>
+                <div style="font-size:12px;font-weight:700;color:#64748B;margin-top:2px">${esc(call.partner)} · ${esc(call.sceneTag)}</div>
+              </div>
+            </div>
+            <div class="call-badge-row">
+              <span class="c-tag" style="background:${yBg};color:${yInk}">Y${call.year || 1} · ${call.level}</span>
+              <span class="c-tag" style="background:#F1F5F9;color:#475569">${call.turns.length} 轮对话</span>
+              <span class="c-tag" style="background:#F1F5F9;color:#475569">⏱ ${esc(call.duration)}</span>
+            </div>
+            <div style="display:flex;gap:7px">
+              <button class="d-btn d-btn-blue d-btn-sm" style="flex:1;min-height:42px" data-action="start-call" data-id="${call.id}">📞 拨通对话</button>
+              <button class="d-btn d-btn-ghost d-btn-sm" style="min-height:42px;padding:0 12px" data-action="v8-call-story" data-id="${call.id}" title="以迷你故事阅读填空方式练习本套剧本">📖 故事</button>
             </div>
           </div>
-          <div class="call-badge-row">
-            <span class="c-tag" style="background:var(--duo-purple-soft);color:var(--duo-purple-dark)">Y${call.year || 1}</span>
-            <span class="c-tag" style="background:var(--duo-green-tint);color:var(--duo-green-dark)">${call.level}</span>
-            <span class="c-tag">${call.turns.length} 轮对话</span>
-            <span class="c-tag">⏱ ${esc(call.duration)}</span>
-          </div>
-          <div style="display:flex;gap:7px">
-            <button class="d-btn d-btn-sm" style="flex:1;min-height:42px;background:${call.color};color:#fff;border-bottom:4px solid ${call.deep}" data-action="start-call" data-id="${call.id}">
-              📞 拨通对话
-            </button>
-            <button class="d-btn d-btn-ghost d-btn-sm" style="min-height:42px;padding:0 11px" data-action="v8-call-story" data-id="${call.id}" title="以迷你故事阅读填空方式练习本套剧本">📖 故事</button>
-          </div>
         </div>
-      `).join('')}
+      `;
+      }).join('')}
     </div>
   `;
 }
@@ -2014,18 +2012,21 @@ function renderBankTab(stats) {
         <span style="font-size:12.5px;font-weight:800;color:var(--ink-500)">44 大多邻国细场景 · 总容量 <b>${stats.matrixCount.toLocaleString()}</b> 句（总句库 <b>${stats.grandTotalSentences.toLocaleString()}</b>）</span>
         <div style="display:flex;gap:6px">
           <button class="d-btn d-btn-green d-btn-sm" data-action="start-matrix">🚀 练这场景6题</button>
-          <button class="d-btn d-btn-purple d-btn-sm" data-action="shuffle-matrix">🎲 换一批</button>
+          <button class="d-btn d-btn-blue d-btn-sm" data-action="shuffle-matrix">🎲 换一批</button>
         </div>
       </div>
       <div class="chip-row">${sceneChips}</div>
       <div class="grid-2">${state.matrixPreview.map(s => `
-        <div class="w-card">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-            <span class="c-tag c-tag-scene" style="background:#F3EEFC;color:#5C3A92">${esc(fineSceneLabel(s.scene))} · ${s.register}</span>
-            <button class="spk-flat-btn" data-action="speak-text" data-text="${esc(s.pt_br)}" title="朗读">${SPEAKER_SVG}</button>
+        <div class="v9-bank-card">
+          <div class="v9-bank-strip" style="--stripe-col:${SCENE_STRIPE_COLORS[s.scene] || '#1CB0F6'}">${FINE_SCENE_MAP[s.scene]?.icon || '✨'}</div>
+          <div class="v9-bank-body">
+            <span class="c-tag" style="background:#E8F6FE;color:#0369A1;margin-bottom:3px">${esc(fineSceneLabel(s.scene))} · ${s.register}</span>
+            <div style="font-size:14.5px;font-weight:900;color:#0F172A">${renderClickableWords(s.pt_br, 'pt-BR')}</div>
+            <div style="font-size:12.5px;font-weight:700;color:#64748B;margin-top:2px">${esc(s.zh)}</div>
           </div>
-          <div style="font-size:14.5px;font-weight:900;margin:5px 0 2px">${esc(s.pt_br)}</div>
-          <div style="font-size:12.5px;font-weight:700;color:var(--ink-500)">${esc(s.zh)}</div>
+          <div class="v9-bank-spk-wrap">
+            <button class="v9-gold-spk" data-action="speak-text" data-text="${esc(s.pt_br)}" title="朗读">${SPEAKER_SVG}</button>
+          </div>
         </div>
       `).join('')}</div>
     `;
@@ -2293,7 +2294,7 @@ function formatClock(sec) {
 }
 
 function renderCallOverlay() {
-  return renderV9CallOverlay(state.activeCall, hasSpeechRecognition(), formatClock);
+  return renderV9CallOverlay(state.activeCall, hasSpeechRecognition(), formatClock, state.profile);
 }
 
 function renderLegacyCallOverlayUnused() {
@@ -2412,24 +2413,27 @@ async function finishMatchGame() {
 function renderMatchOverlay() {
   const g = state.matchGame;
   return `
-    <div class="lesson-overlay" style="background:linear-gradient(180deg,#FFF5E6,#FFFFFF)">
-      <div class="lesson-frame" style="padding:16px">
-        <div class="lesson-top" style="padding:0 0 10px">
-          <button class="d-btn d-btn-ghost d-btn-sm" data-action="close-game">✕</button>
-          <div style="flex:1;text-align:center;font-size:18px;font-weight:900;color:var(--duo-orange-dark)">⚡ 速配连连看</div>
-          <span class="st-chip fire">⏱ <span id="match-time">${Math.ceil(g.timeLeft)}</span>s</span>
+    <div class="lesson-overlay" style="background:#FFFFFF">
+      <div class="lesson-frame" style="padding:0">
+        <div class="v10-overlay-top">
+          <button class="v10-close-btn" data-action="close-game" aria-label="退出">✕</button>
+          <div style="flex:1;display:flex;justify-content:center"><span class="v10-game-pill" style="--gp-bg:#FFF7ED;--gp-bd:#FDBA74;--gp-ink:#C2410C">⚡ 速配连连看</span></div>
+          <span class="v10-prog-pill" style="background:#FEF2F2;border-color:#FCA5A5;color:#DC2626">⏱ <span id="match-time">${Math.ceil(g.timeLeft)}</span>s</span>
         </div>
-        <div class="stats-strip" style="margin-bottom:10px">
+        <div style="padding:12px 16px;flex:1;display:flex;flex-direction:column;gap:10px;overflow-y:auto">
+        <div class="stats-strip">
           <span class="st-chip star">得分 ${g.score}</span>
           <span class="st-chip fire">🔥 连击 ${g.combo}</span>
           <span class="st-chip gem">配对 ${g.matches}</span>
         </div>
         ${g.finished ? `
-          <div class="w-card" style="text-align:center;margin:auto 0;padding:28px 18px">
-            ${renderCharacter('sami', 'cheer', 96)}
-            <h2 style="margin:8px 0 4px">时间到！得分 ${g.score}</h2>
-            <p style="font-weight:700;color:var(--ink-500)">最高连击 ${g.maxCombo} · 已累计总分 ${state.profile.match_total}</p>
-            <div class="grid-2" style="margin-top:16px">
+          <div class="v9-victory-card" style="margin:auto 0">
+            <div class="v9-sunburst-bg"></div>
+            <div class="v9-ribbon-pill" style="margin-bottom:8px">⚡ 速配结算</div>
+            <div style="position:relative;z-index:2;margin:6px 0">${renderAraraPose('./assets/avatars/parrot_trophy.png', 118, 'Arara 结算')}</div>
+            <h2 style="position:relative;z-index:2;margin:4px 0 4px;font-size:26px">得分 ${g.score} 分！</h2>
+            <p style="position:relative;z-index:2;font-weight:800;color:#64748B;margin:0 0 14px">最高连击 ${g.maxCombo} · 累计总分 ${state.profile.match_total}</p>
+            <div class="grid-2" style="position:relative;z-index:2">
               <button class="d-btn d-btn-orange" data-action="start-match">再来一局</button>
               <button class="d-btn d-btn-ghost" data-action="close-game">返回</button>
             </div>
@@ -2447,8 +2451,9 @@ function renderMatchOverlay() {
               `).join('')}
             </div>
           </div>
-          <div style="text-align:center;font-size:12.5px;font-weight:800;color:var(--ink-500)">配对成功立刻补位并加时 +1.5 秒，连击触发最高 ×4 倍率！</div>
+          <div style="text-align:center;font-size:12.5px;font-weight:800;color:#64748B">配对成功立刻补位并加时 +1.5 秒，连击触发最高 ×4 倍率！</div>
         `}
+        </div>
       </div>
     </div>
   `;
@@ -2496,36 +2501,39 @@ function renderBubbleOverlay() {
   const g = state.bubbleGame;
   const round = g.rounds[g.roundIdx];
   return `
-    <div class="lesson-overlay" style="background:linear-gradient(180deg,#EBF8FF,#FFFFFF)">
-      <div class="lesson-frame" style="padding:16px">
-        <div class="lesson-top" style="padding:0 0 10px">
-          <button class="d-btn d-btn-ghost d-btn-sm" data-action="close-game">✕</button>
-          <div style="flex:1;text-align:center;font-size:18px;font-weight:900;color:var(--duo-blue-dark)">🫧 泡泡词序冲刺</div>
-          <span class="st-chip fire">⏱ <span id="bubble-time">${g.timeLeft}</span>s</span>
+    <div class="lesson-overlay" style="background:#FFFFFF">
+      <div class="lesson-frame" style="padding:0">
+        <div class="v10-overlay-top">
+          <button class="v10-close-btn" data-action="close-game" aria-label="退出">✕</button>
+          <div style="flex:1;display:flex;justify-content:center"><span class="v10-game-pill" style="--gp-bg:#E8F6FE;--gp-bd:#93D5FB;--gp-ink:#0369A1">🫧 泡泡词序冲刺</span></div>
+          <span class="v10-prog-pill" style="background:#FEF2F2;border-color:#FCA5A5;color:#DC2626">⏱ <span id="bubble-time">${g.timeLeft}</span>s</span>
         </div>
-        <div class="stats-strip" style="margin-bottom:10px">
+        <div style="padding:12px 16px;flex:1;display:flex;flex-direction:column;gap:10px;overflow-y:auto">
+        <div class="stats-strip">
           <span class="st-chip star">得分 ${g.score}</span>
           <span class="st-chip fire">🔥 连击 ${g.combo}</span>
           <span class="st-chip gem">关 ${Math.min(g.roundIdx + 1, g.rounds.length)}/${g.rounds.length}</span>
         </div>
         ${g.finished ? `
-          <div class="w-card" style="text-align:center;margin:auto 0;padding:28px 18px">
-            ${renderCharacter('sami', 'cheer', 96)}
-            <h2 style="margin:8px 0 4px">通关结算！得分 ${g.score}</h2>
-            <p style="font-weight:700;color:var(--ink-500)">集星 ${g.stars} 颗 · 累计总分 ${state.profile.bubble_total}</p>
-            <div class="grid-2" style="margin-top:16px">
+          <div class="v9-victory-card" style="margin:auto 0">
+            <div class="v9-sunburst-bg"></div>
+            <div class="v9-ribbon-pill" style="margin-bottom:8px">🫧 泡泡冲刺通关</div>
+            <div style="position:relative;z-index:2;margin:6px 0">${renderAraraPose('./assets/avatars/parrot_victory.png', 118, 'Arara 通关')}</div>
+            <h2 style="position:relative;z-index:2;margin:4px 0 4px;font-size:26px">得分 ${g.score} 分！</h2>
+            <p style="position:relative;z-index:2;font-weight:800;color:#64748B;margin:0 0 14px">集星 ${g.stars} 颗 · 累计总分 ${state.profile.bubble_total}</p>
+            <div class="grid-2" style="position:relative;z-index:2">
               <button class="d-btn d-btn-blue" data-action="start-bubble">再来一局</button>
               <button class="d-btn d-btn-ghost" data-action="close-game">返回</button>
             </div>
           </div>
         ` : `
           <div class="w-card" style="text-align:center">
-            <div style="font-size:12px;font-weight:800;color:var(--ink-500)">按顺序戳破泡泡拼出这句葡语：</div>
-            <div style="font-size:20px;font-weight:900;margin:4px 0 8px">${esc(round.sentence.zh)}</div>
+            <div style="font-size:12px;font-weight:800;color:#64748B">按正确语序戳破泡泡拼出完整句子：</div>
+            <div style="font-size:20px;font-weight:900;color:#0F172A;margin:4px 0 8px">${esc(round.sentence.zh)}</div>
             <div style="min-height:36px;display:flex;flex-wrap:wrap;justify-content:center;gap:6px">
               ${round.targetTokens.map((t, i) => i < round.cursor
-                ? `<span class="c-tag" style="background:var(--duo-green-soft);color:var(--duo-green-dark);font-size:14px">${esc(t)}</span>`
-                : `<span class="c-tag" style="font-size:14px">___</span>`).join('')}
+                ? `<span class="c-tag" style="background:#ECFDF5;color:#166534;font-size:14px">${esc(t)}</span>`
+                : `<span class="slot-ghost">空位</span>`).join('')}
             </div>
           </div>
           <div class="bubble-arena">
@@ -2535,6 +2543,7 @@ function renderBubbleOverlay() {
             `).join('')}
           </div>
         `}
+        </div>
       </div>
     </div>
   `;
@@ -2607,42 +2616,49 @@ function renderFlashOverlay() {
   const g = state.flashGame;
   const r = g.rounds[g.roundIdx];
   return `
-    <div class="lesson-overlay" style="background:#ECFDF5">
-      <div class="lesson-frame" style="padding:16px">
-        <div class="lesson-top" style="padding:0 0 10px">
-          <button class="d-btn d-btn-ghost d-btn-sm" data-action="close-game">✕</button>
-          <div style="flex:1;text-align:center;font-size:17px;font-weight:900;color:#FEF08A">🎧 听音秒杀抢答</div>
-          <span class="st-chip fire">⏱ <span id="flash-time">${Math.ceil(g.roundTimeLeft)}</span>s</span>
+    <div class="lesson-overlay" style="background:#FFFFFF">
+      <div class="lesson-frame" style="padding:0">
+        <div class="v10-overlay-top">
+          <button class="v10-close-btn" data-action="close-game" aria-label="退出">✕</button>
+          <div style="flex:1;display:flex;justify-content:center"><span class="v10-game-pill" style="--gp-bg:#ECFDF5;--gp-bd:#86EFAC;--gp-ink:#166534">🎧 听音秒杀抢答</span></div>
+          <span class="v10-prog-pill" style="background:#FEF2F2;border-color:#FCA5A5;color:#DC2626">⏱ <span id="flash-time">${Math.ceil(g.roundTimeLeft)}</span>s</span>
         </div>
-        <div class="stats-strip" style="margin-bottom:10px">
+        <div style="padding:12px 16px;flex:1;display:flex;flex-direction:column;gap:10px;overflow-y:auto">
+        <div class="stats-strip">
           <span class="st-chip star">得分 ${g.score}</span>
           <span class="st-chip fire">🔥 连击 ${g.combo}</span>
           <span class="st-chip gem">题 ${Math.min(g.roundIdx + 1, g.rounds.length)}/${g.rounds.length}</span>
         </div>
         ${g.finished ? `
-          <div class="w-card" style="text-align:center;margin:auto 0;padding:28px 18px">
-            ${renderCharacter('leo', 'cheer', 96)}
-            <h2 style="margin:8px 0 4px">听音结算！得分 ${g.score}</h2>
-            <p style="font-weight:800;color:var(--ink-500)">命中 ${g.hits}/${g.rounds.length} · 最高连击 ${g.maxCombo} · 累计 ${state.profile.flash_total}</p>
-            <div class="grid-2" style="margin-top:16px">
-              <button class="d-btn d-btn-teal" data-action="start-flash">再来一局</button>
+          <div class="v9-victory-card" style="margin:auto 0">
+            <div class="v9-sunburst-bg"></div>
+            <div class="v9-ribbon-pill" style="margin-bottom:8px">🎧 听音抢答结算</div>
+            <div style="position:relative;z-index:2;margin:6px 0">${renderAraraPose('./assets/avatars/parrot_speaker.png', 118, 'Arara 结算')}</div>
+            <h2 style="position:relative;z-index:2;margin:4px 0 4px;font-size:26px">得分 ${g.score} 分！</h2>
+            <p style="position:relative;z-index:2;font-weight:800;color:#64748B;margin:0 0 14px">命中 ${g.hits}/${g.rounds.length} · 最高连击 ${g.maxCombo} · 累计 ${state.profile.flash_total}</p>
+            <div class="grid-2" style="position:relative;z-index:2">
+              <button class="d-btn d-btn-green" data-action="start-flash">再来一局</button>
               <button class="d-btn d-btn-ghost" data-action="close-game">返回</button>
             </div>
           </div>
         ` : `
-          <div class="p-rail" style="margin-bottom:12px"><div id="flash-bar" class="p-fill" style="width:${Math.round((g.roundTimeLeft / 10) * 100)}%;background:linear-gradient(90deg,#14B8A6,#FACC15)"></div></div>
-          <div class="w-card" style="text-align:center;margin-bottom:12px;background:linear-gradient(135deg,#0F766E,#14B8A6);border-color:#0B4A45;color:#fff">
-            <div style="font-size:13px;font-weight:800;margin-bottom:8px">点击重听巴葡发音，抢选正确中文！</div>
-            <button class="d-btn d-btn-gold d-btn-sm" data-action="flash-replay">🔊 重播音频 (${state.currentRate}x)</button>
-            ${r.answered ? `<div style="margin-top:9px;font-size:14px;font-weight:900;color:#FEF9C3">${esc(r.sentence.pt_br)}</div>` : ''}
+          <div class="p-rail"><div id="flash-bar" class="p-fill" style="width:${Math.round((g.roundTimeLeft / 10) * 100)}%;background:linear-gradient(90deg,#10B981,#F59E0B)"></div></div>
+          <div class="v10-big-spk-stage">
+            <button class="v10-big-spk-btn" data-action="flash-replay" aria-label="重播音频">${SPEAKER_SVG}</button>
+            <div style="display:flex;flex-direction:column;align-items:center;gap:4px">
+              ${renderAraraPose('./assets/avatars/parrot_speaker.png', 94, '听音绿鹦鹉')}
+              <span style="font-size:12px;font-weight:900;color:#0284C7">点击重听 (${state.currentRate}x)</span>
+            </div>
           </div>
-          <div class="opt-grid">
+          ${r.answered ? `<div class="w-card" style="text-align:center;background:#ECFDF5;border-color:#86EFAC;font-size:15px;font-weight:900;color:#166534">${esc(r.sentence.pt_br)}</div>` : ''}
+          <div style="display:flex;flex-direction:column;gap:9px">
             ${r.options.map((o, i) => {
               const cls = r.answered ? (o.correct ? 'correct' : r.pickedIdx === i ? 'wrong' : '') : '';
-              return `<button class="opt-card ${cls}" data-action="flash-pick" data-idx="${i}" ${r.answered ? 'disabled' : ''}><span class="opt-k">${i + 1}</span><span>${esc(o.text)}</span></button>`;
+              return `<button class="opt-card ${cls}" data-action="flash-pick" data-idx="${i}" ${r.answered ? 'disabled' : ''}><span class="opt-k">${['A','B','C','D'][i]}</span><span>${esc(o.text)}</span></button>`;
             }).join('')}
           </div>
         `}
+        </div>
       </div>
     </div>
   `;
@@ -2708,30 +2724,33 @@ async function handleMemoryFlip(uid) {
 function renderMemoryOverlay() {
   const g = state.memoryGame;
   return `
-    <div class="lesson-overlay" style="background:#F5F3FF">
-      <div class="lesson-frame" style="padding:16px">
-        <div class="lesson-top" style="padding:0 0 10px">
-          <button class="d-btn d-btn-ghost d-btn-sm" data-action="close-game">✕</button>
-          <div style="flex:1;text-align:center;font-size:17px;font-weight:900;color:#FEF08A">🧠 葡中记忆翻翻乐</div>
-          <span class="st-chip fire">⏱ <span id="mem-time">${g.seconds}</span>s</span>
+    <div class="lesson-overlay" style="background:#FFFFFF">
+      <div class="lesson-frame" style="padding:0">
+        <div class="v10-overlay-top">
+          <button class="v10-close-btn" data-action="close-game" aria-label="退出">✕</button>
+          <div style="flex:1;display:flex;justify-content:center"><span class="v10-game-pill" style="--gp-bg:#E8F6FE;--gp-bd:#93D5FB;--gp-ink:#0369A1">🧠 记忆翻翻乐</span></div>
+          <span class="v10-prog-pill">⏱ <span id="mem-time">${g.seconds}</span>s</span>
         </div>
-        <div class="stats-strip" style="margin-bottom:10px">
+        <div style="padding:12px 16px;flex:1;display:flex;flex-direction:column;gap:10px;overflow-y:auto">
+        <div class="stats-strip">
           <span class="st-chip star">得分 ${g.score}</span>
           <span class="st-chip gem">配对 ${g.pairsFound}/${g.pairsTotal}</span>
           <span class="st-chip box">步数 ${g.moves}</span>
         </div>
         ${g.finished ? `
-          <div class="w-card" style="text-align:center;margin:auto 0;padding:28px 18px">
-            ${renderCharacter('mia', 'cheer', 96)}
-            <h2 style="margin:8px 0 4px">全部翻出！得分 ${g.score}</h2>
-            <p style="font-weight:800;color:var(--ink-500)">用时 ${g.seconds} 秒 · 步数 ${g.moves} · 累计 ${state.profile.memory_total}</p>
-            <div class="grid-2" style="margin-top:16px">
-              <button class="d-btn d-btn-purple" data-action="start-memory">再玩一局</button>
+          <div class="v9-victory-card" style="margin:auto 0">
+            <div class="v9-sunburst-bg"></div>
+            <div class="v9-ribbon-pill" style="margin-bottom:8px">🧠 全部配对成功</div>
+            <div style="position:relative;z-index:2;margin:6px 0">${renderAraraPose('./assets/avatars/parrot_trophy.png', 118, 'Arara 通关')}</div>
+            <h2 style="position:relative;z-index:2;margin:4px 0 4px;font-size:26px">得分 ${g.score} 分！</h2>
+            <p style="position:relative;z-index:2;font-weight:800;color:#64748B;margin:0 0 14px">用时 ${g.seconds} 秒 · 步数 ${g.moves} · 累计 ${state.profile.memory_total}</p>
+            <div class="grid-2" style="position:relative;z-index:2">
+              <button class="d-btn d-btn-blue" data-action="start-memory">再玩一局</button>
               <button class="d-btn d-btn-ghost" data-action="close-game">返回</button>
             </div>
           </div>
         ` : `
-          <div style="text-align:center;font-size:12.5px;font-weight:800;color:var(--ink-500);margin-bottom:4px">翻出对应的「葡语单词」与「中文释义」，翻到葡语会自动发音！</div>
+          <div style="text-align:center;font-size:12.5px;font-weight:800;color:#64748B">翻出对应的外语单词与中文释义，翻到外语自动发音！</div>
           <div class="mem-grid">
             ${g.cards.map(c => {
               const show = c.flipped || c.matched;
@@ -2741,6 +2760,7 @@ function renderMemoryOverlay() {
             }).join('')}
           </div>
         `}
+        </div>
       </div>
     </div>
   `;
@@ -2801,40 +2821,44 @@ function renderClozeOverlay() {
   const r = g.rounds[g.roundIdx];
   const promptHtml = esc(r.promptPt).replace('_____', `<span class="cloze-blank">${r.answered ? esc(r.answer) : '___'}</span>`);
   return `
-    <div class="lesson-overlay" style="background:#FFF1F2">
-      <div class="lesson-frame" style="padding:16px">
-        <div class="lesson-top" style="padding:0 0 10px">
-          <button class="d-btn d-btn-ghost d-btn-sm" data-action="close-game">✕</button>
-          <div style="flex:1;text-align:center;font-size:17px;font-weight:900;color:#FEF08A">🎯 地道填空狙击</div>
-          <span class="st-chip gem">${Math.min(g.roundIdx + 1, g.rounds.length)}/${g.rounds.length}</span>
+    <div class="lesson-overlay" style="background:#FFFFFF">
+      <div class="lesson-frame" style="padding:0">
+        <div class="v10-overlay-top">
+          <button class="v10-close-btn" data-action="close-game" aria-label="退出">✕</button>
+          <div style="flex:1;display:flex;justify-content:center"><span class="v10-game-pill" style="--gp-bg:#FEF2F2;--gp-bd:#FCA5A5;--gp-ink:#DC2626">🎯 地道填空狙击</span></div>
+          <span class="v10-prog-pill">⭐ ${Math.min(g.roundIdx + 1, g.rounds.length)}/${g.rounds.length}</span>
         </div>
-        <div class="stats-strip" style="margin-bottom:10px">
+        <div style="padding:12px 16px;flex:1;display:flex;flex-direction:column;gap:10px;overflow-y:auto">
+        <div class="stats-strip">
           <span class="st-chip star">得分 ${g.score}</span>
           <span class="st-chip fire">🔥 连击 ${g.combo}</span>
           <span class="st-chip heart">命中 ${g.hits}</span>
         </div>
         ${g.finished ? `
-          <div class="w-card" style="text-align:center;margin:auto 0;padding:28px 18px">
-            ${renderCharacter('sami', 'cheer', 96)}
-            <h2 style="margin:8px 0 4px">狙击结束！得分 ${g.score}</h2>
-            <p style="font-weight:800;color:var(--ink-500)">命中 ${g.hits}/${g.rounds.length} · 最高连击 ${g.maxCombo} · 累计 ${state.profile.cloze_total}</p>
-            <div class="grid-2" style="margin-top:16px">
+          <div class="v9-victory-card" style="margin:auto 0">
+            <div class="v9-sunburst-bg"></div>
+            <div class="v9-ribbon-pill" style="margin-bottom:8px">🎯 填空狙击结算</div>
+            <div style="position:relative;z-index:2;margin:6px 0">${renderAraraPose('./assets/avatars/parrot_party.png', 118, 'Arara 通关')}</div>
+            <h2 style="position:relative;z-index:2;margin:4px 0 4px;font-size:26px">得分 ${g.score} 分！</h2>
+            <p style="position:relative;z-index:2;font-weight:800;color:#64748B;margin:0 0 14px">命中 ${g.hits}/${g.rounds.length} · 最高连击 ${g.maxCombo} · 累计 ${state.profile.cloze_total}</p>
+            <div class="grid-2" style="position:relative;z-index:2">
               <button class="d-btn d-btn-red" data-action="start-cloze">再来一局</button>
               <button class="d-btn d-btn-ghost" data-action="close-game">返回</button>
             </div>
           </div>
         ` : `
-          <div class="w-card" style="text-align:center;margin-bottom:14px">
-            <div style="font-size:12px;font-weight:800;color:var(--ink-500);margin-bottom:5px">中文意思：${esc(r.sentence.zh)}</div>
-            <div style="font-size:19.5px;font-weight:900;line-height:1.5">${promptHtml}</div>
+          <div class="w-card" style="text-align:center;margin-bottom:4px">
+            <div style="font-size:12.5px;font-weight:800;color:#64748B;margin-bottom:6px">中文意思：${esc(r.sentence.zh)}</div>
+            <div style="font-size:20px;font-weight:900;color:#0F172A;line-height:1.5">${promptHtml}</div>
           </div>
-          <div class="opt-grid">
+          <div style="display:flex;flex-direction:column;gap:9px">
             ${r.options.map((o, i) => {
               const cls = r.answered ? (o.correct ? 'correct' : r.pickedIdx === i ? 'wrong' : '') : '';
-              return `<button class="opt-card ${cls}" data-action="cloze-pick" data-idx="${i}" ${r.answered ? 'disabled' : ''}><span class="opt-k">${i + 1}</span><span>${esc(o.text)}</span></button>`;
+              return `<button class="opt-card ${cls}" data-action="cloze-pick" data-idx="${i}" ${r.answered ? 'disabled' : ''}><span class="opt-k">${['A','B','C','D'][i]}</span><span>${esc(o.text)}</span></button>`;
             }).join('')}
           </div>
         `}
+        </div>
       </div>
     </div>
   `;
@@ -2996,35 +3020,47 @@ function renderLessonOverlay() {
   }
 
   if (ses.stage === 'vocab_warmup') {
-    return `<div class="lesson-overlay"><div class="lesson-frame">
-      <div class="lesson-top">
-        <button class="d-btn d-btn-ghost d-btn-sm" data-action="close-lesson">✕</button>
-        <div class="p-rail" style="flex:1"><div class="p-fill" style="width:18%;background:var(--duo-blue)"></div></div>
-        <span class="c-tag" style="background:var(--duo-blue-soft);color:var(--duo-blue-dark)">第1步/2步</span>
+    const stripCols = ['#58CC02', '#1CB0F6', '#FF9600', '#10B981', '#0284C7'];
+    return `<div class="lesson-overlay" style="background:#FFFFFF"><div class="lesson-frame" style="padding:0">
+      <div class="v10-overlay-top">
+        <button class="v10-close-btn" data-action="close-lesson" aria-label="退出">✕</button>
+        <div class="v10-prog-wrap">
+          <div class="p-rail" style="flex:1"><div class="p-fill" style="width:20%;background:#58CC02"></div></div>
+          <span class="v10-prog-pill">热身 1/2</span>
+        </div>
+        <div class="v10-mini-hud">
+          <span style="color:#F97316">🔥 ${state.profile.streak_days || 0}</span>
+          <span style="color:#0EA5E9">💎 ${state.profile.gems || 0}</span>
+        </div>
       </div>
       <div class="lesson-body">
-        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
-          ${renderCharacter('sami', 'happy', 58)}
-          <div>
-            <h2 style="margin:0;font-size:19px">🔥 本课 ${ses.vocabWarmup.length} 个新词热身（~5分钟）</h2>
-            <p style="margin:2px 0 0;font-size:12.5px;font-weight:700;color:var(--ink-500)">先听一遍混个眼熟，待会练 5 句话记超牢！</p>
+        <div class="v9-ctx-strip" style="margin-bottom:12px">
+          <div style="display:flex;align-items:center;gap:10px;min-width:0">
+            ${renderAraraPose('./assets/avatars/parrot_teacher.png', 62, 'Arara 导师')}
+            <div>
+              <div style="font-size:16px;font-weight:900;color:#065F46">本课 ${ses.vocabWarmup.length} 个新词热身</div>
+              <div style="font-size:12px;font-weight:700;color:#047857">先点金圈喇叭听一遍，待会练 5 句轻松拿 3 星！</div>
+            </div>
           </div>
         </div>
         <div class="grid-2">
-          ${ses.vocabWarmup.map(v => `
-            <div class="w-card" style="padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px">
-              <div>
-                <div style="font-size:16px;font-weight:900">${esc(v.word)} <span style="font-size:10.5px;color:var(--ink-500)">${esc(v.pos)}</span></div>
-                <div style="font-size:12px;font-weight:700;color:var(--ink-700)">${esc(v.zh)}</div>
-                <div style="font-size:11px;color:var(--ink-500)">${esc(v.ipa_hint)}</div>
+          ${ses.vocabWarmup.map((v, vi) => `
+            <div class="v9-bank-card">
+              <div class="v9-bank-strip" style="--stripe-col:${stripCols[vi % stripCols.length]}">✨</div>
+              <div class="v9-bank-body">
+                <div style="font-size:15.5px;font-weight:900;color:#0F172A">${esc(v.word)} <span class="c-tag" style="background:#F1F5F9;color:#475569">${esc(v.pos)}</span></div>
+                <div style="font-size:12.5px;font-weight:700;color:#475569;margin-top:2px">${esc(v.zh)}</div>
+                ${v.ipa_hint ? `<div style="font-size:11px;color:#059669;font-weight:700;margin-top:2px">${esc(v.ipa_hint)}</div>` : ''}
               </div>
-              <button class="spk-flat-btn" data-action="speak-text" data-text="${esc(v.word)}" title="朗读">${SPEAKER_SVG}</button>
+              <div class="v9-bank-spk-wrap">
+                <button class="v9-gold-spk" data-action="speak-text" data-text="${esc(v.word)}" title="朗读">${SPEAKER_SVG}</button>
+              </div>
             </div>
           `).join('')}
         </div>
       </div>
       <div class="lesson-foot">
-        <button class="d-btn d-btn-green" data-action="start-lesson-practice">记熟了！进入 5 句精练 →</button>
+        <button class="d-btn d-btn-green" data-action="start-lesson-practice">记熟了！进入 5 句精练 →<span class="cta-sub">听 · 读 · 拼 · 说全维拿 3 星</span></button>
       </div>
     </div></div>`;
   }
@@ -3040,52 +3076,69 @@ function renderLessonOverlay() {
   let body = '';
   if (item.modal === 'listen') {
     body = `
-      <h2 style="margin:6px 0 8px">听${esc(curCourseLabel)}，选择正确中文意思</h2>
-      ${renderWaveBox(rate)}
-      <div class="dual-speed-row">
-        <button class="norm-pill-btn" data-action="speak-text" data-lang="${esc(curLangId)}" data-text="${esc(item.sentence.pt_br)}">🔊 正常朗读</button>
-        <button class="slow-pill-btn" data-action="v8-play-slow" data-lang="${esc(curLangId)}" data-text="${esc(item.sentence.pt_br)}">🐢 慢速再听</button>
-      </div>
-      ${ses.feedback ? `<div class="w-card" style="margin:8px 0;font-weight:900;font-size:17px">${renderClickableWords(item.sentence.pt_br, curLangId)}</div>` : ''}
-      <div style="display:flex;flex-direction:column;gap:9px;margin-top:10px">
-        ${item.options.map((o, i) => {
-          const c = ses.feedback ? (o.correct ? 'correct' : ses.selectedOpt === i ? 'wrong' : '') : ses.selectedOpt === i ? 'selected' : '';
-          const letter = ['A', 'B', 'C', 'D'][i] || String(i + 1);
-          return `<button class="opt-card ${c}" data-action="sel-opt" data-idx="${i}" ${ses.feedback ? 'disabled' : ''}><span class="opt-k">${letter}</span><span>${esc(o.text)}</span></button>`;
-        }).join('')}
-      </div>`;
-  } else if (item.modal === 'read') {
-    body = `
-      <h2 style="margin:6px 0 8px">这句话是什么意思？</h2>
-      <div style="display:flex;gap:12px;align-items:center;margin-bottom:10px">
-        ${renderCharacter('arara', ses.feedback ? (ses.feedback.kind === 'correct' ? 'cheer' : 'oops') : 'think', 68)}
-        <div class="w-card" style="flex:1">
-          <div style="font-size:19px;font-weight:900">${renderClickableWords(item.sentence.pt_br, curLangId)}</div>
-          ${state.profile.show_ipa ? `<div style="font-size:12px;color:var(--ink-500);margin-top:3px">${esc(item.sentence.ipa_hint)}</div>` : ''}
+      <h2 style="margin:4px 0 6px;font-size:20px;color:#0F172A">听录音，选出正确的中文意思</h2>
+      <div class="v10-big-spk-stage">
+        <button class="v10-big-spk-btn" data-action="wave-play" aria-label="播放原音">${SPEAKER_SVG}</button>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:4px">
+          <span style="font-size:12px;font-weight:900;color:#475569">点击再次收听 🔊</span>
+          ${renderAraraPose('./assets/avatars/parrot_speaker.png', 92, '听音绿鹦鹉')}
         </div>
       </div>
-      <div class="dual-speed-row">
-        <button class="norm-pill-btn" data-action="speak-text" data-lang="${esc(curLangId)}" data-text="${esc(item.sentence.pt_br)}">🔊 正常朗读</button>
-        <button class="slow-pill-btn" data-action="v8-play-slow" data-lang="${esc(curLangId)}" data-text="${esc(item.sentence.pt_br)}">🐢 慢速朗读</button>
+      <div style="text-align:center;margin-bottom:12px">
+        <button class="v10-slow-chip" data-action="v8-play-slow" data-lang="${esc(curLangId)}" data-text="${esc(item.sentence.pt_br)}">🐢 再慢一点</button>
       </div>
-      ${renderWaveBox(rate)}
+      ${ses.feedback ? `<div class="v9-ipa-box" style="margin-bottom:10px;font-size:16px;font-weight:900;color:#0F172A">${renderClickableWords(item.sentence.pt_br, curLangId)}</div>` : ''}
       <div style="display:flex;flex-direction:column;gap:9px">
         ${item.options.map((o, i) => {
           const c = ses.feedback ? (o.correct ? 'correct' : ses.selectedOpt === i ? 'wrong' : '') : ses.selectedOpt === i ? 'selected' : '';
           const letter = ['A', 'B', 'C', 'D'][i] || String(i + 1);
-          return `<button class="opt-card ${c}" data-action="sel-opt" data-idx="${i}" ${ses.feedback ? 'disabled' : ''}><span class="opt-k">${letter}</span><span>${esc(o.text)}</span></button>`;
+          return `<button class="opt-card ${c}" data-action="sel-opt" data-idx="${i}" ${ses.feedback ? 'disabled' : ''}>
+            <span class="opt-k">${letter}</span>
+            <span style="flex:1;text-align:left">${esc(o.text)}</span>
+            ${ses.selectedOpt === i && !ses.feedback ? `<span style="color:#1CB0F6;font-weight:900;font-size:16px">✓</span>` : ''}
+          </button>`;
+        }).join('')}
+      </div>`;
+  } else if (item.modal === 'read') {
+    body = `
+      <h2 style="margin:4px 0 8px;font-size:20px;color:#0F172A">这句话是什么意思？</h2>
+      <div class="v9-speak-card" style="padding:14px">
+        <div style="display:flex;gap:12px;align-items:center">
+          ${renderAraraPose(ses.feedback ? (ses.feedback.kind === 'correct' ? './assets/avatars/parrot_victory.png' : './assets/avatars/parrot_s8_doctor.png') : './assets/avatars/parrot_s1_daily.png', 74, 'Arara')}
+          <div style="flex:1;min-width:0">
+            <div style="font-size:19.5px;font-weight:900;color:#0F172A;line-height:1.35">${renderClickableWords(item.sentence.pt_br, curLangId)}</div>
+            ${state.profile.show_ipa && item.sentence.ipa_hint ? `<div style="font-size:12px;color:#047857;font-weight:700;margin-top:4px">🔤 ${esc(item.sentence.ipa_hint)}</div>` : ''}
+          </div>
+        </div>
+        <div class="dual-speed-row" style="margin:10px 0 0">
+          <button class="norm-pill-btn" data-action="speak-text" data-lang="${esc(curLangId)}" data-text="${esc(item.sentence.pt_br)}">🔊 正常朗读</button>
+          <button class="slow-pill-btn" data-action="v8-play-slow" data-lang="${esc(curLangId)}" data-text="${esc(item.sentence.pt_br)}">🐢 慢速朗读</button>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:9px">
+        ${item.options.map((o, i) => {
+          const c = ses.feedback ? (o.correct ? 'correct' : ses.selectedOpt === i ? 'wrong' : '') : ses.selectedOpt === i ? 'selected' : '';
+          const letter = ['A', 'B', 'C', 'D'][i] || String(i + 1);
+          return `<button class="opt-card ${c}" data-action="sel-opt" data-idx="${i}" ${ses.feedback ? 'disabled' : ''}>
+            <span class="opt-k">${letter}</span>
+            <span style="flex:1;text-align:left">${esc(o.text)}</span>
+            ${ses.selectedOpt === i && !ses.feedback ? `<span style="color:#1CB0F6;font-weight:900;font-size:16px">✓</span>` : ''}
+          </button>`;
         }).join('')}
       </div>`;
   } else if (item.modal === 'write') {
     const used = new Set(ses.placedTokens.map(t => t.uid));
     const ghostCount = Math.max(0, item.sentence.pt_br.split(/\s+/).length - ses.placedTokens.length);
     body = `
-      <h2 style="margin:6px 0 8px">${esc(item.sentence.zh)}</h2>
-      <div class="dual-speed-row">
-        <button class="norm-pill-btn" data-action="speak-text" data-lang="${esc(curLangId)}" data-text="${esc(item.sentence.pt_br)}">🔊 听句拼词</button>
-        <button class="slow-pill-btn" data-action="v8-play-slow" data-lang="${esc(curLangId)}" data-text="${esc(item.sentence.pt_br)}">🐢 慢速播放</button>
+      <h2 style="margin:4px 0 6px;font-size:20px;color:#0F172A">听录音连词成句</h2>
+      <div class="v9-ctx-strip" style="margin-bottom:10px">
+        <div style="font-size:15px;font-weight:900;color:#065F46">「${esc(item.sentence.zh)}」</div>
+        <button class="v10-slow-chip" style="padding:4px 11px;font-size:11.5px" data-action="v8-play-slow" data-lang="${esc(curLangId)}" data-text="${esc(item.sentence.pt_br)}">🐢 慢速</button>
       </div>
-      ${renderWaveBox(rate)}
+      <div class="v10-big-spk-stage" style="padding:6px 0 10px">
+        <button class="v10-big-spk-btn" style="width:74px;height:74px" data-action="speak-text" data-lang="${esc(curLangId)}" data-text="${esc(item.sentence.pt_br)}" aria-label="播放录音">${SPEAKER_SVG}</button>
+        ${renderAraraPose('./assets/avatars/parrot_speaker.png', 78, '听音绿鹦鹉')}
+      </div>
       <div class="ans-tray dashed-slots">
         ${ses.placedTokens.map((t, i) => `<button class="w-tile placed" data-action="rm-tok" data-idx="${i}">${esc(t.text)}</button>`).join('')}
         ${Array.from({ length: Math.min(ghostCount, 6) }).map(() => `<span class="slot-ghost">空位</span>`).join('')}
@@ -3182,15 +3235,21 @@ function renderLessonOverlay() {
         : `<button class="d-btn d-btn-green" data-action="check" ${(item.modal === 'write' ? ses.placedTokens.length : ses.selectedOpt !== null) ? '' : 'disabled'}>检查答案</button>`}
     </div>`;
 
-  return `<div class="lesson-overlay"><div class="lesson-frame">
-    <div class="lesson-top">
-      <button class="d-btn d-btn-ghost d-btn-sm" data-action="close-lesson">✕</button>
-      <div class="p-rail" style="flex:1"><div class="p-fill" style="width:${pct}%"></div></div>
-      ${ses.mode === 'blitz' ? `<span class="st-chip star" style="white-space:nowrap">🔥 ${ses.index + 1}/${ses.queue.length} · ${ses.correctCount}分</span>` : ''}
-      ${!item.sentence.id.startsWith('mx_') ? `<button style="font-size:22px" data-action="toggle-star" data-id="${item.sentence.id}">${starred ? '⭐' : '☆'}</button>` : ''}
+  return `<div class="lesson-overlay" style="background:#FFFFFF"><div class="lesson-frame" style="padding:0">
+    <div class="v10-overlay-top">
+      <button class="v10-close-btn" data-action="close-lesson" aria-label="退出">✕</button>
+      <div class="v10-prog-wrap">
+        <div class="p-rail" style="flex:1"><div class="p-fill" style="width:${pct}%;background:#58CC02"></div></div>
+        <span class="v10-prog-pill">⭐ ${ses.index + 1}/${ses.queue.length}</span>
+      </div>
+      <div class="v10-mini-hud">
+        <span style="color:#F97316">🔥 ${state.profile.streak_days || 0}</span>
+        <span style="color:#EF4444">❤️ ${state.profile.hearts ?? 5}</span>
+      </div>
+      ${!item.sentence.id.startsWith('mx_') ? `<button style="font-size:20px;padding:0 2px" data-action="toggle-star" data-id="${item.sentence.id}" title="星标收藏">${starred ? '⭐' : '☆'}</button>` : ''}
     </div>
     <div class="lesson-body">
-      <span class="c-tag" style="background:var(--duo-blue-soft);color:var(--duo-blue-dark)">${m.icon} ${m.name} · ${SCENE_LABELS[item.sentence.scene] || item.sentence.scene} · ${item.sentence.register}</span>
+      <span class="c-tag" style="background:#E8F6FE;color:#0369A1;margin-bottom:6px">${m.icon} ${m.name} · ${SCENE_LABELS[item.sentence.scene] || item.sentence.scene} · ${item.sentence.register}</span>
       ${body}
     </div>
     ${foot}
@@ -3298,7 +3357,7 @@ async function nextQuestion() {
     ses.done = true;
     burstConfetti(34);
     playV9Sfx(newLv > prevLv ? 'level_up' : 'perfect', { enabled: state.profile.sound_fx });
-    if (newLv > prevLv) floatBadge(`🎉 升至 Lv.${newLv}！`, 'purple');
+    if (newLv > prevLv) floatBadge(`🎉 升至 Lv.${newLv}！`, 'gold');
     render();
     return;
   }
@@ -3342,37 +3401,44 @@ function renderUnitGuideOverlay() {
   const stageNo = Number(g.tier.replace('T', '')) || 1;
   const vocab = pickLessonVocab(sentences, 12);
   return `
-    <div class="guide-overlay">
+    <div class="guide-overlay" style="background:#FFFFFF">
       <div class="guide-frame">
-        <div class="guide-top">
-          <button style="font-size:24px;color:var(--ink-300);font-weight:900;width:36px;height:36px" data-action="close-guide">✕</button>
-          <span style="font-size:13px;font-weight:900;color:var(--ink-500)">单元指南书</span>
-          <span style="width:36px"></span>
+        <div class="v10-overlay-top">
+          <button class="v10-close-btn" data-action="close-guide" aria-label="关闭">✕</button>
+          <span style="flex:1;text-align:center;font-size:15px;font-weight:900;color:#0F172A">📒 单元指南书</span>
+          <span style="width:38px"></span>
         </div>
-        <div class="guide-scroll">
-          <div class="guide-hero">
-            ${renderCharacter(g.mascot || 'bobo', 'cheer', 108)}
-            <div class="gh-kicker">第 ${stageNo} 阶段，第 ${g.unit} 部分</div>
-            <h2>${esc(g.scene)}</h2>
+        <div class="guide-scroll" style="padding:14px 16px">
+          <div class="v9-stage-hero" style="--st-col:#58CC02;--st-deep:#46A302;--st-ring:rgba(88,204,2,0.34)">
+            <div>
+              <div class="v9-stage-hero-kicker">第 ${stageNo} 阶段 · 第 ${g.unit} 部分</div>
+              <h1>${esc(g.scene)} · 重点句与高频词</h1>
+            </div>
+            ${renderAraraPose('./assets/avatars/parrot_teacher.png', 86, 'Arara 导师')}
           </div>
-          <div class="guide-sec-title">重点语句</div>
+          <div style="font-size:14px;font-weight:900;color:#0F172A;margin:4px 0 10px">💬 本单元核心句（点金圈听原音）</div>
+          <div style="display:flex;flex-direction:column;gap:9px">
           ${sentences.map(s => `
-            <button class="guide-bubble" data-action="speak-text" data-text="${esc(s.pt_br)}">
-              <span class="guide-spk">${SPEAKER_SVG}</span>
-              <span style="display:block;min-width:0">
-                <span class="guide-pt">${esc(s.pt_br)}</span>
-                <span class="guide-zh" style="display:block">${esc(s.zh)}</span>
-              </span>
-            </button>
+            <div class="v9-bank-card">
+              <div class="v9-bank-strip" style="--stripe-col:#58CC02">💬</div>
+              <div class="v9-bank-body">
+                <div style="font-size:14.5px;font-weight:900;color:#0F172A">${renderClickableWords(s.pt_br, 'pt-BR')}</div>
+                <div style="font-size:12.5px;font-weight:700;color:#64748B;margin-top:2px">${esc(s.zh)}</div>
+              </div>
+              <div class="v9-bank-spk-wrap">
+                <button class="v9-gold-spk" data-action="speak-text" data-text="${esc(s.pt_br)}" title="朗读">${SPEAKER_SVG}</button>
+              </div>
+            </div>
           `).join('')}
+          </div>
           ${vocab.length ? `
-            <div class="guide-sec-title" style="margin-top:18px;color:var(--duo-green-dark)">本单元核心词（点击听发音）</div>
+            <div style="font-size:14px;font-weight:900;color:#15803D;margin:16px 0 8px">📖 核心词速记（点击发音）</div>
             <div class="guide-vocab-grid">
               ${vocab.map(v => `
                 <button class="guide-v-chip" data-action="speak-text" data-text="${esc(v.word)}">
-                  <span style="color:var(--duo-blue)">🔊</span>
+                  <span style="color:#1CB0F6">🔊</span>
                   <strong>${esc(v.word)}</strong>
-                  <span style="color:var(--ink-500);font-size:12px">${esc(v.zh.split('；')[0])}</span>
+                  <span style="color:#64748B;font-size:12px">${esc(v.zh.split('；')[0])}</span>
                 </button>
               `).join('')}
             </div>
