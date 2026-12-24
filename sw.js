@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'pt250-v8.0.1';
+const CACHE_VERSION = 'pt250-v8.1.0';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -28,6 +28,7 @@ const SHELL_ASSETS = [
   './src/db/indexeddb.js',
   './src/engine/srs-cross-modal.js',
   './src/engine/audio-eval.js',
+  './src/engine/groq-whisper.js',
   './src/engine/gacha-streak.js',
   './src/engine/mini-games.js',
   './src/ui/duo-v3.css',

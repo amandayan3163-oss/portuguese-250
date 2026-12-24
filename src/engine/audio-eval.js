@@ -333,7 +333,7 @@ export function stopRecognition() {
   }
 }
 
-export function listenForSpeech({ onInterim, onEnd, timeoutMs = 8000 } = {}) {
+export function listenForSpeech({ onInterim, onEnd, timeoutMs = 8000, lang = 'pt-BR' } = {}) {
   stopRecognition();
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) return Promise.resolve({ transcript: '', error: 'unsupported' });
@@ -341,7 +341,7 @@ export function listenForSpeech({ onInterim, onEnd, timeoutMs = 8000 } = {}) {
   return new Promise((resolve) => {
     const rec = new SR();
     activeRec = rec;
-    rec.lang = 'pt-BR';
+    rec.lang = lang || 'pt-BR';
     rec.interimResults = true;
     rec.maxAlternatives = 3;
     rec.continuous = false;

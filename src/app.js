@@ -114,6 +114,20 @@ import {
   renderV8LabOverlay
 } from './ui/v8-views.js';
 import {
+  GROQ_MODELS,
+  getGroqConfig,
+  saveGroqConfig,
+  canUseMediaRecorder,
+  startGroqRecording,
+  isGroqRecording,
+  stopGroqRecordingWithTail,
+  cancelGroqRecording,
+  getLastGroqClipUrl,
+  transcribeWithGroq,
+  scoreFuzzyMatch,
+  toIso6391
+} from './engine/groq-whisper.js';
+import {
   THREE_YEAR_PLAN,
   FINE_SCENES,
   FINE_SCENE_MAP,
@@ -1992,6 +2006,34 @@ function renderProfileTab(stats) {
       </div>
     </div>
 
+    ${(() => {
+      const gq = getGroqConfig();
+      return `<div class="w-card" style="margin-bottom:14px;background:${gq.enabled ? '#F4FEF7' : '#F8FAFC'};border:1.5px solid ${gq.enabled ? '#B4DFC2' : '#E2E8F0'}">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+          <strong style="font-size:15px">⚡ Groq Whisper 免费语音识别</strong>
+          <span class="c-tag" style="background:${gq.enabled ? '#DCFCE7' : '#E2E8F0'};color:${gq.enabled ? '#166534' : '#475569'}">${gq.enabled ? '✓ 已启用 Whisper' : '浏览器内置兜底'}</span>
+        </div>
+        <div style="font-size:12px;color:var(--ink-500);font-weight:700;margin-bottom:8px;line-height:1.45">
+          兼容 iOS Safari / 安卓 Chrome（<b>MediaRecorder + 结束延迟 500ms 防吞字</b> + 强制 ISO 语言码 + ≥75% 模糊容错）。免费额度每天 <b>2,000 次 / 8 小时</b>、无需绑卡：
+          <a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer" style="color:#0284C7;text-decoration:underline">免费获取 gsk_ 密钥 ↗</a>
+        </div>
+        <label style="font-size:12px;font-weight:800;display:block;margin-bottom:4px">Groq API Key（仅存本机浏览器 localStorage）</label>
+        <div style="display:flex;gap:6px;margin-bottom:8px">
+          <input id="groq-key-input" type="${state.groqShowKey ? 'text' : 'password'}" class="search-in" style="margin-bottom:0;flex:1" placeholder="粘贴以 gsk_ 开头的密钥…" value="${esc(gq.apiKey)}" />
+          <button class="d-btn d-btn-ghost d-btn-sm" data-action="groq-toggle-show" title="显示/隐藏">${state.groqShowKey ? '🙈' : '👁️'}</button>
+        </div>
+        <label style="font-size:12px;font-weight:800;display:block;margin-bottom:4px">识别模型</label>
+        <select id="groq-model-select" class="search-in" style="margin-bottom:8px">
+          ${GROQ_MODELS.map(m => `<option value="${m.id}" ${gq.model === m.id ? 'selected' : ''}>${esc(m.label)}</option>`).join('')}
+        </select>
+        <div style="display:flex;gap:8px">
+          <button class="d-btn d-btn-green d-btn-sm" style="flex:2" data-action="groq-save-config">保存并启用 Whisper</button>
+          ${gq.apiKey ? `<button class="d-btn d-btn-ghost d-btn-sm" style="flex:1;color:var(--duo-red)" data-action="groq-clear-key">清除</button>` : ''}
+        </div>
+        <div style="font-size:11px;color:#64748B;margin-top:7px">🔒 安全提示：密钥绝不写入公开代码；如日后公开给多人使用，建议搭配 Cloudflare Workers 免费代理转发隐藏密钥。</div>
+      </div>`;
+    })()}
+
     <div class="w-card" style="margin-bottom:14px">
       <strong style="font-size:15px;display:block;margin-bottom:10px">🗓️ 三年（1,095 天）完整学习路线</strong>
       ${THREE_YEAR_PLAN.map(y => `
@@ -2151,9 +2193,9 @@ function renderCallOverlay() {
                 <small>${esc(r.zh)} · 💡 ${esc(r.hint)}</small>
               </button>
             `).join('')}
-            ${hasSpeechRecognition() ? `
+            ${(getGroqConfig().enabled && canUseMediaRecorder()) || hasSpeechRecognition() ? `
               <button class="d-btn ${ac.recording ? 'd-btn-red' : 'd-btn-blue'} d-btn-sm" style="width:100%" data-action="call-mic">
-                ${ac.recording ? '⏹ 正在听你说… 点击结束' : '🎙️ 自己开口自由说（pt-BR）'}
+                ${ac.transcribing ? '⏳ Whisper 极速转写中…' : ac.recording ? '⏹ 说完点这里结束（+500ms 防吞字）' : (getGroqConfig().enabled ? `⚡ Groq Whisper 自由说（${toIso6391(ac.lang || state.activeCourse)}）` : `🎙️ 自己开口自由说（${ac.lang || state.activeCourse}）`)}
               </button>
             ` : ''}
           </div>
@@ -2949,8 +2991,9 @@ function renderLessonOverlay() {
       </div>
       ${renderWaveBox(rate)}
       <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
-        ${hasSpeechRecognition() ? `<button class="d-btn ${ses.isRecording ? 'd-btn-red' : 'd-btn-blue'}" data-action="lesson-mic">${ses.isRecording ? '⏹ 正在录制与评测…点击结束' : '🎙️ 点击开始跟读（含自听回放）'}</button>` : ''}
-        ${hasRecordedClip() ? `<div class="grid-2">
+        ${(getGroqConfig().enabled && canUseMediaRecorder()) || hasSpeechRecognition() ? `<button class="d-btn ${ses.isRecording ? 'd-btn-red' : 'd-btn-blue'}" data-action="lesson-mic" ${ses.isTranscribing ? 'disabled' : ''}>${ses.isTranscribing ? '⏳ Groq Whisper 转写中…' : ses.isRecording ? '⏹ 说完点这里结束（延迟 500ms 防吞字）' : (getGroqConfig().enabled ? `⚡ Groq Whisper 跟读（${toIso6391(curLangId)}）` : '🎙️ 点击开始跟读（含自听回放）')}</button>` : ''}
+        ${!getGroqConfig().enabled ? `<div style="text-align:center;font-size:11.5px;color:#64748B">💡 手机识别易断流？到「<button style="color:#0284C7;text-decoration:underline;font-weight:800;padding:0" data-action="tab" data-val="profile">我的 → Groq Whisper</button>」填入免费密钥即可毫秒级高清识别</div>` : ''}
+        ${hasRecordedClip() || getLastGroqClipUrl() ? `<div class="grid-2">
           <button class="d-btn d-btn-ghost d-btn-sm" data-action="v8-play-my-rec">🎧 听我的录音</button>
           <button class="d-btn d-btn-ghost d-btn-sm" data-action="speak-text" data-lang="${esc(curLangId)}" data-text="${esc(item.sentence.pt_br)}">🔊 听标准原音</button>
         </div>` : ''}
@@ -3373,15 +3416,49 @@ async function handleAction(act, ds) {
     case 'check': await checkAnswer(); break;
     case 'next-q': await nextQuestion(); break;
     case 'self-speak': await commitResult(state.session.queue[state.session.index], Number(ds.score), Number(ds.score) >= 70 ? 'correct' : 'soft', Number(ds.score) >= 70 ? '发音顺畅！' : '已入回炉炉（不扣血）', esc(state.session.queue[state.session.index].sentence.pt_br)); break;
+    case 'groq-toggle-show': state.groqShowKey = !state.groqShowKey; render(); break;
+    case 'groq-save-config': {
+      const k = document.getElementById('groq-key-input')?.value || '';
+      const m = document.getElementById('groq-model-select')?.value || GROQ_MODELS[0].id;
+      const cfg = saveGroqConfig({ apiKey: k, model: m });
+      toast(cfg.enabled ? `⚡ Groq Whisper 已启用（${cfg.model}）` : (k.trim() ? '⚠️ 密钥需以 gsk_ 开头，已保存但请核对' : '已切换回浏览器内置识别'));
+      render(); break;
+    }
+    case 'groq-clear-key': saveGroqConfig({ apiKey: '' }); toast('已清除本地 Groq API Key'); render(); break;
     case 'lesson-mic': {
       const item = state.session.queue[state.session.index];
+      const langId = state.session.courseLang || state.activeCourse || 'pt-BR';
+      const gq = getGroqConfig();
+      if (gq.enabled && canUseMediaRecorder()) {
+        if (!state.session.isRecording) {
+          const started = await startGroqRecording();
+          if (!started.ok) { toast(started.error || '无法开始录音'); break; }
+          state.session.isRecording = true; render(); break;
+        }
+        state.session.isTranscribing = true; render();
+        const clip = await stopGroqRecordingWithTail(500);
+        state.session.isRecording = false;
+        if (!clip) { state.session.isTranscribing = false; toast('录音太短，请再试一次'); render(); break; }
+        const tr = await transcribeWithGroq({ blob: clip.blob, ext: clip.ext, bcp47Lang: langId });
+        state.session.isTranscribing = false;
+        if (!tr.ok) { toast(tr.error || '转写失败'); render(); break; }
+        const graded = scoreFuzzyMatch(item.sentence.pt_br, tr.text, 75);
+        await commitResult(
+          item,
+          graded.score,
+          graded.passed ? 'correct' : 'soft',
+          graded.passed ? `⚡ Whisper ${graded.score} 分！（${tr.latencyMs}ms）` : `识别到 ${graded.score} 分（≥75% 通过）`,
+          `你读成：「${esc(tr.text)}」· 可点上方「听我的录音」对比原音`
+        );
+        break;
+      }
       state.session.isRecording = true; render();
       startSelfRecord().catch(() => {});
-      const res = await listenForSpeech({});
+      const res = await listenForSpeech({ lang: langId });
       stopSelfRecord();
       state.session.isRecording = false;
-      const sc = res.transcript ? scorePronunciation(item.sentence.pt_br, res.transcript).score : 55;
-      await commitResult(item, sc, sc >= 70 ? 'correct' : 'soft', sc >= 70 ? `发音 ${sc} 分！` : '已入回炉炉（不扣血）', `${esc(res.transcript || item.sentence.pt_br)} ${hasRecordedClip() ? '· 可点击上方「听我的录音」对比原音' : ''}`);
+      const graded = res.transcript ? scoreFuzzyMatch(item.sentence.pt_br, res.transcript, 75) : { score: 55, passed: false };
+      await commitResult(item, graded.score, graded.passed ? 'correct' : 'soft', graded.passed ? `发音 ${graded.score} 分！` : '已入回炉炉（不扣血）', `${esc(res.transcript || item.sentence.pt_br)} ${hasRecordedClip() ? '· 可点击上方「听我的录音」对比原音' : ''}`);
       break;
     }
     case 'wave-play': {
@@ -3547,9 +3624,27 @@ async function handleAction(act, ds) {
       break;
     }
     case 'call-mic': {
+      const callLang = state.activeCall.lang || state.activeCourse || 'pt-BR';
+      const gq = getGroqConfig();
+      if (gq.enabled && canUseMediaRecorder()) {
+        if (!state.activeCall.recording) {
+          const started = await startGroqRecording();
+          if (!started.ok) { toast(started.error || '无法开始录音'); break; }
+          state.activeCall.recording = true; render(); break;
+        }
+        state.activeCall.transcribing = true; render();
+        const clip = await stopGroqRecordingWithTail(500);
+        state.activeCall.recording = false;
+        if (!clip) { state.activeCall.transcribing = false; toast('录音太短，请再试一次'); render(); break; }
+        const tr = await transcribeWithGroq({ blob: clip.blob, ext: clip.ext, bcp47Lang: callLang });
+        state.activeCall.transcribing = false;
+        if (!tr.ok || !tr.text) { toast(tr.error || '没识别到清晰语音，请重试'); render(); break; }
+        await advanceCall(tr.text, `⚡ Groq Whisper（${tr.latencyMs}ms）`);
+        break;
+      }
       if (state.activeCall.recording) { stopRecognition(); break; }
       state.activeCall.recording = true; render();
-      const res = await listenForSpeech({});
+      const res = await listenForSpeech({ lang: callLang });
       state.activeCall.recording = false;
       if (res.transcript) await advanceCall(res.transcript, '你的麦克风口语回复');
       else { toast('没听到声音，可直接点击上方回复气泡哦'); render(); }
@@ -3842,9 +3937,12 @@ async function handleV8Action(act, ds) {
     case 'v8-play-slow':
       playTextOrSentence({ text: ds.text, rate: 0.72, lang: ds.lang || state.activeCourse });
       break;
-    case 'v8-play-my-rec':
-      if (!playMyRecording()) toast('暂无录音，先点击麦克风跟读一句吧！');
+    case 'v8-play-my-rec': {
+      const gUrl = getLastGroqClipUrl();
+      if (gUrl) { const a = new Audio(gUrl); a.play().catch(() => {}); }
+      else if (!playMyRecording()) toast('暂无录音，先点击麦克风跟读一句吧！');
       break;
+    }
     case 'v8-switch-listen':
       if (state.session?.queue[state.session.index]) {
         state.session.queue[state.session.index].modal = 'listen';
