@@ -1214,8 +1214,8 @@ body {
 .v13-stars .s-on { color: #F59E0B; filter: drop-shadow(0 1px 2px rgba(245,158,11,0.35)); }
 .v13-stars .s-off { color: #CBD5E1; }
 .v13-card-sub { font-size: 12.5px; font-weight: 700; color: #64748B; margin: 3px 0 7px; }
-.v13-meta-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.v13-meta-pill { padding: 3px 8px; border-radius: 8px; font-size: 11px; font-weight: 900; background: #F1F5F9; color: #475569; }
+.v13-meta-row { display: flex; align-items: center; gap: 4.5px; flex-wrap: wrap; }
+.v13-meta-pill { padding: 2.5px 6.5px; border-radius: 7px; font-size: 10.5px; font-weight: 900; background: #F1F5F9; color: #475569; white-space: nowrap; }
 .v13-meta-pill.y1 { background: #DCFCE7; color: #166534; }
 .v13-meta-pill.y2 { background: #E0F2FE; color: #0369A1; }
 .v13-meta-pill.y3 { background: #FEF3C7; color: #92400E; }

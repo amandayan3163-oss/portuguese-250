@@ -3743,6 +3743,28 @@ function renderModal() {
   if (type && type.startsWith('v8_')) {
     return renderV8Modal(state.modalDialog, { state });
   }
+  if (type === 'v15_game_guide' && payload) {
+    const g = payload;
+    return `<div class="modal-bg" data-action="close-modal-bg"><div class="modal-card" style="max-width:440px">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">
+        <img src="${g.ava}" alt="${esc(g.name)}" width="64" height="64" style="width:64px;height:64px;object-fit:contain;border-radius:14px;background:#FFFBEB;padding:4px"/>
+        <div style="text-align:left">
+          <strong style="font-size:18px;color:#0F172A;display:block">${g.ico} ${esc(g.name)}</strong>
+          <span style="font-size:12px;color:#64748B;font-weight:700">${esc(g.desc)}</span>
+        </div>
+      </div>
+      <div style="background:#F8FAFC;border:1.5px solid #E2E8F0;border-radius:14px;padding:11px 13px;text-align:left;margin-bottom:12px;font-size:12.5px;color:#334155;font-weight:700;line-height:1.6">
+        <div>🎯 <strong>玩法亮点：</strong>${g.tags.map(t => t.t).join(' · ')}</div>
+        <div>⭐ <strong>三阶目标：</strong>${g.tiers.join(' → ')}</div>
+        ${g.best !== undefined ? `<div>🏆 <strong>当前最高纪录：</strong>${g.best} 分</div>` : ''}
+        <div>🔊 <strong>通关秘诀：</strong>点击任意外语单词都可直接听地道发音；答错会自动弹出 4 维复盘并归档进「回炉」诊所！</div>
+      </div>
+      <div class="v13-card-actions">
+        <button class="v15-orange-btn" data-action="${g.act}" ${g.val ? `data-mode="${g.val}"` : ''}>${esc(g.cta)}</button>
+        <button class="v13-story-btn" data-action="close-modal">关闭</button>
+      </div>
+    </div></div>`;
+  }
   if (type === 'add_course') {
     const grandTotal = (state.allSentences.length + getMatrixTotalCount()) + (ALL_COURSE_IDS.length - 1) * POLYGLOT_TOTAL_PER_LANG;
     const cards = COURSE_NAV_LIST.map(o => {
@@ -4108,25 +4130,8 @@ async function handleAction(act, ds) {
     if (act === 'v15-game-guide') {
       const g = getAllV15Games(state.profile).find(x => x.id === ds.gid);
       if (g) {
-        state.v8Modal = `<div class="modal-bg" data-action="close-modal-bg"><div class="modal-card" style="max-width:440px">
-          <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">
-            <img src="${g.ava}" alt="${esc(g.name)}" width="64" height="64" style="width:64px;height:64px;object-fit:contain;border-radius:14px;background:#FFFBEB;padding:4px"/>
-            <div style="text-align:left">
-              <strong style="font-size:18px;color:#0F172A;display:block">${g.ico} ${esc(g.name)}</strong>
-              <span style="font-size:12px;color:#64748B;font-weight:700">${esc(g.desc)}</span>
-            </div>
-          </div>
-          <div style="background:#F8FAFC;border:1.5px solid #E2E8F0;border-radius:14px;padding:11px 13px;text-align:left;margin-bottom:12px;font-size:12.5px;color:#334155;font-weight:700;line-height:1.6">
-            <div>🎯 <strong>玩法亮点：</strong>${g.tags.map(t => t.t).join(' · ')}</div>
-            <div>⭐ <strong>三阶目标：</strong>${g.tiers.join(' → ')}</div>
-            ${g.best !== undefined ? `<div>🏆 <strong>当前最高纪录：</strong>${g.best} 分</div>` : ''}
-            <div>🔊 <strong>通关秘诀：</strong>点击任意外语单词都可直接听地道发音；答错会自动弹出 4 维复盘并归档进「回炉」诊所！</div>
-          </div>
-          <div class="v13-card-actions">
-            <button class="v15-orange-btn" data-action="${g.act}" ${g.val ? `data-mode="${g.val}"` : ''}>${esc(g.cta)}</button>
-            <button class="v13-story-btn" data-action="close-modal">关闭</button>
-          </div>
-        </div></div>`;
+        playSfx('tap', state.profile.sound_fx);
+        state.modalDialog = { type: 'v15_game_guide', payload: g };
         render();
       }
       return;
@@ -4136,7 +4141,7 @@ async function handleAction(act, ds) {
       const langErrs = state.wrongLog.filter(x => (x.lang || 'pt-BR') === cId);
       if (langErrs.length) {
         const first = langErrs[0];
-        state.v8Modal = null;
+        state.modalDialog = null;
         startV8Lab('rhythm', null);
         if (state.v8Lab) {
           state.v8Lab.items = [{ pt_br: first.pt_br, zh: first.zh }];
@@ -4144,11 +4149,13 @@ async function handleAction(act, ds) {
           render();
         }
       } else if (cId === 'pt-BR' && state.allSentences.some(s => state.metaMap.get(s.id)?.in_furnace)) {
+        state.modalDialog = null;
         startSession({ mode: 'furnace', size: 5 });
       } else {
         const df = getCourseDictFurnace();
         if (df.length) {
           toast(`📖 即将跳到生词「${df[0].word}」例句巩固！`);
+          state.modalDialog = null;
           state.activeTab = 'bank';
           state.bankQuery = df[0].word;
           render();
@@ -4583,11 +4590,11 @@ async function handleAction(act, ds) {
       else { toast('没听到声音，可直接点击上方回复气泡哦'); render(); }
       break;
     }
-    case 'start-match': startMatchGame(); break;
-    case 'start-bubble': startBubbleGame(); break;
-    case 'start-flash': startFlashGame(); break;
-    case 'start-memory': startMemoryGame(); break;
-    case 'start-cloze': startClozeGame(); break;
+    case 'start-match': state.modalDialog = null; startMatchGame(); break;
+    case 'start-bubble': state.modalDialog = null; startBubbleGame(); break;
+    case 'start-flash': state.modalDialog = null; startFlashGame(); break;
+    case 'start-memory': state.modalDialog = null; startMemoryGame(); break;
+    case 'start-cloze': state.modalDialog = null; startClozeGame(); break;
     case 'flash-replay': {
       const s = state.flashGame?.rounds[state.flashGame.roundIdx]?.sentence;
       if (s) playTextOrSentence({ text: s.pt_br, rate: state.currentRate, lang: state.flashGame?.lang || state.activeCourse });
@@ -5176,7 +5183,7 @@ async function handleV8Action(act, ds) {
       toast(r === 'shared' ? '已调起分享面板！' : r === 'downloaded' ? '📸 战报图片已保存！' : '保存失败');
       break;
     }
-    case 'v8-start-lab': startV8Lab(ds.mode); break;
+    case 'v8-start-lab': state.modalDialog = null; startV8Lab(ds.mode); break;
     case 'v8-close-lab': stopMetronome(); stopBubbleTimer(); stopPlayback(); state.v8Lab = null; render(); break;
     case 'v8-lab-flip': if (lab) {
       lab.flipped = !lab.flipped;

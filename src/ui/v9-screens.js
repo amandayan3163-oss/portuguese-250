@@ -416,7 +416,7 @@ export function renderV9GamesHub({ course, profile, gameGroup, gameSearch, total
       <div class="v13-call-hero-body">
         <div class="v13-call-hero-pill">🎮 互动语法街机 · ${allGames.length} 种不重复玩法</div>
         <h1>小游戏 & 语法竞技场</h1>
-        <p>${esc(course.fullLabel)} · ${esc(cleanRank)} · 总积分 ${totalPts} · 趣味语法大通关</p>
+        <p>${esc(course.fullLabel)} · ${esc(cleanRank)} · 积分 ${totalPts} · 趣味通关</p>
       </div>
       <div class="v13-call-hero-bar">
         <span>已挑战 ${playedIds.size} / ${allGames.length} 种 · 累计积分 ${totalPts} 分</span>
