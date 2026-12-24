@@ -574,9 +574,9 @@ function render() {
   const course = getCourseInfo();
   const navItems = [
     { id: 'learn', icon: '🗺️', label: '学习', badge: 0 },
-    { id: 'calls', icon: `<img src="./assets/ui/emblem_call.png" alt="通话" class="ui-emblem" width="24" height="24"/>`, label: '通话', badge: 0 },
-    { id: 'games', icon: `<img src="./assets/ui/emblem_games.png" alt="小游戏" class="ui-emblem" width="24" height="24"/>`, label: '小游戏', badge: 0 },
-    { id: 'furnace', icon: `<img src="./assets/ui/emblem_furnace.png" alt="回炉" class="ui-emblem" width="24" height="24"/>`, label: '回炉', badge: getCourseDictFurnace().length + (state.activeCourse === 'pt-BR' ? stats.furnace : 0) },
+    { id: 'calls', icon: '📞', label: '通话', badge: 0 },
+    { id: 'games', icon: '🎮', label: '小游戏', badge: 0 },
+    { id: 'furnace', icon: '🔥', label: '回炉', badge: getCourseDictFurnace().length + (state.activeCourse === 'pt-BR' ? stats.furnace : 0) },
     { id: 'bank', icon: '📚', label: '词库', badge: 0 },
     { id: 'profile', icon: `<img src="./assets/avatars/arara_cutout.png" alt="我的" class="ui-emblem" width="26" height="26"/>`, label: '我的', badge: state.items.blind_boxes || 0 }
   ];
