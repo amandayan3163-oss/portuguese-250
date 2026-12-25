@@ -178,26 +178,32 @@ export function renderVideoLessonOverlay(vl, canMic = true) {
         </div>
 
         <!-- 2.5D Animated Video Call Stage -->
-        <div class="vl-stage ${isSpeaking ? 'speaking' : ''} ${isListening ? 'listening' : ''}">
-          <!-- Layer 1: Scene Backdrop -->
-          <img src="${script.bgImg}" alt="实景背景" class="vl-bg-img" decoding="async"/>
+        <div class="vl-stage ${script.isNativeScene ? 'native-scene' : ''} ${isSpeaking ? 'speaking' : ''} ${isListening ? 'listening' : ''}">
+          <!-- Layer 1: Scene Backdrop (Native unified 9:16 artwork OR 2.5D layered stage) -->
+          <img src="${script.bgImg}" alt="实景背景" class="vl-bg-img ${script.isNativeScene ? 'vl-native-art' : ''}" decoding="async"/>
 
-          <!-- Layer 2: Animated Arara Character -->
-          <div class="vl-char-wrap ${script.openStage ? 'open-stage' : ''} ${isSpeaking ? 'talking' : isListening ? 'listening' : 'idle'}">
-            ${script.bd === 'cafe' ? `
-              <svg class="vl-steam-svg" viewBox="0 0 60 70" fill="none" aria-hidden="true">
-                <path class="vl-st1" d="M20 62 C14 48, 26 36, 18 18" stroke="rgba(255,255,255,0.72)" stroke-width="4" stroke-linecap="round"/>
-                <path class="vl-st2" d="M36 60 C42 46, 30 34, 38 14" stroke="rgba(255,255,255,0.58)" stroke-width="3.2" stroke-linecap="round"/>
-              </svg>
-            ` : ''}
-            <img src="${script.partnerImg}" alt="${esc(script.partnerName)}" class="vl-char-img" decoding="async"/>
-            <div class="vl-speak-eq" style="${isSpeaking ? '' : 'display:none'}" aria-hidden="true">
+          ${script.isNativeScene ? `
+            <div class="vl-speak-eq vl-native-eq" style="${isSpeaking ? '' : 'display:none'}" aria-hidden="true">
               <span></span><span></span><span></span><span></span>
             </div>
-          </div>
+          ` : `
+            <!-- Layer 2: Animated Arara Character -->
+            <div class="vl-char-wrap ${script.openStage ? 'open-stage' : ''} ${isSpeaking ? 'talking' : isListening ? 'listening' : 'idle'}">
+              ${script.bd === 'cafe' ? `
+                <svg class="vl-steam-svg" viewBox="0 0 60 70" fill="none" aria-hidden="true">
+                  <path class="vl-st1" d="M20 62 C14 48, 26 36, 18 18" stroke="rgba(255,255,255,0.72)" stroke-width="4" stroke-linecap="round"/>
+                  <path class="vl-st2" d="M36 60 C42 46, 30 34, 38 14" stroke="rgba(255,255,255,0.58)" stroke-width="3.2" stroke-linecap="round"/>
+                </svg>
+              ` : ''}
+              <img src="${script.partnerImg}" alt="${esc(script.partnerName)}" class="vl-char-img" decoding="async"/>
+              <div class="vl-speak-eq" style="${isSpeaking ? '' : 'display:none'}" aria-hidden="true">
+                <span></span><span></span><span></span><span></span>
+              </div>
+            </div>
 
-          <!-- Layer 3: Foreground Counter Overlay (2.5D depth!) -->
-          ${script.counterFgImg ? `<img src="${script.counterFgImg}" alt="" class="vl-counter-fg" aria-hidden="true"/>` : ''}
+            <!-- Layer 3: Foreground Counter Overlay (2.5D depth!) -->
+            ${script.counterFgImg ? `<img src="${script.counterFgImg}" alt="" class="vl-counter-fg" aria-hidden="true"/>` : ''}
+          `}
 
           <!-- Phase B: Coach Consolidation Echo Card (用户说完后，Arara 再说一遍标准表达 + 巩固多读几遍！) -->
           ${isEcho ? `

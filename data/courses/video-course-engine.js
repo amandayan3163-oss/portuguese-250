@@ -19,11 +19,11 @@ const BACKDROPS = {
 };
 
 export const VIDEO_SCENE_VISUALS = {
-  greet:    { bd: 'street', partnerImg: './assets/video/char_parrot_s1_daily.png',   partnerName: '活力 Arara（街头好友）' },
+  greet:    { bd: 'street', nativeSceneImg: './assets/video/scene_01_greet.jpg',    partnerImg: './assets/video/char_parrot_s1_daily.png',   partnerName: '活力 Arara（街头好友）' },
   intro:    { bd: 'street', partnerImg: './assets/video/char_parrot_megaphone.png',  partnerName: '介绍官 Arara（社群主机）' },
   cafe:     { bd: 'cafe',   partnerImg: './assets/video/barista_stage.png',          partnerName: '卡洛斯（咖啡师 Arara）' },
   dining:   { bd: 'cafe',   partnerImg: './assets/video/char_parrot_s2_chef.png',    partnerName: '主厨 Arara（餐厅领班）' },
-  delivery: { bd: 'street', partnerImg: './assets/video/char_parrot_rider_hd.png',   partnerName: '蒂亚戈（外卖骑手 Arara）' },
+  delivery: { bd: 'street', nativeSceneImg: './assets/video/scene_05_delivery.jpg', partnerImg: './assets/video/char_parrot_rider_hd.png',   partnerName: '蒂亚戈（外卖骑手 Arara）' },
   market:   { bd: 'market', partnerImg: './assets/video/char_parrot_s5_shop.png',    partnerName: '采买 Arara（市集摊主）' },
   shop:     { bd: 'market', partnerImg: './assets/video/char_parrot_diamond.png',    partnerName: '逛街 Arara（门店顾问）' },
   time:     { bd: 'street', partnerImg: './assets/video/char_parrot_flash_hd.png',   partnerName: '守时 Arara（行程助手）' },
@@ -47,7 +47,7 @@ export const VIDEO_SCENE_VISUALS = {
   pet:      { bd: 'street', partnerImg: './assets/video/char_parrot_bubbles.png',    partnerName: '萌宠 Arara（宠物顾问）' },
   beauty:   { bd: 'market', partnerImg: './assets/video/char_parrot_wand.png',       partnerName: '造型 Arara（发型师）' },
   laundry:  { bd: 'market', partnerImg: './assets/video/char_parrot_bubbles.png',    partnerName: '家政 Arara（干洗店主）' },
-  moving:   { bd: 'street', partnerImg: './assets/video/char_parrot_rider_hd.png',   partnerName: '搬家 Arara（物流领队）' },
+  moving:   { bd: 'street', nativeSceneImg: './assets/video/scene_05_delivery.jpg', partnerImg: './assets/video/char_parrot_rider_hd.png',   partnerName: '搬家 Arara（物流领队）' },
   car:      { bd: 'street', partnerImg: './assets/video/char_parrot_driver_hd.png',  partnerName: '拉斐尔（司机 Arara）' },
   beach:    { bd: 'beach',  partnerImg: './assets/video/char_parrot_s4_surf.png',    partnerName: '冲浪 Arara（海滩教练）' },
   cook:     { bd: 'cafe',   partnerImg: './assets/video/char_parrot_s2_chef.png',    partnerName: '烘焙 Arara（美食主厨）' },
@@ -64,7 +64,7 @@ export const VIDEO_SCENE_VISUALS = {
 export function getVideoSceneVisual(sceneId) {
   const v = VIDEO_SCENE_VISUALS[sceneId] || VIDEO_SCENE_VISUALS.cafe;
   const b = BACKDROPS[v.bd] || BACKDROPS.cafe;
-  return { ...v, ...b, userImg: './assets/video/user_avatar_blue.png' };
+  return { ...v, ...b, bgImg: v.nativeSceneImg || b.bgImg, isNativeScene: Boolean(v.nativeSceneImg), userImg: './assets/video/user_avatar_blue.png' };
 }
 
 // 11 门语言地道母语对话引导框架（用于与每周微课真实母语句库无缝衔接，0 机翻）

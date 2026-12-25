@@ -1940,6 +1940,16 @@ body {
   object-fit: cover; object-position: center bottom;
   user-select: none; pointer-events: none;
 }
+.vl-stage.native-scene.speaking .vl-native-art {
+  transform: scale(1.018);
+  transition: transform 0.6s ease-out;
+}
+.vl-native-art {
+  transform: scale(1);
+  transition: transform 0.6s ease-out;
+  will-change: transform;
+}
+.vl-native-eq { top: 96px !important; right: 18px !important; z-index: 12; }
 .vl-sun-motes { position: absolute; inset: 0; pointer-events: none; z-index: 2; overflow: hidden; }
 .vl-sun-motes span {
   position: absolute; width: 7px; height: 7px; border-radius: 50%;
