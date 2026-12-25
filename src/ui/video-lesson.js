@@ -9,7 +9,6 @@
  */
 import { buildWeeklyVideoLesson, getVideoSceneVisual } from '../../data/courses/video-course-engine.js';
 import { renderKineticBar } from './progress-fx.js';
-import { getSceneRig } from './video-live-motion.js';
 
 export { buildWeeklyVideoLesson, getVideoSceneVisual };
 
@@ -185,47 +184,39 @@ export function renderVideoLessonOverlay(vl, canMic = true) {
           <em class="vl-live-pill ${isListening ? 'listening' : ''}" style="${(isSpeaking || isListening) ? '' : 'display:none'}">● ${esc(isListening ? '正在认真听你说…' : (speakLabel || '示范中'))}</em>
         </div>
 
-        <!-- Live2D Speech-Reactive Animated Video Call Stage -->
+        <!-- Zero-Distortion 3-Layer Separated Video Call Stage (BG + Animated Dual-Frame Parrot + FG Counter) -->
         ${(() => {
-          const rig = getSceneRig(script.bgImg);
-          const atmoHtml = rig.atmo === 'steam'
+          const atmoKind = script.atmo || 'sunlight';
+          const atmoHtml = atmoKind === 'steam'
             ? `<div class="vl-atmo atmo-steam" aria-hidden="true"><span></span><span></span><span></span></div>`
-            : rig.atmo === 'sunset'
+            : atmoKind === 'sunset'
               ? `<div class="vl-atmo atmo-sunset" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>`
               : `<div class="vl-atmo atmo-sunlight" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>`;
-          return `<div class="vl-stage ${script.isNativeScene ? 'native-scene' : ''} ${isSpeaking ? 'speaking' : ''} ${isListening ? 'listening' : ''} ${isEcho ? 'praising' : ''}" data-bg="${esc(script.bgImg)}">
-          <!-- Layer 1: Instant poster image (also graceful CSS-animated fallback if WebGL is unavailable) -->
-          <img src="${script.bgImg}" alt="实景背景" class="vl-bg-img ${script.isNativeScene ? 'vl-native-art' : ''}" decoding="async"/>
-          <!-- Layer 1B: WebGL Live2D real-time beak/blink/nod/tilt/breath canvas -->
-          ${script.isNativeScene ? `<div class="vl-live-canvas-host" aria-hidden="true"></div>` : ''}
-          <!-- Layer 1C: Scene-matched ambient atmosphere particles -->
-          ${script.isNativeScene ? atmoHtml : ''}
-          <!-- Layer 1D: Floating speech notes & praise sparkles -->
-          ${script.isNativeScene ? `
-            <div class="vl-talk-sparks" aria-hidden="true">
-              <span>♪</span><span>✦</span><span>♫</span><span>✨</span>
-            </div>
-            <div class="vl-live-wave ${isListening ? 'listening' : ''}" style="${(isSpeaking || isListening) ? '' : 'display:none'}" aria-hidden="true">
-              <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
-            </div>
-          ` : `
-            <!-- Layer 2: Animated Arara Character -->
-            <div class="vl-char-wrap ${script.openStage ? 'open-stage' : ''} ${isSpeaking ? 'talking' : isListening ? 'listening' : 'idle'}">
-              ${script.bd === 'cafe' ? `
-                <svg class="vl-steam-svg" viewBox="0 0 60 70" fill="none" aria-hidden="true">
-                  <path class="vl-st1" d="M20 62 C14 48, 26 36, 18 18" stroke="rgba(255,255,255,0.72)" stroke-width="4" stroke-linecap="round"/>
-                  <path class="vl-st2" d="M36 60 C42 46, 30 34, 38 14" stroke="rgba(255,255,255,0.58)" stroke-width="3.2" stroke-linecap="round"/>
-                </svg>
-              ` : ''}
-              <img src="${script.partnerImg}" alt="${esc(script.partnerName)}" class="vl-char-img" decoding="async"/>
-              <div class="vl-speak-eq" style="${isSpeaking ? '' : 'display:none'}" aria-hidden="true">
-                <span></span><span></span><span></span><span></span>
-              </div>
+          const isLayered = Boolean(script.isLayered && script.charIdleImg);
+          const fgPct = script.fgPct || 28;
+          return `<div class="vl-stage ${isLayered ? 'layered-scene' : 'native-scene'} ${isSpeaking ? 'speaking' : ''} ${isListening ? 'listening' : ''} ${isEcho ? 'praising' : ''}" style="--fg-pct:${fgPct}%">
+          <!-- Layer 1: 100% Rigid Empty Room Background (ZERO warping!) -->
+          <img src="${script.bgImg}" alt="实景背景" class="vl-bg-img" decoding="async"/>
+
+          ${isLayered ? `
+            <!-- Layer 2: Separated Zero-White-Edge Dual-Frame Parrot (Rigid GPU motion + real open/closed beak swap!) -->
+            <div class="vl-char-wrap vl-rig-wrap ${isSpeaking ? 'talking' : isListening ? 'listening' : 'idle'}">
+              <img src="${script.charIdleImg}" alt="${esc(script.partnerName)}" class="vl-char-img vl-char-idle" decoding="async"/>
+              ${script.charTalkImg ? `<img src="${script.charTalkImg}" alt="" class="vl-char-img vl-char-talk" aria-hidden="true" decoding="async"/>` : ''}
             </div>
 
-            <!-- Layer 3: Foreground Counter Overlay (2.5D depth!) -->
-            ${script.counterFgImg ? `<img src="${script.counterFgImg}" alt="" class="vl-counter-fg" aria-hidden="true"/>` : ''}
-          `}`;
+            <!-- Layer 3: Foreground Counter Overlay (Real 2.5D depth in front of Arara's chest!) -->
+            ${script.counterFgImg ? `<img src="${script.counterFgImg}" alt="" class="vl-counter-fg" style="height:${fgPct}%" aria-hidden="true" decoding="async"/>` : ''}
+          ` : ''}
+
+          <!-- Layer 4: Scene-matched ambient atmosphere + speech sparkles + 9-bar live waveform -->
+          ${atmoHtml}
+          <div class="vl-talk-sparks" aria-hidden="true">
+            <span>♪</span><span>✦</span><span>♫</span><span>✨</span>
+          </div>
+          <div class="vl-live-wave ${isListening ? 'listening' : ''}" style="${(isSpeaking || isListening) ? '' : 'display:none'}" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+          </div>`;
         })()}
 
           <!-- Phase B: Coach Consolidation Echo Card (用户说完后，Arara 再说一遍标准表达 + 巩固多读几遍！) -->

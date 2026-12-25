@@ -1941,34 +1941,43 @@ body {
   object-fit: cover; object-position: center bottom;
   user-select: none; pointer-events: none;
 }
-.vl-stage.native-scene .vl-native-art {
-  transform-origin: 50% 62%;
-  animation: vlIdleBreath 4.2s ease-in-out infinite;
+/* Zero-distortion 3-layer separated character rig (BG stays 100% rigid!) */
+.vl-stage.layered-scene .vl-bg-img {
+  animation: none !important;
+  transform: none !important;
+}
+.vl-char-wrap.vl-rig-wrap {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--fg-pct, 28%) - 4.5%);
+  width: 86%;
+  max-width: 390px;
+  aspect-ratio: 1 / 1;
+  z-index: 3;
+  pointer-events: none;
+  transform: translate3d(-50%, 0, 0);
+  transform-origin: 50% 94%;
   will-change: transform;
 }
-.vl-stage.native-scene.speaking .vl-native-art {
-  animation: vlTalkGroove 0.62s ease-in-out infinite;
-}
-.vl-stage.native-scene.listening .vl-native-art {
-  transform: scale(1.038) rotate(1.2deg);
-  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-  animation: none;
-}
-.vl-live-canvas-host {
+.vl-char-wrap.vl-rig-wrap .vl-char-img {
   position: absolute;
   inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  overflow: hidden;
-}
-.vl-live-canvas {
   width: 100%;
   height: 100%;
-  display: block;
-  opacity: 0;
-  transition: opacity 0.22s ease;
+  object-fit: contain;
+  object-position: center bottom;
+  animation: none !important;
+  user-select: none;
+  pointer-events: none;
 }
-.vl-live-canvas.ready { opacity: 1; }
+.vl-char-wrap.vl-rig-wrap .vl-char-idle { opacity: 1; }
+.vl-char-wrap.vl-rig-wrap .vl-char-talk { opacity: 0; }
+
+/* Non-layered fallback remains 100% rigid (ZERO pixel distortion!) */
+.vl-stage.native-scene .vl-bg-img {
+  animation: none;
+  transform: none;
+}
 
 .vl-rec-dot {
   display: inline-block;

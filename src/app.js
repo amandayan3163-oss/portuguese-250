@@ -994,12 +994,12 @@ function render() {
 
 function syncVideoLiveRig(rootEl) {
   const vl = state.activeVideoLesson;
-  if (vl && vl.stage === 'live' && vl.script?.isNativeScene) {
-    const stage = rootEl?.querySelector?.('.vl-stage.native-scene');
+  if (vl && vl.stage === 'live') {
+    const stage = rootEl?.querySelector?.('.vl-stage');
     if (stage) {
       const resetClock = Boolean(state.vlResetClockOnce);
       state.vlResetClockOnce = false;
-      videoLiveMotion.mount(stage, vl.script.bgImg, {
+      videoLiveMotion.mount(stage, vl.script?.bgImg || '', {
         speaking: Boolean(vl.isSpeaking),
         listening: Boolean(vl.isListening),
         resetClock

@@ -10,66 +10,73 @@
  */
 
 const BACKDROPS = {
-  cafe:   { bgImg: './assets/video/cafe_stage_bg.jpg',   counterFgImg: './assets/video/cafe_counter_fg.png',   openStage: false },
-  market: { bgImg: './assets/video/market_stage_bg.jpg', counterFgImg: './assets/video/market_counter_fg.png', openStage: false },
-  hotel:  { bgImg: './assets/video/hotel_stage_bg.jpg',  counterFgImg: './assets/video/hotel_counter_fg.png',  openStage: false },
-  office: { bgImg: './assets/video/office_stage_bg.jpg', counterFgImg: './assets/video/office_counter_fg.png', openStage: false },
-  beach:  { bgImg: './assets/video/beach_stage_bg.jpg',  counterFgImg: './assets/video/beach_counter_fg.png',  openStage: false },
-  street: { bgImg: './assets/video/street_stage_bg.jpg', counterFgImg: './assets/video/street_counter_fg.png', openStage: false }
+  street: { bgImg: './assets/video/street_stage_bg.jpg',   counterFgImg: './assets/video/market_counter_fg.png',fgPct: 26.5, atmo: 'sunlight' },
+  intro:  { bgImg: './assets/video/bgs/bg_02_intro.jpg',   counterFgImg: './assets/video/bgs/fg_02_intro.png',  fgPct: 26.2, atmo: 'steam' },
+  cafe:   { bgImg: './assets/video/cafe_stage_bg.jpg',     counterFgImg: './assets/video/cafe_counter_fg.png',  fgPct: 30.5, atmo: 'steam' },
+  market: { bgImg: './assets/video/market_stage_bg.jpg',   counterFgImg: './assets/video/market_counter_fg.png',fgPct: 28.5, atmo: 'sunlight' },
+  hotel:  { bgImg: './assets/video/hotel_stage_bg.jpg',    counterFgImg: './assets/video/hotel_counter_fg.png', fgPct: 26.5, atmo: 'sunlight' },
+  office: { bgImg: './assets/video/office_stage_bg.jpg',   counterFgImg: './assets/video/office_counter_fg.png',fgPct: 26.5, atmo: 'sunlight' },
+  beach:  { bgImg: './assets/video/beach_stage_bg.jpg',    counterFgImg: './assets/video/beach_counter_fg.png', fgPct: 27.5, atmo: 'sunset' }
 };
 
+const C = (slug) => ({
+  charIdleImg: `./assets/video/chars/char_${slug}_idle.png`,
+  charTalkImg: `./assets/video/chars/char_${slug}_talk.png`,
+  thumbImg: `./assets/video/scene_${slug}.jpg`
+});
+
 export const VIDEO_SCENE_VISUALS = {
-  greet:    { bd: 'street', nativeSceneImg: './assets/video/scene_01_greet.jpg',    partnerImg: './assets/video/scene_01_greet.jpg',    partnerName: '活力 Arara（街头好友）' },
-  intro:    { bd: 'street', nativeSceneImg: './assets/video/scene_02_intro.jpg',    partnerImg: './assets/video/scene_02_intro.jpg',    partnerName: '介绍官 Arara（社群主机）' },
-  cafe:     { bd: 'cafe',   nativeSceneImg: './assets/video/scene_03_cafe.jpg',     partnerImg: './assets/video/scene_03_cafe.jpg',     partnerName: '卡洛斯（咖啡师 Arara）' },
-  dining:   { bd: 'cafe',   nativeSceneImg: './assets/video/scene_04_dining.jpg',   partnerImg: './assets/video/scene_04_dining.jpg',   partnerName: '主厨 Arara（餐厅领班）' },
-  delivery: { bd: 'street', nativeSceneImg: './assets/video/scene_05_delivery.jpg', partnerImg: './assets/video/scene_05_delivery.jpg', partnerName: '蒂亚戈（外卖骑手 Arara）' },
-  market:   { bd: 'market', nativeSceneImg: './assets/video/scene_06_market.jpg',   partnerImg: './assets/video/scene_06_market.jpg',   partnerName: '采买 Arara（市集摊主）' },
-  shop:     { bd: 'market', nativeSceneImg: './assets/video/scene_07_shop.jpg',     partnerImg: './assets/video/scene_07_shop.jpg',     partnerName: '逛街 Arara（门店顾问）' },
-  time:     { bd: 'street', nativeSceneImg: './assets/video/scene_08_transit.jpg',  partnerImg: './assets/video/scene_08_transit.jpg',  partnerName: '守时 Arara（行程站务）' },
-  weather:  { bd: 'beach',  nativeSceneImg: './assets/video/scene_20_beach.jpg',    partnerImg: './assets/video/scene_20_beach.jpg',    partnerName: '气象 Arara（海滨向导）' },
-  dir:      { bd: 'street', nativeSceneImg: './assets/video/scene_08_transit.jpg',  partnerImg: './assets/video/scene_08_transit.jpg',  partnerName: '向导 Arara（问路站务）' },
-  transit:  { bd: 'street', nativeSceneImg: './assets/video/scene_08_transit.jpg',  partnerImg: './assets/video/scene_08_transit.jpg',  partnerName: '领航 Arara（地铁站务）' },
-  airport:  { bd: 'hotel',  nativeSceneImg: './assets/video/scene_10_airport.jpg',  partnerImg: './assets/video/scene_10_airport.jpg',  partnerName: '机长 Arara（值机专员）' },
-  hotel:    { bd: 'hotel',  nativeSceneImg: './assets/video/scene_11_hotel.jpg',    partnerImg: './assets/video/scene_11_hotel.jpg',    partnerName: '礼宾 Arara（酒店前台）' },
-  home:     { bd: 'office', nativeSceneImg: './assets/video/scene_12_home.jpg',     partnerImg: './assets/video/scene_12_home.jpg',     partnerName: '定居 Arara（房东顾问）' },
-  repair:   { bd: 'office', nativeSceneImg: './assets/video/scene_13_repair.jpg',   partnerImg: './assets/video/scene_13_repair.jpg',   partnerName: '管家 Arara（维修师傅）' },
-  bank:     { bd: 'office', nativeSceneImg: './assets/video/scene_14_bank.jpg',     partnerImg: './assets/video/scene_14_bank.jpg',     partnerName: '金融 Arara（银行经理）' },
-  health:   { bd: 'office', nativeSceneImg: './assets/video/scene_15_health.jpg',   partnerImg: './assets/video/scene_15_health.jpg',   partnerName: '医师 Arara（诊所医生）' },
-  appt:     { bd: 'office', nativeSceneImg: './assets/video/scene_16_work.jpg',     partnerImg: './assets/video/scene_16_work.jpg',     partnerName: '专员 Arara（预约窗口）' },
-  family:   { bd: 'office', nativeSceneImg: './assets/video/scene_12_home.jpg',     partnerImg: './assets/video/scene_12_home.jpg',     partnerName: '暖家 Arara（家人朋友）' },
-  phone:    { bd: 'office', nativeSceneImg: './assets/video/scene_16_work.jpg',     partnerImg: './assets/video/scene_16_work.jpg',     partnerName: '接线 Arara（通话伙伴）' },
-  work:     { bd: 'office', nativeSceneImg: './assets/video/scene_16_work.jpg',     partnerImg: './assets/video/scene_16_work.jpg',     partnerName: '精英 Arara（项目主管）' },
-  emo:      { bd: 'beach',  nativeSceneImg: './assets/video/scene_02_intro.jpg',    partnerImg: './assets/video/scene_02_intro.jpg',    partnerName: '暖心 Arara（贴心挚友）' },
-  social:   { bd: 'beach',  nativeSceneImg: './assets/video/scene_20_beach.jpg',    partnerImg: './assets/video/scene_20_beach.jpg',    partnerName: '派对 Arara（聚会主办）' },
-  hobby:    { bd: 'beach',  nativeSceneImg: './assets/video/scene_20_beach.jpg',    partnerImg: './assets/video/scene_20_beach.jpg',    partnerName: '乐迷 Arara（兴趣伙伴）' },
-  gym:      { bd: 'beach',  nativeSceneImg: './assets/video/scene_20_beach.jpg',    partnerImg: './assets/video/scene_20_beach.jpg',    partnerName: '健身 Arara（活力教练）' },
-  pet:      { bd: 'street', nativeSceneImg: './assets/video/scene_19_beauty.jpg',   partnerImg: './assets/video/scene_19_beauty.jpg',   partnerName: '萌宠 Arara（宠护顾问）' },
-  beauty:   { bd: 'market', nativeSceneImg: './assets/video/scene_19_beauty.jpg',   partnerImg: './assets/video/scene_19_beauty.jpg',   partnerName: '造型 Arara（发型美容师）' },
-  laundry:  { bd: 'market', nativeSceneImg: './assets/video/scene_13_repair.jpg',   partnerImg: './assets/video/scene_13_repair.jpg',   partnerName: '家政 Arara（家务管家）' },
-  moving:   { bd: 'street', nativeSceneImg: './assets/video/scene_05_delivery.jpg', partnerImg: './assets/video/scene_05_delivery.jpg', partnerName: '搬家 Arara（物流领队）' },
-  car:      { bd: 'street', nativeSceneImg: './assets/video/scene_09_car.jpg',      partnerImg: './assets/video/scene_09_car.jpg',      partnerName: '拉斐尔（司机 Arara）' },
-  beach:    { bd: 'beach',  nativeSceneImg: './assets/video/scene_20_beach.jpg',    partnerImg: './assets/video/scene_20_beach.jpg',    partnerName: '冲浪 Arara（海滩向导）' },
-  cook:     { bd: 'cafe',   nativeSceneImg: './assets/video/scene_04_dining.jpg',   partnerImg: './assets/video/scene_04_dining.jpg',   partnerName: '烘焙 Arara（美食主厨）' },
-  tech:     { bd: 'office', nativeSceneImg: './assets/video/scene_17_tech.jpg',     partnerImg: './assets/video/scene_17_tech.jpg',     partnerName: '数码 Arara（科技顾问）' },
-  school:   { bd: 'office', nativeSceneImg: './assets/video/scene_18_school.jpg',   partnerImg: './assets/video/scene_18_school.jpg',   partnerName: '学霸 Arara（教务导师）' },
-  kids:     { bd: 'office', nativeSceneImg: './assets/video/scene_18_school.jpg',   partnerImg: './assets/video/scene_18_school.jpg',   partnerName: '育儿 Arara（学校老师）' },
-  emerg:    { bd: 'office', nativeSceneImg: './assets/video/scene_15_health.jpg',   partnerImg: './assets/video/scene_15_health.jpg',   partnerName: '救援 Arara（急诊专员）' },
-  comp:     { bd: 'office', nativeSceneImg: './assets/video/scene_14_bank.jpg',     partnerImg: './assets/video/scene_14_bank.jpg',     partnerName: '维权 Arara（售后主管）' },
-  party:    { bd: 'beach',  nativeSceneImg: './assets/video/scene_20_beach.jpg',    partnerImg: './assets/video/scene_20_beach.jpg',    partnerName: '庆典 Arara（派对策划）' },
-  photo:    { bd: 'hotel',  nativeSceneImg: './assets/video/scene_11_hotel.jpg',    partnerImg: './assets/video/scene_11_hotel.jpg',    partnerName: '旅拍 Arara（度假向导）' },
-  culture:  { bd: 'beach',  nativeSceneImg: './assets/video/scene_20_beach.jpg',    partnerImg: './assets/video/scene_20_beach.jpg',    partnerName: '文化 Arara（节庆策展）' }
+  greet:    { bd: 'street', ...C('01_greet'),    partnerName: '活力 Arara（街头好友）' },
+  intro:    { bd: 'intro',  ...C('02_intro'),    partnerName: '介绍官 Arara（社群主机）' },
+  cafe:     { bd: 'cafe',   ...C('03_cafe'),     partnerName: '卡洛斯（咖啡师 Arara）' },
+  dining:   { bd: 'cafe',   ...C('04_dining'),   partnerName: '主厨 Arara（餐厅领班）' },
+  delivery: { bd: 'street', ...C('05_delivery'), partnerName: '蒂亚戈（外卖骑手 Arara）' },
+  market:   { bd: 'market', ...C('06_market'),   partnerName: '采买 Arara（市集摊主）' },
+  shop:     { bd: 'market', ...C('07_shop'),     partnerName: '逛街 Arara（门店顾问）' },
+  time:     { bd: 'hotel',  ...C('08_transit'),  partnerName: '守时 Arara（行程站务）' },
+  weather:  { bd: 'beach',  ...C('20_beach'),    partnerName: '气象 Arara（海滨向导）' },
+  dir:      { bd: 'street', ...C('08_transit'),  partnerName: '向导 Arara（问路站务）' },
+  transit:  { bd: 'hotel',  ...C('08_transit'),  partnerName: '领航 Arara（地铁站务）' },
+  airport:  { bd: 'hotel',  ...C('10_airport'),  partnerName: '机长 Arara（值机专员）' },
+  hotel:    { bd: 'hotel',  ...C('11_hotel'),    partnerName: '礼宾 Arara（酒店前台）' },
+  home:     { bd: 'intro',  ...C('12_home'),     partnerName: '定居 Arara（房东顾问）' },
+  repair:   { bd: 'office', ...C('13_repair'),   partnerName: '管家 Arara（维修师傅）' },
+  bank:     { bd: 'hotel',  ...C('14_bank'),     partnerName: '金融 Arara（银行经理）' },
+  health:   { bd: 'office', ...C('15_health'),   partnerName: '医师 Arara（诊所医生）' },
+  appt:     { bd: 'office', ...C('16_work'),     partnerName: '专员 Arara（预约窗口）' },
+  family:   { bd: 'intro',  ...C('12_home'),     partnerName: '暖家 Arara（家人朋友）' },
+  phone:    { bd: 'office', ...C('16_work'),     partnerName: '接线 Arara（通话伙伴）' },
+  work:     { bd: 'office', ...C('16_work'),     partnerName: '精英 Arara（项目主管）' },
+  emo:      { bd: 'intro',  ...C('02_intro'),    partnerName: '暖心 Arara（贴心挚友）' },
+  social:   { bd: 'beach',  ...C('20_beach'),    partnerName: '派对 Arara（聚会主办）' },
+  hobby:    { bd: 'beach',  ...C('20_beach'),    partnerName: '乐迷 Arara（兴趣伙伴）' },
+  gym:      { bd: 'beach',  ...C('20_beach'),    partnerName: '健身 Arara（活力教练）' },
+  pet:      { bd: 'market', ...C('19_beauty'),   partnerName: '萌宠 Arara（宠护顾问）' },
+  beauty:   { bd: 'market', ...C('19_beauty'),   partnerName: '造型 Arara（发型美容师）' },
+  laundry:  { bd: 'market', ...C('13_repair'),   partnerName: '家政 Arara（家务管家）' },
+  moving:   { bd: 'street', ...C('05_delivery'), partnerName: '搬家 Arara（物流领队）' },
+  car:      { bd: 'street', ...C('09_car'),      partnerName: '拉斐尔（司机 Arara）' },
+  beach:    { bd: 'beach',  ...C('20_beach'),    partnerName: '冲浪 Arara（海滩向导）' },
+  cook:     { bd: 'cafe',   ...C('04_dining'),   partnerName: '烘焙 Arara（美食主厨）' },
+  tech:     { bd: 'office', ...C('17_tech'),     partnerName: '数码 Arara（科技顾问）' },
+  school:   { bd: 'intro',  ...C('18_school'),   partnerName: '学霸 Arara（教务导师）' },
+  kids:     { bd: 'intro',  ...C('18_school'),   partnerName: '育儿 Arara（学校老师）' },
+  emerg:    { bd: 'office', ...C('15_health'),   partnerName: '救援 Arara（急诊专员）' },
+  comp:     { bd: 'hotel',  ...C('14_bank'),     partnerName: '维权 Arara（售后主管）' },
+  party:    { bd: 'beach',  ...C('20_beach'),    partnerName: '庆典 Arara（派对策划）' },
+  photo:    { bd: 'hotel',  ...C('11_hotel'),    partnerName: '旅拍 Arara（度假向导）' },
+  culture:  { bd: 'beach',  ...C('20_beach'),    partnerName: '文化 Arara（节庆策展）' }
 };
 
 export function getVideoSceneVisual(sceneId) {
   const v = VIDEO_SCENE_VISUALS[sceneId] || VIDEO_SCENE_VISUALS.cafe;
   const b = BACKDROPS[v.bd] || BACKDROPS.cafe;
-  const isNativeScene = Boolean(v.nativeSceneImg);
   return {
-    ...v, ...b,
-    bgImg: v.nativeSceneImg || b.bgImg,
-    thumbImg: v.nativeSceneImg || v.partnerImg,
-    isNativeScene,
+    ...v,
+    ...b,
+    partnerImg: v.charIdleImg,
+    isLayered: true,
+    isNativeScene: true,
     userImg: './assets/video/user_avatar_blue.png'
   };
 }
