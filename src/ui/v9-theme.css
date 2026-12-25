@@ -2516,3 +2516,524 @@ body {
   width: 100%; padding: 9px 11px; border-radius: 11px;
   border: 1.5px solid #CBD5E1; font-size: 13px; font-weight: 700; color: #0F172A;
 }
+
+/* ==========================================================================
+   V17.1 ARARA KINETIC PROGRESS BAR ENGINE — 全站四态高级动效进度条系统
+   四态分明：空态(is-empty) / 推进中(is-active) / 满格待领(is-full) / 已领取(is-claimed)
+   100% GPU 合成 (transform / opacity)，流畅 60fps 零卡顿
+   ========================================================================== */
+.ar-pb {
+  --pb-h: 14px;
+  position: relative;
+  width: 100%;
+  height: var(--pb-h);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #E2E8F0 0%, #EEF2F7 100%);
+  box-shadow: inset 0 2px 4px rgba(15, 23, 42, 0.11), 0 1px 0 rgba(255, 255, 255, 0.85);
+  overflow: hidden;
+  isolation: isolate;
+}
+.ar-pb.pb-sz-xs { --pb-h: 9px; }
+.ar-pb.pb-sz-sm { --pb-h: 12px; }
+.ar-pb.pb-sz-md { --pb-h: 15px; }
+.ar-pb.pb-sz-lg { --pb-h: 18px; }
+
+/* 轨道底纹动效层 */
+.ar-pb-track-fx {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* --- 状态 1：空态 (is-empty · 0%) —— 磨砂待机流光 + 左侧脉冲点火光点 --- */
+.ar-pb.is-empty {
+  background: linear-gradient(180deg, #E4E9F1 0%, #F1F5F9 100%);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+}
+.ar-pb.is-empty .ar-pb-track-fx::before {
+  content: "";
+  position: absolute;
+  top: 0; bottom: 0; left: -45%;
+  width: 45%;
+  background: linear-gradient(105deg, transparent 0%, rgba(255, 255, 255, 0.88) 50%, transparent 100%);
+  animation: arPbEmptySweep 2.9s ease-in-out infinite;
+  will-change: transform;
+}
+.ar-pb.is-empty .ar-pb-fill {
+  opacity: 0;
+  min-width: 0 !important;
+}
+.ar-pb-seed {
+  position: absolute;
+  left: 4px;
+  top: 50%;
+  width: calc(var(--pb-h) - 6px);
+  height: calc(var(--pb-h) - 6px);
+  min-width: 5px;
+  min-height: 5px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #BEF264 0%, #58CC02 72%, #3F9E00 100%);
+  box-shadow: 0 0 8px rgba(88, 204, 2, 0.65);
+  transform: translateY(-50%) scale(0.85);
+  animation: arPbSeedPulse 1.85s ease-in-out infinite;
+  z-index: 2;
+  pointer-events: none;
+}
+.ar-pb.pb-gold.is-empty .ar-pb-seed,
+.ar-pb.pb-amber.is-empty .ar-pb-seed {
+  background: radial-gradient(circle at 35% 35%, #FEF08A 0%, #F59E0B 75%, #D97706 100%);
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.65);
+}
+.ar-pb.pb-sky.is-empty .ar-pb-seed {
+  background: radial-gradient(circle at 35% 35%, #BAE6FD 0%, #1CB0F6 75%, #0284C7 100%);
+  box-shadow: 0 0 8px rgba(28, 176, 246, 0.65);
+}
+
+/* --- 填充条通用基底 --- */
+.ar-pb-fill {
+  position: relative;
+  height: 100%;
+  border-radius: 999px;
+  overflow: hidden;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: width 0.58s cubic-bezier(0.34, 1.42, 0.64, 1), opacity 0.25s ease;
+  background: linear-gradient(90deg, #43B800 0%, #58CC02 52%, #7CE828 100%);
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.14), 0 0 10px rgba(88, 204, 2, 0.34);
+  will-change: width;
+}
+/* 顶部玻璃高光管 */
+.ar-pb-fill::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 6px;
+  right: 6px;
+  height: 34%;
+  min-height: 2px;
+  max-height: 5px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0.12) 100%);
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* 主题色板 */
+.ar-pb.pb-sky .ar-pb-fill {
+  background: linear-gradient(90deg, #0284C7 0%, #1CB0F6 55%, #67E8F9 100%);
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.14), 0 0 10px rgba(28, 176, 246, 0.35);
+}
+.ar-pb.pb-amber .ar-pb-fill {
+  background: linear-gradient(90deg, #EA580C 0%, #F59E0B 52%, #FDE047 100%);
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.14), 0 0 10px rgba(245, 158, 11, 0.38);
+}
+.ar-pb.pb-gold .ar-pb-fill {
+  background: linear-gradient(90deg, #D97706 0%, #F59E0B 45%, #FDE047 100%);
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.15), 0 0 12px rgba(250, 204, 21, 0.45);
+}
+.ar-pb.pb-crimson .ar-pb-fill {
+  background: linear-gradient(90deg, #DC2626 0%, #EF4444 50%, #FB923C 100%);
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.18), 0 0 10px rgba(239, 68, 68, 0.42);
+}
+
+/* --- 状态 2：进行中 / 推进前进态 (is-active · 1%–99%) —— 液态斜纹前进 + 彗星光头 --- */
+.ar-pb-flow {
+  position: absolute;
+  inset: 0;
+  width: calc(100% + 48px);
+  left: -48px;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0;
+}
+.ar-pb.is-active .ar-pb-flow {
+  opacity: 1;
+  background-image: repeating-linear-gradient(
+    -52deg,
+    rgba(255, 255, 255, 0.26) 0px,
+    rgba(255, 255, 255, 0.26) 8px,
+    rgba(255, 255, 255, 0.0) 8px,
+    rgba(255, 255, 255, 0.0) 18px
+  );
+  animation: arPbFlowForward 1.15s linear infinite;
+  will-change: transform;
+}
+
+/* 彗星前进光头（仅在推进态亮起） */
+.ar-pb-tip {
+  position: absolute;
+  right: 2px;
+  top: 50%;
+  width: calc(var(--pb-h) - 3px);
+  height: calc(var(--pb-h) - 3px);
+  min-width: 6px;
+  min-height: 6px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 40%, #FFFFFF 0%, rgba(255, 255, 255, 0.92) 45%, rgba(255, 255, 255, 0) 100%);
+  box-shadow: 0 0 10px 2px rgba(255, 255, 255, 0.85);
+  transform: translateY(-50%);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 4;
+}
+.ar-pb.is-active .ar-pb-tip {
+  opacity: 1;
+  animation: arPbTipGlow 1.35s ease-in-out infinite;
+}
+
+/* 进度值刚增长时的推进光涌波 (ar-pb-surge) */
+.ar-pb-sheen {
+  position: absolute;
+  top: 0; bottom: 0; left: -60%;
+  width: 55%;
+  background: linear-gradient(108deg, transparent 0%, rgba(255, 255, 255, 0.85) 48%, rgba(255, 255, 255, 0.95) 54%, transparent 100%);
+  pointer-events: none;
+  opacity: 0;
+  z-index: 4;
+  will-change: transform, opacity;
+}
+.ar-pb.ar-pb-surge .ar-pb-sheen {
+  opacity: 1;
+  animation: arPbSurgeWave 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.ar-pb.ar-pb-surge {
+  animation: arPbPopPulse 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* --- 状态 3：满格待领 / 刚冲满态 (is-full · 100% 未领) —— 鎏金炫彩光柱 + 全息扫光 + 星芒闪烁 --- */
+.ar-pb.is-full {
+  box-shadow: inset 0 1px 2px rgba(180, 83, 9, 0.2), 0 0 0 2px rgba(250, 204, 21, 0.32), 0 3px 12px rgba(245, 158, 11, 0.34);
+  animation: arPbFullAura 1.9s ease-in-out infinite;
+}
+.ar-pb.is-full.is-reward-full .ar-pb-fill,
+.ar-pb.is-full.pb-gold .ar-pb-fill,
+.ar-pb.is-full.pb-amber .ar-pb-fill {
+  background: linear-gradient(90deg, #F59E0B 0%, #FACC15 38%, #FEF08A 58%, #FBBF24 78%, #F59E0B 100%);
+  box-shadow: inset 0 -2px 0 rgba(180, 83, 9, 0.26);
+}
+.ar-pb.is-full:not(.is-reward-full).pb-green .ar-pb-fill {
+  background: linear-gradient(90deg, #16A34A 0%, #58CC02 45%, #BEF264 68%, #58CC02 100%);
+  box-shadow: inset 0 -2px 0 rgba(21, 128, 61, 0.24);
+}
+.ar-pb.is-full .ar-pb-sheen {
+  opacity: 1;
+  animation: arPbFullSheen 1.85s ease-in-out infinite;
+}
+.ar-pb-stars {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+.ar-pb-stars i {
+  position: absolute;
+  font-style: normal;
+  font-size: 9px;
+  line-height: 1;
+  color: #FFFFFF;
+  text-shadow: 0 0 6px rgba(255, 255, 255, 0.95), 0 0 10px rgba(245, 158, 11, 0.9);
+  animation: arPbTwinkle 1.6s ease-in-out infinite;
+}
+.ar-pb-stars i:nth-child(1) { left: 16%; top: 50%; transform: translateY(-50%); animation-delay: 0s; }
+.ar-pb-stars i:nth-child(2) { left: 52%; top: 46%; transform: translateY(-50%); animation-delay: 0.52s; font-size: 10px; }
+.ar-pb-stars i:nth-child(3) { left: 84%; top: 52%; transform: translateY(-50%); animation-delay: 1.05s; }
+.ar-pb.pb-sz-xs .ar-pb-stars i { font-size: 7px; }
+
+.ar-pb.ar-pb-just-full {
+  animation: arPbJustFullPop 0.65s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* --- 状态 4：已领取 / 荣耀达成态 (is-claimed) —— 翡翠香槟缎面质感 + 慢速钻闪 --- */
+.ar-pb.is-claimed {
+  box-shadow: inset 0 1px 2px rgba(4, 120, 87, 0.16), 0 0 0 1.5px rgba(16, 185, 129, 0.28), 0 2px 8px rgba(16, 185, 129, 0.18);
+}
+.ar-pb.is-claimed .ar-pb-fill {
+  background: linear-gradient(90deg, #059669 0%, #10B981 45%, #34D399 78%, #10B981 100%) !important;
+  box-shadow: inset 0 -2px 0 rgba(6, 95, 70, 0.22);
+}
+.ar-pb.is-claimed .ar-pb-sheen {
+  opacity: 0.78;
+  width: 34%;
+  background: linear-gradient(108deg, transparent 0%, rgba(254, 249, 195, 0.78) 50%, transparent 100%);
+  animation: arPbClaimedGlint 4.2s ease-in-out infinite;
+}
+.ar-pb-seal {
+  position: absolute;
+  right: 7px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 9px;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.92);
+  text-shadow: 0 0 6px rgba(254, 240, 138, 0.85);
+  z-index: 5;
+  pointer-events: none;
+  animation: arPbSealGlow 3.2s ease-in-out infinite;
+}
+.ar-pb.ar-pb-just-claimed {
+  animation: arPbJustFullPop 0.58s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* 倒计时紧迫状态（闪电抢答 / 连连看 / Boss 残血） */
+.ar-pb.is-urgent {
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.34), 0 2px 10px rgba(239, 68, 68, 0.3);
+  animation: arPbUrgentPulse 0.65s ease-in-out infinite;
+}
+.ar-pb.is-urgent .ar-pb-fill {
+  background: linear-gradient(90deg, #DC2626 0%, #EF4444 55%, #F97316 100%) !important;
+}
+
+/* 进度条内嵌文字（如 "3/10"） */
+.ar-pb-label {
+  position: relative;
+  z-index: 5;
+  font-size: 10.5px;
+  font-weight: 900;
+  color: #FFFFFF;
+  text-shadow: 0 1px 2px rgba(15, 23, 42, 0.35);
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+  padding: 0 6px;
+}
+
+/* --- 配套任务/目标领奖交互动效（待开始 / 满格催领 / 已领取荣耀徽章） --- */
+.ar-quest-chest-ico {
+  width: 26px; height: 26px; object-fit: contain;
+  transition: transform 0.25s ease;
+}
+.ar-quest-chest-ico.has-ready {
+  animation: arClaimBounce 1.4s ease-in-out infinite;
+  filter: drop-shadow(0 0 6px rgba(245, 158, 11, 0.65));
+}
+.ar-reward-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 900;
+  padding: 3px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.ar-reward-pill.waiting {
+  background: #F8FAFC;
+  border: 1.5px solid #E2E8F0;
+  color: #475569;
+  animation: arWaitBreath 2.6s ease-in-out infinite;
+}
+.ar-reward-pill.progressing {
+  background: #ECFDF5;
+  border: 1.5px solid #86EFAC;
+  color: #15803D;
+}
+.ar-claim-btn {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 10px;
+  min-height: 27px;
+  border-radius: 999px;
+  border: none;
+  border-bottom: 3px solid #B45309;
+  background: linear-gradient(180deg, #FDE047 0%, #F59E0B 100%);
+  color: #78350F;
+  font-size: 11px;
+  font-weight: 900;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.42);
+  animation: arClaimBounce 1.45s ease-in-out infinite;
+}
+.ar-claim-btn::after {
+  content: "";
+  position: absolute;
+  top: 0; bottom: 0; left: -60%;
+  width: 50%;
+  background: linear-gradient(108deg, transparent 0%, rgba(255, 255, 255, 0.82) 50%, transparent 100%);
+  animation: arPbFullSheen 1.8s ease-in-out infinite;
+  pointer-events: none;
+}
+.ar-claim-btn:active { transform: translateY(2px) scale(0.96); border-bottom-width: 1px; }
+
+.ar-claimed-pill {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ECFDF5 0%, #D1FAE5 100%);
+  border: 1.5px solid #34D399;
+  color: #047857;
+  font-size: 11px;
+  font-weight: 900;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(16, 185, 129, 0.16);
+}
+.ar-claimed-pill::after {
+  content: "";
+  position: absolute;
+  top: 0; bottom: 0; left: -60%;
+  width: 45%;
+  background: linear-gradient(108deg, transparent 0%, rgba(255, 255, 255, 0.85) 50%, transparent 100%);
+  animation: arPbClaimedGlint 4.2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* 个人页「今日学习目标」宝箱四态联动 */
+.v15-goal-chest.is-ready {
+  background: linear-gradient(180deg, #FEF9C3 0%, #FDE047 100%);
+  border: 1.5px solid #F59E0B;
+  border-bottom: 3px solid #D97706;
+  border-radius: 12px;
+  padding: 3px 8px;
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.36);
+  animation: arClaimBounce 1.45s ease-in-out infinite;
+}
+.v15-goal-chest.is-claimed {
+  background: linear-gradient(180deg, #ECFDF5 0%, #D1FAE5 100%);
+  border: 1.5px solid #34D399;
+  border-radius: 12px;
+  padding: 3px 8px;
+}
+.v15-goal-chest.is-claimed .v15-chest-num { color: #047857; }
+.v15-pct-pill.is-full {
+  background: linear-gradient(180deg, #FDE047 0%, #F59E0B 100%);
+  color: #78350F;
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.35);
+}
+.v15-pct-pill.is-claimed {
+  background: linear-gradient(180deg, #34D399 0%, #059669 100%);
+  color: #FFFFFF;
+}
+
+/* 领奖瞬间星爆粒子 */
+.ar-claim-burst-host {
+  position: fixed;
+  z-index: 9999;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+.ar-burst-p {
+  position: absolute;
+  left: 0; top: 0;
+  font-size: 14px;
+  color: #F59E0B;
+  text-shadow: 0 0 8px rgba(250, 204, 21, 0.9);
+  animation: arBurstFly 0.85s cubic-bezier(0.16, 1, 0.3, 1) var(--bd, 0ms) forwards;
+  will-change: transform, opacity;
+}
+.ar-burst-float {
+  position: absolute;
+  left: 0; top: -6px;
+  transform: translate(-50%, 0);
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 900;
+  color: #B45309;
+  background: linear-gradient(180deg, #FEF9C3 0%, #FDE047 100%);
+  border: 1.5px solid #F59E0B;
+  padding: 2px 10px;
+  border-radius: 999px;
+  box-shadow: 0 6px 16px rgba(245, 158, 11, 0.4);
+  animation: arBurstFloat 0.92s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes arPbEmptySweep {
+  0%, 15%   { transform: translateX(0); opacity: 0; }
+  30%       { opacity: 0.9; }
+  75%       { opacity: 0.9; }
+  90%, 100% { transform: translateX(340%); opacity: 0; }
+}
+@keyframes arPbSeedPulse {
+  0%, 100% { transform: translateY(-50%) scale(0.82); opacity: 0.65; }
+  50%      { transform: translateY(-50%) scale(1.18); opacity: 1; }
+}
+@keyframes arPbFlowForward {
+  0%   { transform: translateX(0); }
+  100% { transform: translateX(25.4px); }
+}
+@keyframes arPbTipGlow {
+  0%, 100% { transform: translateY(-50%) scale(0.86); opacity: 0.82; }
+  50%      { transform: translateY(-50%) scale(1.18); opacity: 1; }
+}
+@keyframes arPbSurgeWave {
+  0%   { transform: translateX(0); opacity: 0.95; }
+  100% { transform: translateX(320%); opacity: 0; }
+}
+@keyframes arPbPopPulse {
+  0%   { transform: scaleY(1); }
+  45%  { transform: scaleY(1.13); }
+  100% { transform: scaleY(1); }
+}
+@keyframes arPbFullSheen {
+  0%, 18%   { transform: translateX(0); opacity: 0; }
+  32%       { opacity: 0.95; }
+  72%       { opacity: 0.95; }
+  88%, 100% { transform: translateX(330%); opacity: 0; }
+}
+@keyframes arPbFullAura {
+  0%, 100% { box-shadow: inset 0 1px 2px rgba(180, 83, 9, 0.2), 0 0 0 2px rgba(250, 204, 21, 0.28), 0 2px 10px rgba(245, 158, 11, 0.28); }
+  50%      { box-shadow: inset 0 1px 2px rgba(180, 83, 9, 0.2), 0 0 0 3px rgba(250, 204, 21, 0.56), 0 4px 16px rgba(245, 158, 11, 0.52); }
+}
+@keyframes arPbTwinkle {
+  0%, 100% { opacity: 0.28; transform: translateY(-50%) scale(0.75) rotate(0deg); }
+  50%      { opacity: 1;    transform: translateY(-50%) scale(1.25) rotate(22deg); }
+}
+@keyframes arPbJustFullPop {
+  0%   { transform: scale(1); }
+  40%  { transform: scale(1.045, 1.18); }
+  100% { transform: scale(1); }
+}
+@keyframes arPbClaimedGlint {
+  0%, 52%   { transform: translateX(0); opacity: 0; }
+  62%       { opacity: 0.85; }
+  85%       { opacity: 0.85; }
+  96%, 100% { transform: translateX(420%); opacity: 0; }
+}
+@keyframes arPbSealGlow {
+  0%, 100% { opacity: 0.65; transform: translateY(-50%) scale(0.9); }
+  50%      { opacity: 1;    transform: translateY(-50%) scale(1.18); }
+}
+@keyframes arPbUrgentPulse {
+  0%, 100% { transform: scaleY(1); }
+  50%      { transform: scaleY(1.09); }
+}
+@keyframes arClaimBounce {
+  0%, 100% { transform: translateY(0) scale(1); }
+  30%      { transform: translateY(-2.5px) scale(1.045); }
+  55%      { transform: translateY(0) scale(1); }
+  75%      { transform: translateY(-1.5px) scale(1.02); }
+}
+@keyframes arWaitBreath {
+  0%, 100% { opacity: 0.85; transform: scale(1); }
+  50%      { opacity: 1;    transform: scale(1.03); }
+}
+@keyframes arBurstFly {
+  0%   { transform: translate(-50%, -50%) scale(0.4) rotate(0deg); opacity: 1; }
+  70%  { opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--bx)), calc(-50% + var(--by))) scale(1.1) rotate(90deg); opacity: 0; }
+}
+@keyframes arBurstFloat {
+  0%   { transform: translate(-50%, 6px) scale(0.7); opacity: 0; }
+  22%  { transform: translate(-50%, -14px) scale(1.08); opacity: 1; }
+  75%  { transform: translate(-50%, -32px) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, -46px) scale(0.95); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ar-pb *, .ar-pb, .ar-claim-btn, .ar-claimed-pill::after, .ar-reward-pill, .v15-goal-chest {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

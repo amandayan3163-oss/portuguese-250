@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'pt250-v17.0.0';
+const CACHE_VERSION = 'pt250-v17.1.0';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -130,6 +130,7 @@ const SHELL_ASSETS = [
   './src/ui/v8-views.js',
   './src/ui/v9-screens.js',
   './src/ui/video-lesson.js',
+  './src/ui/progress-fx.js',
   './src/ui/auth-view.js',
   './src/engine/auth-sync.js',
   './data/auth-config.js',

@@ -4,6 +4,7 @@
  */
 import { renderCharacter } from './mascots.js';
 import { renderErrorReviewCard } from '../engine/error-review.js';
+import { renderKineticBar } from './progress-fx.js';
 import {
   PRON_GUIDES,
   GRAMMAR_FLIP_CARDS,
@@ -335,7 +336,7 @@ export function renderV8Modal(modal, ctx) {
       <h3 style="margin:0 0 8px;font-size:19px">💾 离线缓存与存储空间</h3>
       <div class="w-card" style="background:#F0F9FF;border-color:#BAE6FD;margin-bottom:10px">
         <div style="font-size:20px;font-weight:900;color:#0369A1">已使用 ${usageMb} MB ${quotaMb ? `/ 约 ${quotaMb} MB` : ''}</div>
-        <div class="p-rail" style="margin:8px 0 4px"><div class="p-fill" style="width:${pct}%;background:#1CB0F6"></div></div>
+        ${renderKineticBar({ id: 'v8-storage', pct, theme: 'sky', size: 'sm', railStyle: 'margin:8px 0 4px' })}
         <div style="font-size:11.5px;color:#475569">当前离线缓存槽位：${cacheKeys.length} 个（IndexedDB 进度独立保存）</div>
       </div>
       <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px">
@@ -790,7 +791,7 @@ export function renderV8LabOverlay(lab, course, profile = {}) {
         </div>
         <div class="v12-boss-col">
           <div style="font-size:11px;font-weight:900;color:#DC2626">BOSS 血量 ${lab.bossHp}/100</div>
-          <div class="boss-hp-bar" style="max-width:118px;border:1.5px solid #FCA5A5"><div class="boss-hp-fill" style="width:${bossPct}%"></div></div>
+          ${renderKineticBar({ id: 'v8-boss-hp', pct: bossPct, theme: 'crimson', size: 'sm', urgent: bossPct > 0 && bossPct <= 35, railStyle: 'max-width:118px;border:1.5px solid #FCA5A5' })}
           <img src="./assets/avatars/parrot_boss_robot.png" alt="机械 Boss" class="${hitCls}" width="92" height="92" style="width:92px;height:92px;object-fit:contain;filter:drop-shadow(0 6px 10px rgba(30,41,59,0.22))"/>
           ${lab.lastDmg ? `<span class="v12-boss-dmg-star">-${lab.lastDmg}!</span>` : ''}
         </div>
@@ -1195,9 +1196,17 @@ export function renderV8LabOverlay(lab, course, profile = {}) {
       <div class="lesson-frame" style="padding:0">
         <div class="v12-top-hud">
           <button class="v10-close-btn" data-action="v8-close-lab" aria-label="退出">✕</button>
-          <div class="v12-prog-rail">
-            <div class="v12-prog-fill" style="width:${Math.max(8, pct)}%">${!lab.done && secLeft === null ? `${Math.min(lab.idx + 1, lab.total)}/${lab.total}` : ''}</div>
-          </div>
+          ${renderKineticBar({
+            id: `v8-lab-${lab.mode || 'play'}`,
+            pct: lab.done ? 100 : pct,
+            theme: lab.done ? 'gold' : 'green',
+            rewardFull: Boolean(lab.done),
+            size: 'md',
+            minActivePct: 16,
+            urgent: secLeft !== null && secLeft <= 10,
+            label: !lab.done && secLeft === null ? `${Math.min(lab.idx + 1, lab.total)}/${lab.total}` : '',
+            railStyle: 'flex:1'
+          })}
           ${secLeft !== null ? `
             <span class="v11-timer-pill ${secLeft <= 10 ? 'low' : ''}">⏱ ${timerStr}</span>
             <span class="v12-hud-mini"><span class="h">❤️ ${hearts}</span></span>

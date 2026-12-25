@@ -12,6 +12,7 @@ import { COUNTRY_HERO_META, renderCountryHeroMedia } from './country-heroes.js';
 import { renderErrorReviewCard } from '../engine/error-review.js';
 import { getVideoSceneVisual } from './video-lesson.js';
 import { renderProfileAuthCard } from './auth-view.js';
+import { renderKineticBar } from './progress-fx.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -950,7 +951,14 @@ export function renderV9CallOverlay(ac, hasRec, formatClockFn, profile = {}, don
         <div class="v10-overlay-top" style="padding:0 0 10px;margin-bottom:10px">
           <button class="v10-close-btn" data-action="end-call" aria-label="结束通话">✕</button>
           <div class="v10-prog-wrap">
-            <div class="p-rail" style="flex:1"><div class="p-fill" style="width:${pct}%;background:#58CC02"></div></div>
+            ${renderKineticBar({
+              id: 'call-top',
+              pct,
+              theme: ac.finished ? 'gold' : 'green',
+              rewardFull: Boolean(ac.finished),
+              size: 'md',
+              railStyle: 'flex:1'
+            })}
             <span class="v10-prog-pill">${Math.min(ac.turnIdx + 1, ac.call.turns.length)}/${ac.call.turns.length}</span>
           </div>
           <div class="v10-mini-hud">
@@ -1101,27 +1109,39 @@ export function renderV9ProfileView({ course, profile, authState, items, cards, 
       </div>
     </div>
 
-    <!-- 今日学习目标卡（原图手绘靶心 + 足球 + 绿色百分比 + 宝箱钻石）-->
-    <div class="v15-card v15-goal">
+    <!-- 今日学习目标卡（四态高级动效：空态 / 推进中 / 满格金光待领 / 已领取翡翠荣耀）-->
+    ${(() => {
+      const goalClaimed = Array.isArray(profile.quest_claimed) && profile.quest_claimed.includes('q_daily_goal');
+      const goalReady = todayPct >= 100 && !goalClaimed;
+      return `<div class="v15-card v15-goal">
       <img class="v15-goal-target" src="./assets/profile/prof_goal_target.png" alt="今日目标" width="44" height="46"/>
       <div style="flex:1;min-width:0">
         <div class="v15-goal-head">
           <span>今日学习目标 · ${todayXp} / ${goalXp} XP</span>
-          <span class="v15-pct-pill">${todayPct}%</span>
+          <span class="v15-pct-pill ${goalClaimed ? 'is-claimed' : goalReady ? 'is-full' : ''}">${goalClaimed ? '✓ 已达成' : `${todayPct}%`}</span>
         </div>
         <div class="v15-goal-row">
           ${course.id === 'pt-BR'
             ? `<img class="v15-goal-ball-img" src="./assets/profile/prof_goal_soccer.png" alt="" width="22" height="22"/>`
             : `<span class="v15-goal-ball">${heroMeta.ballIcon}</span>`}
-          <div class="v15-goal-bar"><div class="v15-goal-fill" style="width:${todayPct}%"></div></div>
-          <button class="v15-goal-chest" data-action="open-box" title="每日达标开启宝箱">
+          ${renderKineticBar({
+            id: 'profile-daily-goal',
+            pct: todayPct,
+            claimed: goalClaimed,
+            rewardFull: true,
+            theme: 'green',
+            size: 'sm',
+            railStyle: 'flex:1'
+          })}
+          <button class="v15-goal-chest ${goalReady ? 'is-ready' : goalClaimed ? 'is-claimed' : ''}" data-action="${goalReady ? 'claim-daily-goal' : 'open-box'}" title="${goalReady ? '点击领取今日达标 +10 宝石！' : goalClaimed ? '今日目标奖励已领取 · 点击开盲盒' : '每日达标即可领取 +10 宝石'}">
             <img src="./assets/profile/prof_goal_chest.png" alt="目标宝箱" width="28" height="26"/>
-            <span class="v15-chest-num">+10</span>
-            <img class="v15-inline-gem" src="./assets/profile/prof_gem.png" alt="宝石" width="16" height="14"/>
+            <span class="v15-chest-num">${goalClaimed ? '✓ 已领' : goalReady ? '领+10' : '+10'}</span>
+            ${goalClaimed ? '' : `<img class="v15-inline-gem" src="./assets/profile/prof_gem.png" alt="宝石" width="16" height="14"/>`}
           </button>
         </div>
       </div>
-    </div>
+    </div>`;
+    })()}
 
     <!-- 本周连胜打卡卡（原图手绘火焰圆徽 + 发光今日节点 + 守护卡金盾）-->
     <div class="v15-card v15-streak">
@@ -1160,7 +1180,7 @@ export function renderV9ProfileView({ course, profile, authState, items, cards, 
       <span class="v15-sec-link">阶段成长 ›</span>
     </div>
     <div class="v15-ach-grid">
-      ${tieredBadges.map(b => {
+      ${tieredBadges.map((b, bi) => {
         const pct = Math.min(100, Math.round((b.cur / b.target) * 100));
         return `<div class="v15-ach-card">
           <img class="v15-ach-badge" src="${b.img}" alt="${esc(b.name)}" width="48" height="48"/>
@@ -1168,7 +1188,15 @@ export function renderV9ProfileView({ course, profile, authState, items, cards, 
             <div class="v15-ach-name">${b.name}</div>
             <div class="v15-ach-row">
               ${pct > 0 ? `<span class="v15-ach-pct" style="color:${b.bar}">●${pct}%</span>` : ''}
-              <div class="v15-ach-bar"><div style="width:${pct}%;background:${b.bar}"></div></div>
+              ${renderKineticBar({
+                id: `prof-ach-${bi}`,
+                pct,
+                claimed: pct >= 100,
+                theme: 'custom',
+                color: b.bar,
+                size: 'xs',
+                railStyle: 'flex:1;min-width:24px'
+              })}
               <span class="v15-ach-cnt">${b.cur} / ${b.target}${b.unit}</span>
             </div>
           </div>
@@ -1211,7 +1239,7 @@ export function renderV9ProfileView({ course, profile, authState, items, cards, 
         const pct = Math.round((cnt / Math.max(stats.total, 1)) * 100);
         return `<div class="quest-row">
           <div class="quest-meta"><span>${info.icon} ${info.name}</span><span>${cnt}/${stats.total} (${pct}%)</span></div>
-          <div class="p-rail"><div class="p-fill" style="width:${pct}%;background:${info.color}"></div></div>
+          ${renderKineticBar({ id: `prof-modal-${k}`, pct, theme: 'custom', color: info.color, size: 'sm' })}
         </div>`;
       }).join('')}
       <div style="margin-top:10px;border-top:1.5px solid #F1F5F9;padding-top:8px">

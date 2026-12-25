@@ -8,6 +8,7 @@
  *   Stage 3 (review):   「回顾对话内容」全 6 轮 13 气泡复盘（点击任意气泡即时听地道发音）
  */
 import { buildWeeklyVideoLesson, getVideoSceneVisual } from '../../data/courses/video-course-engine.js';
+import { renderKineticBar } from './progress-fx.js';
 
 export { buildWeeklyVideoLesson, getVideoSceneVisual };
 
@@ -162,9 +163,15 @@ export function renderVideoLessonOverlay(vl, canMic = true) {
         <!-- Top Overlay: Close X + Progress Bar + Chinese Voice Coach Toggle -->
         <div class="vl-stage-top">
           <button class="vl-close-stage" data-action="vl-close" aria-label="退出视频课">${ICON_CLOSE}</button>
-          <div class="vl-prog-track" role="progressbar" aria-valuenow="${progressPct}" aria-valuemin="0" aria-valuemax="100">
-            <div class="vl-prog-fill" style="width:${progressPct}%"></div>
-          </div>
+          ${renderKineticBar({
+            id: 'video-top',
+            pct: progressPct,
+            theme: isClosing ? 'gold' : 'green',
+            rewardFull: isClosing,
+            size: 'md',
+            railCls: 'vl-prog-track',
+            railStyle: 'flex:1'
+          })}
           <button class="vl-coach-toggle ${zhCoachOn ? 'on' : ''}" data-action="vl-toggle-zh" title="开启/关闭中文语音引导与跟读示范">
             ${zhCoachOn ? '🔊 中文引导' : '🔇 纯外语'}
           </button>

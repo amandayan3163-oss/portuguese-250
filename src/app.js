@@ -1,4 +1,5 @@
 import { db, todayStr, getJourneyDay } from './db/indexeddb.js';
+import { renderKineticBar, hydrateProgressBars, triggerClaimBurst } from './ui/progress-fx.js';
 import {
   MODALS,
   MODAL_LABELS,
@@ -986,6 +987,7 @@ function render() {
     ${dialog}
   `;
   bindEvents();
+  hydrateProgressBars(appEl);
 }
 
 function renderRightWidgets(stats) {
@@ -1003,10 +1005,12 @@ function renderRightWidgets(stats) {
         <span class="st-chip box" title="盲盒">🎁 ${state.items.blind_boxes || 0}</span>
       </div>
 
-      <div class="w-card">
+      ${(() => {
+        const anyReady = quests.some(q => q.cur >= q.target && !q.claimed);
+        return `<div class="w-card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-          <strong style="font-size:15px;display:inline-flex;align-items:center;gap:6px"><img src="./assets/avatars/parrot_chest_gold.png" alt="" width="26" height="26" style="width:26px;height:26px;object-fit:contain"/>每日三大任务</strong>
-          <span style="font-size:11px;font-weight:800;color:var(--duo-orange-dark)">点宝箱领奖</span>
+          <strong style="font-size:15px;display:inline-flex;align-items:center;gap:6px"><img src="./assets/avatars/parrot_chest_gold.png" alt="" width="26" height="26" class="ar-quest-chest-ico ${anyReady ? 'has-ready' : ''}"/>每日三大任务</strong>
+          <span style="font-size:11px;font-weight:800;color:${anyReady ? '#D97706' : 'var(--duo-orange-dark)'}">${anyReady ? '✨ 有奖励可领！' : '点宝箱领奖'}</span>
         </div>
         ${quests.map(q => {
           const pct = Math.min(100, Math.round((q.cur / q.target) * 100));
@@ -1015,18 +1019,29 @@ function renderRightWidgets(stats) {
             <div class="quest-row">
               <div class="quest-meta">
                 <span>${q.icon} ${esc(q.label)}</span>
-                <span>${Math.min(q.cur, q.target)}/${q.target}</span>
+                <span style="color:${q.claimed ? '#059669' : ready ? '#D97706' : 'inherit'}">${Math.min(q.cur, q.target)}/${q.target}</span>
               </div>
-              <div style="display:flex;align-items:center;gap:6px">
-                <div class="p-rail" style="flex:1"><div class="p-fill" style="width:${pct}%;background:${pct >= 100 ? 'var(--duo-gold)' : 'var(--duo-green)'}"></div></div>
+              <div style="display:flex;align-items:center;gap:7px">
+                ${renderKineticBar({
+                  id: `quest-${q.id}`,
+                  pct,
+                  claimed: q.claimed,
+                  rewardFull: true,
+                  theme: 'green',
+                  size: 'md',
+                  railStyle: 'flex:1'
+                })}
                 ${ready
-                  ? `<button class="d-btn d-btn-gold d-btn-sm" style="padding:3px 8px;min-height:26px;font-size:11px" data-action="claim-quest" data-id="${q.id}">领${q.reward}</button>`
-                  : `<span style="font-size:11px;font-weight:900;opacity:${q.claimed ? 0.5 : 0.9}">${q.claimed ? '✓' : q.reward}</span>`}
+                  ? `<button class="ar-claim-btn" data-action="claim-quest" data-id="${q.id}">🎁 领 ${q.reward}</button>`
+                  : q.claimed
+                    ? `<span class="ar-claimed-pill">✓ 已领</span>`
+                    : `<span class="ar-reward-pill ${pct > 0 ? 'progressing' : 'waiting'}">${q.reward}</span>`}
               </div>
             </div>
           `;
         }).join('')}
-      </div>
+      </div>`;
+      })()}
 
       <div class="w-card" style="background:linear-gradient(125deg,#58CC02 0%,#39B948 100%);border:none;border-bottom:5px solid #46A302;color:#fff">
         <div style="display:flex;align-items:center;gap:9px;margin-bottom:8px">
@@ -1067,7 +1082,7 @@ function renderRightWidgets(stats) {
       <div class="w-card">
         <strong style="font-size:14px;display:block;margin-bottom:4px">🗓️ 三年计划 · 第 ${dayInfo.day} / 1,095 天</strong>
         <div style="font-size:12px;font-weight:700;color:var(--ink-500);margin-bottom:7px">第 ${dayInfo.year} 年 · 本月主题：${esc(dayInfo.monthTitle)}</div>
-        <div class="p-rail"><div class="p-fill" style="width:${Math.max(2, Math.round((dayInfo.day / 1095) * 100))}%;background:#58CC02"></div></div>
+        ${renderKineticBar({ id: 'journey-1095', pct: Math.max(2, Math.round((dayInfo.day / 1095) * 100)), theme: 'green', size: 'md' })}
       </div>
     </aside>
   `;
@@ -1200,7 +1215,7 @@ function renderAltCourseLearnTab(course) {
           <p style="color:${course.pastel.ink};opacity:0.86"><strong>${POLYGLOT_TOTAL_PER_LANG.toLocaleString()} 句</strong> · <strong>40 细场景</strong> · <strong>160 节微课（3年+）</strong> · ${esc(tierObj.desc)}</p>
           <div class="hero-xp-row" style="color:${course.pastel.ink}">
             <span>全课进度 ${doneLessons}/${totalLessons} (${pctDone}%)</span>
-            <div class="p-rail" style="flex:1;max-width:180px;background:rgba(255,255,255,0.6)"><div class="p-fill" style="width:${Math.max(4, pctDone)}%;background:${course.pastel.node}"></div></div>
+            ${renderKineticBar({ id: `poly-hero-${course.id}`, pct: pctDone, theme: 'custom', color: course.pastel.node, size: 'sm', railStyle: 'flex:1;max-width:180px' })}
           </div>
         </div>
         <div class="bobo-evo-stage">
@@ -1514,7 +1529,7 @@ function renderLegacyLearnTabUnused(stats) {
           <p>每课 <strong>10 新词 + 5 句</strong> · 核心 <strong>${stats.total}</strong> + 44细场景 <strong>${stats.matrixCount.toLocaleString()}</strong> = <strong>${stats.grandTotalSentences.toLocaleString()}</strong> 句</p>
           <div class="hero-xp-row">
             <span>XP ${lvPct}/100</span>
-            <div class="p-rail" style="flex:1;max-width:200px"><div class="p-fill" style="width:${Math.max(4, lvPct)}%;background:var(--duo-green)"></div></div>
+            ${renderKineticBar({ id: 'hero-xp', pct: lvPct, theme: 'green', size: 'sm', railStyle: 'flex:1;max-width:200px' })}
           </div>
         </div>
         <div class="bobo-evo-stage">
@@ -1731,7 +1746,7 @@ function renderCitizenshipTab() {
         </div>
         <img src="./assets/avatars/parrot_s10_grad.png" alt="Celpe-Bras" width="84" height="84" style="width:84px;height:84px;object-fit:contain;flex-shrink:0"/>
       </div>
-      <div class="p-rail" style="background:rgba(255,255,255,0.28)"><div class="p-fill" style="width:${Math.max(4, pct)}%;background:#FDE047"></div></div>
+      ${renderKineticBar({ id: 'cit-hero', pct, theme: 'gold', size: 'md', railStyle: 'background:rgba(255,255,255,0.28)' })}
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
         <div class="speed-pills" style="margin-top:0">${ratePills}</div>
         <button class="v9-hero-cta" style="padding:7px 12px;font-size:12px" data-action="tab" data-val="learn">← 返回地图</button>
@@ -2413,7 +2428,7 @@ function renderLegacyProfileTabUnused(stats) {
         const pct = Math.round((cnt / Math.max(stats.total, 1)) * 100);
         return `<div class="quest-row">
           <div class="quest-meta"><span>${info.icon} ${info.name}</span><span>${cnt}/${stats.total} (${pct}%)</span></div>
-          <div class="p-rail"><div class="p-fill" style="width:${pct}%;background:${info.color}"></div></div>
+          ${renderKineticBar({ id: `leg-modal-${k}`, pct, theme: 'custom', color: info.color, size: 'sm' })}
         </div>`;
       }).join('')}
     </div>
@@ -2666,9 +2681,7 @@ function renderMatchOverlay() {
       <div class="lesson-frame" style="padding:0">
         <div class="v12-top-hud">
           <button class="v10-close-btn" data-action="close-game" aria-label="退出">✕</button>
-          <div class="v12-prog-rail">
-            <div class="v12-prog-fill" style="width:${pct}%;background:linear-gradient(90deg,#F59E0B,#FACC15)"></div>
-          </div>
+          ${renderKineticBar({ id: 'game-match', pct, theme: 'amber', size: 'md', urgent: g.timeLeft <= 12, railStyle: 'flex:1' })}
           <span class="v11-timer-pill ${g.timeLeft <= 12 ? 'low' : ''}">⏱ <span id="match-time">${mm}:${ss}</span></span>
         </div>
         <div style="padding:12px 16px 24px;flex:1;display:flex;flex-direction:column;gap:12px;overflow-y:auto">
@@ -2779,9 +2792,7 @@ function renderBubbleOverlay() {
       <div class="lesson-frame" style="padding:0">
         <div class="v12-top-hud">
           <button class="v10-close-btn" data-action="close-game" aria-label="退出">✕</button>
-          <div class="v12-prog-rail">
-            <div class="v12-prog-fill" style="width:${pct}%">${Math.min(g.roundIdx + 1, g.rounds.length)}/${g.rounds.length}</div>
-          </div>
+          ${renderKineticBar({ id: 'game-bubble', pct: g.finished ? 100 : pct, theme: g.finished ? 'gold' : 'green', rewardFull: Boolean(g.finished), size: 'md', minActivePct: 16, urgent: g.timeLeft <= 12, label: `${Math.min(g.roundIdx + 1, g.rounds.length)}/${g.rounds.length}`, railStyle: 'flex:1' })}
           <span class="v11-timer-pill ${g.timeLeft <= 12 ? 'low' : ''}">⏱ <span id="bubble-time">${g.timeLeft}</span>s</span>
           <span class="v12-hud-mini"><span class="f">🔥 ${g.combo}</span></span>
         </div>
@@ -2856,7 +2867,10 @@ function startFlashGame() {
     const el = document.getElementById('flash-time');
     if (el) el.textContent = Math.ceil(g.roundTimeLeft);
     const bar = document.getElementById('flash-bar');
-    if (bar) bar.style.width = `${Math.round((g.roundTimeLeft / 10) * 100)}%`;
+    if (bar) {
+      bar.style.width = `${Math.round((g.roundTimeLeft / 10) * 100)}%`;
+      bar.closest('.ar-pb')?.classList.toggle('is-urgent', g.roundTimeLeft <= 3);
+    }
     if (g.roundTimeLeft <= 0) handleFlashPick(-1);
   }, 500);
   render();
@@ -2936,9 +2950,7 @@ function renderFlashOverlay() {
       <div class="lesson-frame" style="padding:0">
         <div class="v12-top-hud">
           <button class="v10-close-btn" data-action="close-game" aria-label="退出">✕</button>
-          <div class="v12-prog-rail">
-            <div class="v12-prog-fill" style="width:${pct}%">${Math.min(g.roundIdx + 1, g.rounds.length)}/${g.rounds.length}</div>
-          </div>
+          ${renderKineticBar({ id: 'game-flash', pct: g.finished ? 100 : pct, theme: g.finished ? 'gold' : 'green', rewardFull: Boolean(g.finished), size: 'md', minActivePct: 16, label: `${Math.min(g.roundIdx + 1, g.rounds.length)}/${g.rounds.length}`, railStyle: 'flex:1' })}
           <span class="v11-timer-pill ${g.roundTimeLeft <= 3 ? 'low' : ''}">⏱ <span id="flash-time">${Math.ceil(g.roundTimeLeft)}</span>s</span>
           <span class="v12-hud-mini"><span class="f">🔥 ${g.combo}</span></span>
         </div>
@@ -2957,7 +2969,7 @@ function renderFlashOverlay() {
           </div>
         ` : `
           <div style="text-align:center"><span class="v12-top-pill" style="--tp-bg:#ECFDF5;--tp-bd:#86EFAC;--tp-ink:#166534">🎧 听音秒杀抢答 · 得分 ${g.score}</span></div>
-          <div class="p-rail"><div id="flash-bar" class="p-fill" style="width:${Math.round((g.roundTimeLeft / 10) * 100)}%;background:linear-gradient(90deg,#10B981,#F59E0B)"></div></div>
+          ${renderKineticBar({ id: 'game-flash-cd', fillId: 'flash-bar', pct: Math.round((g.roundTimeLeft / 10) * 100), theme: 'amber', size: 'sm', urgent: g.roundTimeLeft <= 3 })}
           <div style="display:flex;align-items:center;justify-content:center;gap:18px;margin:4px 0">
             <button class="v12-big-blue-spk" style="margin:0" data-action="flash-replay" aria-label="重播音频">🔊</button>
             <div style="display:flex;flex-direction:column;align-items:center;gap:4px">
@@ -3063,9 +3075,7 @@ function renderMemoryOverlay() {
       <div class="lesson-frame" style="padding:0">
         <div class="v12-top-hud">
           <button class="v10-close-btn" data-action="close-game" aria-label="退出">✕</button>
-          <div class="v12-prog-rail">
-            <div class="v12-prog-fill" style="width:${pct}%">${g.pairsFound}/${g.pairsTotal}</div>
-          </div>
+          ${renderKineticBar({ id: 'game-mem', pct: g.finished ? 100 : pct, theme: g.finished ? 'gold' : 'green', rewardFull: Boolean(g.finished), size: 'md', minActivePct: 16, label: `${g.pairsFound}/${g.pairsTotal}`, railStyle: 'flex:1' })}
           <span class="v11-timer-pill">⏱ <span id="mem-time">${g.seconds}</span>s</span>
         </div>
         <div style="padding:12px 16px 24px;flex:1;display:flex;flex-direction:column;gap:10px;overflow-y:auto">
@@ -3183,9 +3193,7 @@ function renderClozeOverlay() {
       <div class="lesson-frame" style="padding:0">
         <div class="v12-top-hud">
           <button class="v10-close-btn" data-action="close-game" aria-label="退出">✕</button>
-          <div class="v12-prog-rail">
-            <div class="v12-prog-fill" style="width:${pct}%">${Math.min(g.roundIdx + 1, g.rounds.length)}/${g.rounds.length}</div>
-          </div>
+          ${renderKineticBar({ id: 'game-cloze', pct: g.finished ? 100 : pct, theme: g.finished ? 'gold' : 'green', rewardFull: Boolean(g.finished), size: 'md', minActivePct: 16, label: `${Math.min(g.roundIdx + 1, g.rounds.length)}/${g.rounds.length}`, railStyle: 'flex:1' })}
           <span class="v12-hud-mini">
             <span class="f">🔥 ${g.combo}</span>
             <span class="g">⚡ ${g.score}</span>
@@ -3391,7 +3399,7 @@ function renderLessonOverlay() {
       <div class="v10-overlay-top">
         <button class="v10-close-btn" data-action="close-lesson" aria-label="退出">✕</button>
         <div class="v10-prog-wrap">
-          <div class="p-rail" style="flex:1"><div class="p-fill" style="width:20%;background:#58CC02"></div></div>
+          ${renderKineticBar({ id: 'lesson-top', pct: 20, theme: 'green', size: 'md', railStyle: 'flex:1' })}
           <span class="v10-prog-pill">热身 1/2</span>
         </div>
         <div class="v10-mini-hud">
@@ -3606,7 +3614,7 @@ function renderLessonOverlay() {
     <div class="v10-overlay-top">
       <button class="v10-close-btn" data-action="close-lesson" aria-label="退出">✕</button>
       <div class="v10-prog-wrap">
-        <div class="p-rail" style="flex:1"><div class="p-fill" style="width:${pct}%;background:#58CC02"></div></div>
+        ${renderKineticBar({ id: 'lesson-top', pct, theme: pct >= 100 ? 'gold' : 'green', rewardFull: pct >= 100, size: 'md', railStyle: 'flex:1' })}
         <span class="v10-prog-pill">⭐ ${ses.index + 1}/${ses.queue.length}</span>
       </div>
       <div class="v10-mini-hud">
@@ -4244,6 +4252,7 @@ async function handleAction(act, ds) {
       fresh.querySelectorAll('[data-action]').forEach(el => {
         el.onclick = async () => { await handleAction(el.dataset.action, el.dataset); };
       });
+      hydrateProgressBars(fresh);
     };
 
     // 可随时打断的串行双语语音播放引擎（纯轻量状态同步，绝不触发全页重绘）
@@ -5502,12 +5511,29 @@ async function handleAction(act, ds) {
       state.vocabMetaMap.set(ds.id, next); await db.saveVocabMeta(next); playSfx('correct', state.profile.sound_fx); render(); break;
     }
     case 'claim-quest': {
+      const btnEl = appEl.querySelector(`[data-action="claim-quest"][data-id="${ds.id}"]`);
       state.profile.quest_claimed = Array.from(new Set([...(state.profile.quest_claimed || []), ds.id]));
-      if (ds.id === 'q_xp') state.profile.gems = (state.profile.gems || 0) + 20;
-      else if (ds.id === 'q_call') state.items.blind_boxes = (state.items.blind_boxes || 0) + 1;
-      else if (ds.id === 'q_game') state.items.soul_shards = (state.items.soul_shards || 0) + 15;
+      let rwTxt = '🎉 已领取';
+      if (ds.id === 'q_xp') { state.profile.gems = (state.profile.gems || 0) + 20; rwTxt = '+20 💎'; }
+      else if (ds.id === 'q_call') { state.items.blind_boxes = (state.items.blind_boxes || 0) + 1; rwTxt = '🎁 盲盒+1'; }
+      else if (ds.id === 'q_game') { state.items.soul_shards = (state.items.soul_shards || 0) + 15; rwTxt = '✨ 词魂+15'; }
+      triggerClaimBurst(btnEl, rwTxt);
       await Promise.all([db.saveProfile(state.profile), db.saveItems(state.items)]);
-      playSfx('combo', state.profile.sound_fx); toast('🎉 任务奖励已发放！'); render(); break;
+      playSfx('combo', state.profile.sound_fx); toast(`🎉 任务奖励已发放：${rwTxt}！`); render(); break;
+    }
+    case 'claim-daily-goal': {
+      const btnEl = appEl.querySelector('[data-action="claim-daily-goal"]');
+      const claimed = Array.isArray(state.profile.quest_claimed) ? state.profile.quest_claimed : [];
+      if (!claimed.includes('q_daily_goal')) {
+        state.profile.quest_claimed = [...claimed, 'q_daily_goal'];
+        state.profile.gems = (state.profile.gems || 0) + 10;
+        triggerClaimBurst(btnEl, '+10 💎');
+        await db.saveProfile(state.profile);
+        playSfx('combo', state.profile.sound_fx);
+        toast('🎉 今日达标奖励 +10 💎 已入账！');
+        render();
+      }
+      break;
     }
     case 'buy-furnace': {
       const it = FURNACE_SHOP.find(x => x.id === ds.id);
