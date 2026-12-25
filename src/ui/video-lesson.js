@@ -9,6 +9,7 @@
  */
 import { buildWeeklyVideoLesson, getVideoSceneVisual } from '../../data/courses/video-course-engine.js';
 import { renderKineticBar } from './progress-fx.js';
+import { getSceneRig } from './video-live-motion.js';
 
 export { buildWeeklyVideoLesson, getVideoSceneVisual };
 
@@ -178,20 +179,34 @@ export function renderVideoLessonOverlay(vl, canMic = true) {
           <button class="vl-coach-toggle" data-action="vl-voice-modal" title="挑选更圆润的中文真人/神经音色" style="padding:5px 8px">🎙️</button>
         </div>
 
-        <!-- Subtle Round Counter & Speaking Indicator -->
+        <!-- Subtle Round Counter & Live Call Status -->
         <div class="vl-round-badge">
-          <span>${isClosing ? '🎉 通话总结' : `第 ${turnIdx + 1} / ${totalInteractive} 轮 · ${esc(script.sceneLabel || '实景对话')}`}</span>
-          <em class="vl-live-pill" style="${isSpeaking ? '' : 'display:none'}">● ${esc(speakLabel || '示范中')}</em>
+          <span><i class="vl-rec-dot" aria-hidden="true"></i> <b class="vl-call-clock">00:00</b> · ${isClosing ? '🎉 通话总结' : `第 ${turnIdx + 1}/${totalInteractive} 轮 · ${esc(script.sceneLabel || '实景对话')}`}</span>
+          <em class="vl-live-pill ${isListening ? 'listening' : ''}" style="${(isSpeaking || isListening) ? '' : 'display:none'}">● ${esc(isListening ? '正在认真听你说…' : (speakLabel || '示范中'))}</em>
         </div>
 
-        <!-- 2.5D Animated Video Call Stage -->
-        <div class="vl-stage ${script.isNativeScene ? 'native-scene' : ''} ${isSpeaking ? 'speaking' : ''} ${isListening ? 'listening' : ''}">
-          <!-- Layer 1: Scene Backdrop (Native unified 9:16 artwork OR 2.5D layered stage) -->
+        <!-- Live2D Speech-Reactive Animated Video Call Stage -->
+        ${(() => {
+          const rig = getSceneRig(script.bgImg);
+          const atmoHtml = rig.atmo === 'steam'
+            ? `<div class="vl-atmo atmo-steam" aria-hidden="true"><span></span><span></span><span></span></div>`
+            : rig.atmo === 'sunset'
+              ? `<div class="vl-atmo atmo-sunset" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>`
+              : `<div class="vl-atmo atmo-sunlight" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>`;
+          return `<div class="vl-stage ${script.isNativeScene ? 'native-scene' : ''} ${isSpeaking ? 'speaking' : ''} ${isListening ? 'listening' : ''} ${isEcho ? 'praising' : ''}" data-bg="${esc(script.bgImg)}">
+          <!-- Layer 1: Instant poster image (also graceful CSS-animated fallback if WebGL is unavailable) -->
           <img src="${script.bgImg}" alt="实景背景" class="vl-bg-img ${script.isNativeScene ? 'vl-native-art' : ''}" decoding="async"/>
-
+          <!-- Layer 1B: WebGL Live2D real-time beak/blink/nod/tilt/breath canvas -->
+          ${script.isNativeScene ? `<div class="vl-live-canvas-host" aria-hidden="true"></div>` : ''}
+          <!-- Layer 1C: Scene-matched ambient atmosphere particles -->
+          ${script.isNativeScene ? atmoHtml : ''}
+          <!-- Layer 1D: Floating speech notes & praise sparkles -->
           ${script.isNativeScene ? `
-            <div class="vl-speak-eq vl-native-eq" style="${isSpeaking ? '' : 'display:none'}" aria-hidden="true">
-              <span></span><span></span><span></span><span></span>
+            <div class="vl-talk-sparks" aria-hidden="true">
+              <span>♪</span><span>✦</span><span>♫</span><span>✨</span>
+            </div>
+            <div class="vl-live-wave ${isListening ? 'listening' : ''}" style="${(isSpeaking || isListening) ? '' : 'display:none'}" aria-hidden="true">
+              <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
             </div>
           ` : `
             <!-- Layer 2: Animated Arara Character -->
@@ -210,7 +225,8 @@ export function renderVideoLessonOverlay(vl, canMic = true) {
 
             <!-- Layer 3: Foreground Counter Overlay (2.5D depth!) -->
             ${script.counterFgImg ? `<img src="${script.counterFgImg}" alt="" class="vl-counter-fg" aria-hidden="true"/>` : ''}
-          `}
+          `}`;
+        })()}
 
           <!-- Phase B: Coach Consolidation Echo Card (用户说完后，Arara 再说一遍标准表达 + 巩固多读几遍！) -->
           ${isEcho ? `

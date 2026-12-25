@@ -15,6 +15,19 @@ let audioPackEnabled = false;
 let currentAudio = null;
 let progressRaf = null;
 let loopActive = false;
+const speechListeners = new Set();
+
+export function onSpeechSignal(fn) {
+  if (typeof fn !== 'function') return () => {};
+  speechListeners.add(fn);
+  return () => speechListeners.delete(fn);
+}
+
+function emitSpeechSignal(ev) {
+  speechListeners.forEach((fn) => {
+    try { fn(ev); } catch (_) {}
+  });
+}
 let manualVoiceName = '';
 let manualZhVoiceName = '';
 let voicesReadyPromise = null;
@@ -275,6 +288,7 @@ export function stopPlayback() {
   if (typeof speechSynthesis !== 'undefined') {
     try { speechSynthesis.cancel(); } catch (_) {}
   }
+  emitSpeechSignal({ type: 'end' });
 }
 
 export function pickBestVoiceForLang(targetLang = 'pt-BR') {
@@ -360,8 +374,12 @@ async function playCachedMp3(url, rate, onProgress) {
         if (onProgress) onProgress(pct);
         if (!audio.paused && !audio.ended) progressRaf = requestAnimationFrame(tick);
       };
-      audio.onplay = () => { progressRaf = requestAnimationFrame(tick); };
+      audio.onplay = () => {
+        emitSpeechSignal({ type: 'start', text: '', rate, lang: 'pt-BR' });
+        progressRaf = requestAnimationFrame(tick);
+      };
       audio.onended = () => {
+        emitSpeechSignal({ type: 'end' });
         if (onProgress) onProgress(1);
         if (blobUrl.startsWith('blob:')) URL.revokeObjectURL(blobUrl);
         currentAudio = null;
@@ -439,11 +457,25 @@ function speakBrazilianTTS(text, rate = 1.0, onProgress, lang = 'pt-BR') {
           active = false;
           if (ttsFallbackTimer) { clearTimeout(ttsFallbackTimer); ttsFallbackTimer = null; }
           if (progressRaf) { cancelAnimationFrame(progressRaf); progressRaf = null; }
+          emitSpeechSignal({ type: 'end' });
           if (onProgress) onProgress(1);
           resolve();
         };
 
-        utter.onstart = () => { if (onProgress) progressRaf = requestAnimationFrame(tick); };
+        utter.onstart = () => {
+          emitSpeechSignal({ type: 'start', text: spokenText, rate: utter.rate, lang });
+          if (onProgress) progressRaf = requestAnimationFrame(tick);
+        };
+        utter.onboundary = (e) => {
+          emitSpeechSignal({
+            type: 'boundary',
+            charIndex: e?.charIndex || 0,
+            charLength: e?.charLength || 2,
+            text: spokenText,
+            rate: utter.rate,
+            lang
+          });
+        };
         utter.onend = finish;
         utter.onerror = finish;
         ttsFallbackTimer = setTimeout(finish, estMs + 4800);

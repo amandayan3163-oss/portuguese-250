@@ -1,5 +1,6 @@
 import { db, todayStr, getJourneyDay } from './db/indexeddb.js';
 import { renderKineticBar, hydrateProgressBars, triggerClaimBurst } from './ui/progress-fx.js';
+import { videoLiveMotion } from './ui/video-live-motion.js';
 import {
   MODALS,
   MODAL_LABELS,
@@ -988,6 +989,25 @@ function render() {
   `;
   bindEvents();
   hydrateProgressBars(appEl);
+  syncVideoLiveRig(appEl);
+}
+
+function syncVideoLiveRig(rootEl) {
+  const vl = state.activeVideoLesson;
+  if (vl && vl.stage === 'live' && vl.script?.isNativeScene) {
+    const stage = rootEl?.querySelector?.('.vl-stage.native-scene');
+    if (stage) {
+      const resetClock = Boolean(state.vlResetClockOnce);
+      state.vlResetClockOnce = false;
+      videoLiveMotion.mount(stage, vl.script.bgImg, {
+        speaking: Boolean(vl.isSpeaking),
+        listening: Boolean(vl.isListening),
+        resetClock
+      });
+      return;
+    }
+  }
+  videoLiveMotion.unmount();
 }
 
 function renderRightWidgets(stats) {
@@ -4222,6 +4242,7 @@ async function handleAction(act, ds) {
       const wrap = root.querySelector('.vl-char-wrap');
       const pill = root.querySelector('.vl-live-pill');
       const eq = root.querySelector('.vl-speak-eq');
+      const wave = root.querySelector('.vl-live-wave');
       if (stage) {
         stage.classList.toggle('speaking', Boolean(vl.isSpeaking));
         stage.classList.toggle('listening', Boolean(vl.isListening));
@@ -4232,16 +4253,23 @@ async function handleAction(act, ds) {
         wrap.classList.toggle('idle', !vl.isSpeaking && !vl.isListening);
       }
       if (pill) {
-        pill.style.display = vl.isSpeaking ? '' : 'none';
-        if (vl.isSpeaking) pill.textContent = `● ${vl.speakLabel || '示范中'}`;
+        const showPill = Boolean(vl.isSpeaking || vl.isListening);
+        pill.style.display = showPill ? '' : 'none';
+        pill.classList.toggle('listening', Boolean(vl.isListening));
+        if (showPill) pill.textContent = `● ${vl.isListening ? '正在认真听你说…' : (vl.speakLabel || '示范中')}`;
       }
       if (eq) eq.style.display = vl.isSpeaking ? '' : 'none';
+      if (wave) {
+        wave.style.display = (vl.isSpeaking || vl.isListening) ? '' : 'none';
+        wave.classList.toggle('listening', Boolean(vl.isListening));
+      }
+      videoLiveMotion.setMode({ speaking: Boolean(vl.isSpeaking), listening: Boolean(vl.isListening) });
     };
 
     // 仅局部替换视频弹窗自身，不重绘背后 1,095 天地图与顶栏，顺滑 10 倍！
     const renderVlOnly = () => {
       const vl = state.activeVideoLesson;
-      if (!vl) { render(); return; }
+      if (!vl) { videoLiveMotion.unmount(); render(); return; }
       const existing = appEl.querySelector('.vl-backdrop');
       if (!existing) { render(); return; }
       const tmp = document.createElement('div');
@@ -4253,6 +4281,7 @@ async function handleAction(act, ds) {
         el.onclick = async () => { await handleAction(el.dataset.action, el.dataset); };
       });
       hydrateProgressBars(fresh);
+      syncVideoLiveRig(fresh);
     };
 
     // 可随时打断的串行双语语音播放引擎（纯轻量状态同步，绝不触发全页重绘）
@@ -4362,6 +4391,7 @@ async function handleAction(act, ds) {
       }
       vl.phase = 'coach_echo';
       renderVlOnly();
+      videoLiveMotion.triggerPraise();
       setTimeout(() => speakVlCoachEcho(curTurn, false), 140);
     };
 
@@ -4413,6 +4443,7 @@ async function handleAction(act, ds) {
       });
       const zhCoachPref = state.profile.video_zh_coach !== false;
       state.activeVideoLesson = createVideoLessonState(script, course.id, zhCoachPref);
+      state.vlResetClockOnce = true;
       playSfx('tap', state.profile.sound_fx);
       haptic(14);
       render();
@@ -4423,6 +4454,7 @@ async function handleAction(act, ds) {
     if (act === 'vl-close') {
       if (state.activeVideoLesson) state.activeVideoLesson.audioSeqId++;
       stopPlayback(); stopRecognition(); clearTimeout(state.vlAutoTimerId);
+      videoLiveMotion.unmount();
       state.activeVideoLesson = null;
       render();
       return;
