@@ -1,8 +1,7 @@
 /**
  * Arara V14.0 — 11 国风主题个人中心头图 & 周打卡视觉主题包
  * 学哪国语言，个人中心顶部大图、国风称号、进度球图标、周打卡场景条实时切换！
- * - pt-BR / en-US / es-ES：使用专属手绘水彩风高清横幅 JPG
- * - pt-PT / fr-FR / it-IT / de-DE / ja-JP / ko-KR / th-TH / ms-MY：高精度多层手绘矢量地标全景 + 原版绿鹦鹉立绘合成
+ * - 全 11 门语言均配备专属手绘水彩风高清横幅 JPG（960×540）！
  */
 
 export const COUNTRY_HERO_META = {
@@ -30,7 +29,7 @@ export const COUNTRY_HERO_META = {
     ballIcon: '🚋',
     turfGrad: 'linear-gradient(180deg, #2B8AC6 0%, #1B6494 100%)',
     turfLine: 'rgba(255,255,255,0.45)',
-    heroImg: null,
+    heroImg: './assets/heroes/hero_pt_pt.jpg',
     parrotImg: './assets/avatars/parrot_s2_chef.png'
   },
   'es-ES': {
@@ -48,7 +47,7 @@ export const COUNTRY_HERO_META = {
     ballIcon: '🥐',
     turfGrad: 'linear-gradient(180deg, #4F7DD9 0%, #2E56AD 100%)',
     turfLine: 'rgba(255,255,255,0.42)',
-    heroImg: null,
+    heroImg: './assets/heroes/hero_fr_fr.jpg',
     parrotImg: './assets/avatars/parrot_s2_chef.png'
   },
   'it-IT': {
@@ -57,7 +56,7 @@ export const COUNTRY_HERO_META = {
     ballIcon: '🍕',
     turfGrad: 'linear-gradient(180deg, #10B981 0%, #047857 100%)',
     turfLine: 'rgba(255,255,255,0.42)',
-    heroImg: null,
+    heroImg: './assets/heroes/hero_it_it.jpg',
     parrotImg: './assets/avatars/parrot_s4_surf.png'
   },
   'de-DE': {
@@ -66,7 +65,7 @@ export const COUNTRY_HERO_META = {
     ballIcon: '🥨',
     turfGrad: 'linear-gradient(180deg, #3FA34D 0%, #247A32 100%)',
     turfLine: 'rgba(255,255,255,0.42)',
-    heroImg: null,
+    heroImg: './assets/heroes/hero_de_de.jpg',
     parrotImg: './assets/avatars/parrot_s9_home.png'
   },
   'ja-JP': {
@@ -75,7 +74,7 @@ export const COUNTRY_HERO_META = {
     ballIcon: '🌸',
     turfGrad: 'linear-gradient(180deg, #EC7BA5 0%, #C84E7D 100%)',
     turfLine: 'rgba(255,255,255,0.48)',
-    heroImg: null,
+    heroImg: './assets/heroes/hero_ja_jp.jpg',
     parrotImg: './assets/avatars/parrot_s10_grad.png'
   },
   'ko-KR': {
@@ -84,7 +83,7 @@ export const COUNTRY_HERO_META = {
     ballIcon: '🏯',
     turfGrad: 'linear-gradient(180deg, #5C8CE6 0%, #3962B8 100%)',
     turfLine: 'rgba(255,255,255,0.45)',
-    heroImg: null,
+    heroImg: './assets/heroes/hero_ko_kr.jpg',
     parrotImg: './assets/avatars/parrot_party.png'
   },
   'th-TH': {
@@ -93,7 +92,7 @@ export const COUNTRY_HERO_META = {
     ballIcon: '🌺',
     turfGrad: 'linear-gradient(180deg, #14B8A6 0%, #0F766E 100%)',
     turfLine: 'rgba(255,255,255,0.45)',
-    heroImg: null,
+    heroImg: './assets/heroes/hero_th_th.jpg',
     parrotImg: './assets/avatars/parrot_s4_surf.png'
   },
   'ms-MY': {
@@ -102,7 +101,7 @@ export const COUNTRY_HERO_META = {
     ballIcon: '🌴',
     turfGrad: 'linear-gradient(180deg, #22C55E 0%, #15803D 100%)',
     turfLine: 'rgba(255,255,255,0.45)',
-    heroImg: null,
+    heroImg: './assets/heroes/hero_ms_my.jpg',
     parrotImg: './assets/avatars/parrot_s1_daily.png'
   }
 };

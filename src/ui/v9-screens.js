@@ -348,7 +348,7 @@ export function renderV9StageMap({ course, year, monthIdx, expandMonth, profile,
       <button class="vl-week-card" data-action="vl-start" data-month="${mObj.idx}" data-week="${wkIdx}" data-scidx="${wkScIdx}" data-startday="${wkStartDay}" data-endday="${wkEndDay}" title="开启第 ${wkIdx + 1} 周实景视频通话课（6轮双语跟读巩固）">
         <div class="vl-week-thumb" style="background:linear-gradient(155deg,#FEF3C7 0%,#FDE68A 55%,#E0F2FE 100%)">
           <span class="vl-week-live-dot ${vidDone ? 'done' : ''}">${vidDone ? '✓ 已通关' : 'LIVE'}</span>
-          <img src="${wkVidVis.partnerImg}" alt="${esc(wkVidVis.partnerName)}" width="54" height="54" loading="lazy" decoding="async"/>
+          <img src="${wkVidVis.thumbImg || wkVidVis.partnerImg}" class="${wkVidVis.isNativeScene ? 'native-crop' : ''}" alt="${esc(wkVidVis.partnerName)}" width="62" height="62" loading="lazy" decoding="async"/>
         </div>
         <div class="vl-week-meta">
           <span class="vl-week-kicker">🎬 第 ${wkIdx + 1} 周实景视频课 · 6 轮双语教练</span>

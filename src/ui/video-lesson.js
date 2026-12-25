@@ -116,7 +116,7 @@ export function renderVideoLessonOverlay(vl, canMic = true) {
                 return `
                   <div class="vl-chat-row left">
                     <div class="vl-chat-ava arara">
-                      <img src="${script.partnerImg}" alt="Arara" width="44" height="44"/>
+                      <img src="${script.thumbImg || script.partnerImg}" class="${script.isNativeScene ? 'vl-ava-native' : ''}" alt="Arara" width="44" height="44"/>
                     </div>
                     <button class="vl-bubble left" data-action="vl-speak-line" data-idx="${idx}" data-text="${esc(speakTxt)}" title="点击重听发音">
                       <span>${esc(msg.text)}</span>
