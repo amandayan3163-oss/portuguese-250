@@ -115,9 +115,11 @@ void main() {
   vec2 relA = vec2(rel.x * asp, rel.y);
   vec2 rotA = vec2(relA.x * ca - relA.y * sa, relA.x * sa + relA.y * ca);
   q = pivot + vec2(rotA.x / asp, rotA.y);
-  q.y += (u_nod * 0.020 + u_joy * 0.028) * headW;
+  q.y += (u_nod * 0.022 + u_joy * 0.030) * headW;
+  // Lively wing/shoulder gesture sway synced to speech energy
+  q.y += sin(u_tilt * 8.0 + (p.x - u_head.x) * 5.0) * (0.009 * u_energy) * bodyW;
   // Subtle bouncy cartoon squash/stretch on energetic syllables
-  q.x -= (q.x - u_head.x) * (u_mouth * 0.016 - u_joy * 0.020) * headW;
+  q.x -= (q.x - u_head.x) * (u_mouth * 0.018 - u_joy * 0.022) * headW;
 
   // 4. Real-time beak / jaw opening lip-sync right at calibrated beak anchor
   vec2 dJaw = vec2((q.x - u_beak.x) / 0.075, (q.y - (u_beak.y + 0.010)) / 0.062);
@@ -381,6 +383,18 @@ class VideoLiveMotionController {
     if (typeof listening === 'boolean') {
       this.listening = listening;
     }
+  }
+
+  startUtterance(text = '', rate = 1.0) {
+    const now = performance.now();
+    this.speaking = true;
+    this.speechActive = true;
+    this.speechStartTs = now;
+    this.pauseUntilTs = 0;
+    this.lastBoundaryTs = 0;
+    this.boundaryImpulse = 0.9;
+    this.schedule = buildSyllableSchedule(text, rate || 1.0);
+    this.tiltTarget = (Math.random() > 0.5 ? 1 : -1) * (0.065 + Math.random() * 0.055);
   }
 
   triggerPraise() {

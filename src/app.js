@@ -4302,9 +4302,20 @@ async function handleAction(act, ds) {
           vl.speakLabel = st.label;
           syncVlSpeakingUi(vl);
         }
+        videoLiveMotion.startUtterance(st.text, st.rate || 1.0);
+        const stepStart = performance.now();
         try {
           await playTextOrSentence({ text: st.text, rate: st.rate || 1.0, lang: st.lang || vl.lang });
         } catch (_) {}
+        // 若设备静音或首次自动播报被系统瞬间拦断，仍保持自然口型与声浪节奏演完该句（点击任意操作立即打断）
+        const elapsed = performance.now() - stepStart;
+        if (elapsed < 180 && st.text && state.activeVideoLesson === vl && vl.audioSeqId === mySeq) {
+          videoLiveMotion.startUtterance(st.text, st.rate || 1.0);
+          const cjk = (st.text.match(/[\u3040-\u9fff\uac00-\ud7af\u0e00-\u0e7f]/g) || []).length;
+          const words = Math.max(1, st.text.trim().split(/\s+/).length);
+          const visDur = Math.min(2600, Math.max(1150, Math.max(words * 240, cjk * 145)));
+          await waitMs(visDur);
+        }
       }
       if (state.activeVideoLesson !== vl || vl.audioSeqId !== mySeq) return;
       vl.isSpeaking = false;
