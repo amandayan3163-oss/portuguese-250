@@ -13,8 +13,11 @@ import {
 import {
   configureAudio,
   getAudioStatus,
+  getChineseVoiceStatus,
   setManualVoice,
+  setManualZhVoice,
   listBrazilianVoices,
+  listChineseVoices,
   playSfx,
   playTextOrSentence,
   stopPlayback,
@@ -475,7 +478,8 @@ async function init() {
   configureAudio({
     enabled: state.manifest.audio_pack_enabled === true,
     manifest: state.audioManifest,
-    preferredVoice: state.profile.preferred_voice || ''
+    preferredVoice: state.profile.preferred_voice || '',
+    preferredZhVoice: state.profile.preferred_zh_voice || ''
   });
 
   state.activeTier = state.profile.active_tier || 'T1';
@@ -3814,6 +3818,34 @@ function renderModal() {
   if (type === 'v16_auth_setup') {
     return `<div class="modal-bg" data-action="close-modal-bg"><div class="modal-card" style="max-width:440px;padding:18px 16px;text-align:left">${renderAuthSetupModal()}</div></div>`;
   }
+  if (type === 'v16_zh_voice') {
+    const zhList = listChineseVoices();
+    const curSt = getChineseVoiceStatus();
+    const curSel = state.profile.preferred_zh_voice || curSt.name;
+    return `<div class="modal-bg" data-action="close-modal-bg"><div class="modal-card" style="max-width:440px;text-align:left">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <strong style="font-size:17px;color:#0F172A">🎙️ 中文教练音色选择（更圆润自然）</strong>
+        <button class="v16-mini-btn ghost" data-action="close-modal">✕</button>
+      </div>
+      <div style="font-size:12px;color:#475569;line-height:1.5;margin-bottom:10px">
+        当前优先音色：<strong>${esc(curSt.name)}</strong> ${curSt.isNatural ? '<span style="color:#059669;font-weight:900">（高拟真自然音色 ✓）</span>' : '<span style="color:#D97706;font-weight:900">（基础音色）</span>'}
+      </div>
+      ${curSt.isLegacyRobot ? `
+        <div style="background:#FFFBEB;border:1.5px solid #FDE68A;border-radius:12px;padding:9px 11px;font-size:12px;color:#92400E;line-height:1.5;margin-bottom:10px">
+          💡 <strong>如何秒变真人主播级音色：</strong>当前浏览器仅提供了旧版电脑机械音（Huihui/Yaoyao）。用<strong>手机打开</strong>，或在电脑上改用 <strong>Microsoft Edge 浏览器</strong>打开本站，系统会自动激活微软免费「<strong>晓晓 / 云希 Natural</strong>」神经网络真人音色，圆润连贯和真人几乎无差别！
+        </div>
+      ` : ''}
+      <div style="max-height:230px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;margin-bottom:12px">
+        ${zhList.length ? zhList.map(v => `
+          <button class="f-chip ${curSel === v.name ? 'active' : ''}" style="text-align:left;padding:9px 11px;display:flex;justify-content:space-between;align-items:center;gap:8px" data-action="vl-pick-zh-voice" data-voice="${esc(v.name)}">
+            <span style="font-size:12.5px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(v.name)}</span>
+            <span style="font-size:10.5px;opacity:0.75;flex-shrink:0">${v.score >= 180 ? '⭐ 神经真人' : v.score >= 120 ? '✨ 顺滑' : '标准'} · 试听</span>
+          </button>
+        `).join('') : `<div style="font-size:12.5px;color:#64748B;padding:8px">当前设备暂未列出可选中文音色，将使用系统默认普通话语音。</div>`}
+      </div>
+      <button class="d-btn d-btn-green d-btn-sm" style="width:100%" data-action="close-modal">完成并返回视频课 ✓</button>
+    </div></div>`;
+  }
   if (type === 'v16_legal') {
     return `<div class="modal-bg" data-action="close-modal-bg"><div class="modal-card" style="max-width:430px;text-align:left">
       <h3 style="margin:0 0 8px;font-size:18px">${esc(payload?.title || '服务条款与隐私政策')}</h3>
@@ -4170,7 +4202,7 @@ async function handleAction(act, ds) {
       ];
       if (vl.zhCoachOn && turn.zhPromptCoach) {
         steps.push({ pause: 180 });
-        steps.push({ text: turn.zhPromptCoach, rate: 1.08, lang: 'zh-CN', label: '中文语音提示…' });
+        steps.push({ text: turn.zhPromptCoach, rate: 0.95, lang: 'zh-CN', label: '中文语音提示…' });
         if (!turn.isClosing && turn.modelReply) {
           steps.push({ pause: 140 });
           steps.push({ text: turn.modelReply, rate: 0.86, lang: vl.lang, label: '慢速示范怎么说…' });
@@ -4196,10 +4228,10 @@ async function handleAction(act, ds) {
       const steps = [];
       if (vl.zhCoachOn) {
         const zhTxt = isRepeatDrill
-          ? '好，再听我示范两遍，跟着念：'
-          : (turn.zhEchoCoach || '说得真棒！听我再标准示范两遍：');
-        steps.push({ text: zhTxt, rate: 1.08, lang: 'zh-CN', label: '中文教练点评…' });
-        steps.push({ pause: 140 });
+          ? '好的，不着急，再听我慢速和常速各示范一遍，跟着一起念'
+          : (turn.zhEchoCoach || '说得真不错呀，听我再标准示范两遍，跟着巩固一下');
+        steps.push({ text: zhTxt, rate: 0.95, lang: 'zh-CN', label: '中文教练点评…' });
+        steps.push({ pause: 160 });
       }
       if (stdLine) {
         steps.push({ text: stdLine, rate: 0.85, lang: vl.lang, label: '第 1 遍 · 清晰慢速…' });
@@ -4303,6 +4335,22 @@ async function handleAction(act, ds) {
       stopPlayback(); stopRecognition(); clearTimeout(state.vlAutoTimerId);
       state.activeVideoLesson = null;
       render();
+      return;
+    }
+    if (act === 'vl-voice-modal') {
+      stopPlayback();
+      state.modalDialog = { type: 'v16_zh_voice' };
+      playSfx('tap', state.profile.sound_fx);
+      render();
+      return;
+    }
+    if (act === 'vl-pick-zh-voice') {
+      const vn = ds.voice || '';
+      setManualZhVoice(vn);
+      state.profile.preferred_zh_voice = vn;
+      await db.saveProfile(state.profile);
+      render();
+      playTextOrSentence({ text: '你好呀，我是你的中文语音教练，接下来我会陪你一起轻松开口说外语哦', rate: 0.95, lang: 'zh-CN' });
       return;
     }
     if (act === 'vl-toggle-zh') {

@@ -16,15 +16,122 @@ let currentAudio = null;
 let progressRaf = null;
 let loopActive = false;
 let manualVoiceName = '';
+let manualZhVoiceName = '';
+let voicesReadyPromise = null;
 
-export function configureAudio({ enabled = false, manifest = null, preferredVoice = '' }) {
+// 启动即预热 speechSynthesis 音色表，避免首次播报因 getVoices() 返回空数组而退化成电脑旧版机械音
+function ensureVoicesReady(timeoutMs = 300) {
+  if (typeof speechSynthesis === 'undefined') return Promise.resolve([]);
+  const existing = speechSynthesis.getVoices() || [];
+  if (existing.length > 0) return Promise.resolve(existing);
+  if (!voicesReadyPromise) {
+    voicesReadyPromise = new Promise((resolve) => {
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        resolve(speechSynthesis.getVoices() || []);
+      };
+      try { speechSynthesis.addEventListener('voiceschanged', finish, { once: true }); } catch (_) {}
+      setTimeout(finish, timeoutMs);
+    });
+  }
+  return voicesReadyPromise;
+}
+if (typeof window !== 'undefined' && typeof speechSynthesis !== 'undefined') {
+  try { speechSynthesis.getVoices(); speechSynthesis.addEventListener('voiceschanged', () => { speechSynthesis.getVoices(); }); } catch (_) {}
+}
+
+export function configureAudio({ enabled = false, manifest = null, preferredVoice = '', preferredZhVoice = '' }) {
   audioPackEnabled = Boolean(enabled);
   audioManifest = manifest;
   manualVoiceName = preferredVoice || '';
+  manualZhVoiceName = preferredZhVoice || '';
 }
 
 export function setManualVoice(name) {
   manualVoiceName = name || '';
+}
+
+export function setManualZhVoice(name) {
+  manualZhVoiceName = name || '';
+}
+
+export function listChineseVoices() {
+  if (typeof speechSynthesis === 'undefined') return [];
+  const voices = speechSynthesis.getVoices() || [];
+  return voices
+    .filter(v => {
+      const l = (v.lang || '').toLowerCase();
+      return l.startsWith('zh') || l.includes('cmn') || (v.name || '').includes('普通话') || (v.name || '').includes('Chinese');
+    })
+    .map(v => ({
+      name: v.name,
+      lang: v.lang,
+      localService: v.localService,
+      score: scoreChineseVoice(v)
+    }))
+    .sort((a, b) => b.score - a.score);
+}
+
+function scoreChineseVoice(v) {
+  const vl = (v.lang || '').toLowerCase();
+  const vn = (v.name || '').toLowerCase();
+  let score = 0;
+
+  // 语言匹配：优先简体普通话 zh-CN / cmn-Hans-CN
+  if (vl === 'zh-cn' || vl === 'zh_cn' || vl.includes('cmn-hans')) score += 100;
+  else if (vl.startsWith('zh-sg') || vl.startsWith('zh-tw')) score += 65;
+  else if (vl.startsWith('zh') || vl.includes('cmn')) score += 50;
+  else return -999;
+
+  // Tier S: 微软 Edge 免费真人级神经主播音色（晓晓 / 晓伊 / 云希 / 云夏 / 晓辰）
+  if (vn.includes('xiaoxiao') || vn.includes('晓晓')) score += 220;
+  else if (vn.includes('xiaoyi') || vn.includes('晓伊')) score += 205;
+  else if (vn.includes('yunxi') || vn.includes('云希')) score += 195;
+  else if (vn.includes('yunxia') || vn.includes('xiaochen') || vn.includes('xiaohan') || vn.includes('yunjian')) score += 185;
+
+  // 神经/增强/云端高拟真标识
+  if (vn.includes('natural') || vn.includes('neural')) score += 110;
+  if (vn.includes('premium') || vn.includes('enhanced') || vn.includes('wavenet')) score += 95;
+  if (vn.includes('online') || vn.includes('network')) score += 75;
+
+  // Tier A: 苹果与谷歌顺滑普通话音色
+  if (vn.includes('google') && (vn.includes('普通话') || vl === 'zh-cn' || vl === 'zh_cn')) score += 130;
+  else if (vn.includes('google')) score += 95;
+  if (vn.includes('siri') || vn.includes('tingting') || vn.includes('ting-ting') || vn.includes('meijia') || vn.includes('lili')) score += 70;
+
+  // 重度降权：Windows 旧版机械 SAPI5 音色（惠惠 / 瑶瑶 / 康康）和紧凑版机械音
+  if (vn.includes('huihui') || vn.includes('yaoyao') || vn.includes('kangkang') || vn.includes('compact') || vn.includes('espeak')) {
+    score -= 95;
+  }
+  return score;
+}
+
+export function pickBestChineseVoice() {
+  if (typeof speechSynthesis === 'undefined') return null;
+  const voices = speechSynthesis.getVoices() || [];
+  if (!voices.length) return null;
+  if (manualZhVoiceName) {
+    const manual = voices.find(v => v.name === manualZhVoiceName);
+    if (manual) return manual;
+  }
+  let best = null;
+  let bestScore = -999;
+  for (const v of voices) {
+    const sc = scoreChineseVoice(v);
+    if (sc > bestScore) { bestScore = sc; best = v; }
+  }
+  return best;
+}
+
+export function getChineseVoiceStatus() {
+  const best = pickBestChineseVoice();
+  const name = best?.name || '系统默认中文音色';
+  const low = name.toLowerCase();
+  const isNatural = low.includes('natural') || low.includes('neural') || low.includes('xiaoxiao') || low.includes('xiaoyi') || low.includes('yunxi') || low.includes('premium') || low.includes('enhanced') || low.includes('google') || low.includes('network');
+  const isLegacyRobot = low.includes('huihui') || low.includes('yaoyao') || low.includes('kangkang') || low.includes('compact');
+  return { name, lang: best?.lang || 'zh-CN', isNatural, isLegacyRobot };
 }
 
 export function listBrazilianVoices() {
@@ -176,6 +283,7 @@ export function pickBestVoiceForLang(targetLang = 'pt-BR') {
   if (!voices.length) return null;
   const tl = targetLang.toLowerCase();
   if (tl === 'pt-br') return pickBestBrazilianVoice();
+  if (tl.startsWith('zh') || tl.includes('cmn')) return pickBestChineseVoice();
 
   let best = null;
   let bestScore = -999;
@@ -186,9 +294,10 @@ export function pickBestVoiceForLang(targetLang = 'pt-BR') {
     if (vl === tl || vl === tl.replace('-', '_')) score += 100;
     else if (vl.startsWith(tl.split('-')[0])) score += 35;
     else continue;
-    if (vn.includes('natural') || vn.includes('neural') || vn.includes('online')) score += 30;
-    if (vn.includes('google')) score += 18;
-    if (v.localService) score += 10;
+    if (vn.includes('natural') || vn.includes('neural') || vn.includes('online')) score += 90;
+    if (vn.includes('premium') || vn.includes('enhanced') || vn.includes('network')) score += 70;
+    if (vn.includes('google')) score += 45;
+    if (vn.includes('compact') || vn.includes('espeak')) score -= 60;
     if (score > bestScore) { bestScore = score; best = v; }
   }
   return best;
@@ -272,32 +381,49 @@ async function playCachedMp3(url, rate, onProgress) {
 
 let ttsFallbackTimer = null;
 
+// 让中文口语听起来圆润自然：清理机械停顿符号（书名号/冒号/括号），换成顺滑呼吸逗号
+function smoothChineseProsody(raw) {
+  return String(raw || '')
+    .replace(/[「」『』【】\[\]（）()<>]/g, '')
+    .replace(/[：:;；·•—]+/g, '，')
+    .replace(/\s+/g, ' ')
+    .replace(/，{2,}/g, '，')
+    .replace(/^，+|，+$/g, '')
+    .trim();
+}
+
 function speakBrazilianTTS(text, rate = 1.0, onProgress, lang = 'pt-BR') {
-  return new Promise((resolve) => {
+  return new Promise(async (resolve) => {
     if (typeof speechSynthesis === 'undefined') {
       if (onProgress) onProgress(1);
       resolve();
       return;
     }
     try {
+      await ensureVoicesReady(260);
       if (ttsFallbackTimer) { clearTimeout(ttsFallbackTimer); ttsFallbackTimer = null; }
       const wasBusy = speechSynthesis.speaking || speechSynthesis.pending;
-      speechSynthesis.cancel();
+      if (wasBusy) speechSynthesis.cancel();
+
+      const isZh = String(lang || '').toLowerCase().startsWith('zh');
+      const spokenText = isZh ? smoothChineseProsody(text) : String(text || '').trim();
+      if (!spokenText) { resolve(); return; }
 
       const startSpeak = () => {
-        const utter = new SpeechSynthesisUtterance(text);
+        const utter = new SpeechSynthesisUtterance(spokenText);
         utter.lang = lang;
-        utter.rate = rate;
-        utter.pitch = 1.02;
+        // 中文教练采用温润自然的语速与略柔音高，彻底告别急促刺耳的机械朗读感
+        utter.rate = isZh ? Math.max(0.86, Math.min(1.0, rate)) : rate;
+        utter.pitch = isZh ? 0.99 : 1.01;
 
         const voice = lang === 'pt-BR' ? pickBestBrazilianVoice() : pickBestVoiceForLang(lang);
         if (voice) utter.voice = voice;
 
         // 精准估算中/日/韩/泰/拉丁语播放时长，避免中文长句被误判为 1 词而提前掐断
-        const words = Math.max(1, String(text || '').trim().split(/\s+/).length);
-        const cjkChars = (String(text || '').match(/[\u3040-\u9fff\uac00-\ud7af\u0e00-\u0e7f]/g) || []).length;
+        const words = Math.max(1, spokenText.split(/\s+/).length);
+        const cjkChars = (spokenText.match(/[\u3040-\u9fff\uac00-\ud7af\u0e00-\u0e7f]/g) || []).length;
         const units = Math.max(words, Math.ceil(cjkChars / 2.2));
-        const estMs = Math.max(1200, (units * 450) / Math.max(0.6, rate));
+        const estMs = Math.max(1200, (units * 460) / Math.max(0.6, utter.rate));
         const startTs = performance.now();
         let active = true;
 
@@ -320,11 +446,10 @@ function speakBrazilianTTS(text, rate = 1.0, onProgress, lang = 'pt-BR') {
         utter.onstart = () => { if (onProgress) progressRaf = requestAnimationFrame(tick); };
         utter.onend = finish;
         utter.onerror = finish;
-        ttsFallbackTimer = setTimeout(finish, estMs + 4500);
+        ttsFallbackTimer = setTimeout(finish, estMs + 4800);
         speechSynthesis.speak(utter);
       };
 
-      // Chromium/移动端在 cancel() 后紧跟 speak() 易产生卡顿或吞音，留 35ms 缓冲彻底顺滑
       if (wasBusy) setTimeout(startSpeak, 35);
       else startSpeak();
     } catch (_) {

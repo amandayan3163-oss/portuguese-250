@@ -168,6 +168,7 @@ export function renderVideoLessonOverlay(vl, canMic = true) {
           <button class="vl-coach-toggle ${zhCoachOn ? 'on' : ''}" data-action="vl-toggle-zh" title="开启/关闭中文语音引导与跟读示范">
             ${zhCoachOn ? '🔊 中文引导' : '🔇 纯外语'}
           </button>
+          <button class="vl-coach-toggle" data-action="vl-voice-modal" title="挑选更圆润的中文真人/神经音色" style="padding:5px 8px">🎙️</button>
         </div>
 
         <!-- Subtle Round Counter & Speaking Indicator -->

@@ -335,18 +335,18 @@ const LANG_CONV_FRAMES = {
   }
 };
 
-// 旗舰手工精编 6 轮深度脚本（巴葡咖啡馆早间点单 — 完整保留并扩充至 6 轮 + 双语语音引导 + 标准示范巩固！）
+// 旗舰手工精编 6 轮深度脚本（巴葡咖啡馆早间点单 — 纯中文圆润自然口语引导，不混外文字母！）
 const PTBR_CAFE_FLAGSHIP_TURNS = [
   {
     araraDisplay: 'Olá! Bom dia! O que você vai pedir?',
     araraSpeak: 'Olá! Bom dia! O que você vai pedir?',
     araraZh: '你好！早上好！请问你今天要点点什么？',
-    zhPromptCoach: '他向你打招呼并问要点什么。先礼貌地回一句早上好，跟我读：',
+    zhPromptCoach: '他在热情地向你打招呼，问你今天想点什么呢，先礼貌回一句早上好，听我读一遍',
     modelReply: 'Olá, bom dia!',
     modelZh: '你好，早上好！',
     politeUpgrade: 'Olá, bom dia! Tudo bem?',
     politeZh: '加上「Tudo bem?（你好吗？）」在巴西咖啡馆会显得更热情自然！',
-    zhEchoCoach: '说得真棒！在巴西咖啡馆打招呼时，加上一句「你好吗」会更地道，听我示范两遍：',
+    zhEchoCoach: '嗯，说得真自然，在巴西咖啡馆顺口加上一句你好吗，听起来会更亲切哦，听我示范两遍',
     keywords: ['ola', 'olá', 'oi', 'bom', 'dia', 'tudo'],
     quickReplies: [
       { text: 'Olá, bom dia!', zh: '你好，早上好！' },
@@ -357,12 +357,12 @@ const PTBR_CAFE_FLAGSHIP_TURNS = [
     araraDisplay: 'Tudo ótimo! Vai querer um café quentinho hoje?',
     araraSpeak: 'Tudo ótimo! Vai querer um café quentinho hoje?',
     araraZh: '我很好！今天想来一杯热腾腾的咖啡吗？',
-    zhPromptCoach: '现在试着用葡语点一杯拿铁咖啡，你可以先这样说：',
+    zhPromptCoach: '接下来试着用葡语点一杯拿铁咖啡吧，听我先慢一点示范一遍',
     modelReply: 'Eu quero um café com leite.',
     modelZh: '我想要一杯拿铁咖啡。',
     politeUpgrade: 'Eu gostaria de um café com leite, por favor.',
     politeZh: '用「Eu gostaria de...（我想要……）」加上「por favor（请问）」，比直接说 quero 更礼貌地道！',
-    zhEchoCoach: '很好！想说得更礼貌地道，可以把 quero 换成 gostaria de。来，跟我再巩固两遍：',
+    zhEchoCoach: '很棒呀，如果想表达得更礼貌更地道，当地人更喜欢用这一句，听我示范两遍，你可以跟着念一念',
     keywords: ['cafe', 'café', 'leite', 'quero', 'gostaria', 'pedir'],
     quickReplies: [
       { text: 'Eu quero um café com leite.', zh: '我想要一杯拿铁咖啡。' },
@@ -373,12 +373,12 @@ const PTBR_CAFE_FLAGSHIP_TURNS = [
     araraDisplay: 'Claro! Você prefere sem açúcar ou com pouco gelo?',
     araraSpeak: 'Claro! Você prefere sem açúcar ou com pouco gelo?',
     araraZh: '当然可以！你喜欢无糖还是少冰？',
-    zhPromptCoach: '咖啡师在问你的口味偏好。试着告诉他「要热的、不加糖」：',
+    zhPromptCoach: '咖啡师在问你喜欢什么口味呢，试着告诉他要热的，不加糖，听我读一遍',
     modelReply: 'Quente e sem açúcar, por favor.',
     modelZh: '请给我热的、不加糖。',
     politeUpgrade: 'Eu prefiro quente e sem açúcar, por favor.',
     politeZh: '加上「Eu prefiro（我偏好……）」整句话立刻变得非常流畅！',
-    zhEchoCoach: '很清晰！记住「sem açúcar」就是无糖。听我把完整句子再示范两遍，跟着念一下：',
+    zhEchoCoach: '表达得非常清楚，听我用更连贯的语调再示范两遍，顺着节奏巩固一下吧',
     keywords: ['sem', 'acucar', 'açúcar', 'quente', 'gelo', 'prefiro', 'pouco'],
     quickReplies: [
       { text: 'Quente e sem açúcar, por favor.', zh: '请给我热的、不加糖。' },
@@ -389,12 +389,12 @@ const PTBR_CAFE_FLAGSHIP_TURNS = [
     araraDisplay: 'Anotado! Vai querer um pão de queijo ou croissant para acompanhar?',
     araraSpeak: 'Anotado! Vai querer um pão de queijo ou croissant para acompanhar?',
     araraZh: '记下了！要配一份巴西奶酪面包还是牛角包吗？',
-    zhPromptCoach: '他推荐配一份点心。试着加点一份热牛角包或奶酪面包：',
+    zhPromptCoach: '他推荐配一份小点心呢，试着加点一份热乎乎的奶酪面包，听我先读一遍',
     modelReply: 'Quero um pão de queijo também.',
     modelZh: '我也要一份巴西奶酪面包。',
     politeUpgrade: 'Pode incluir um pão de queijo quentinho, por favor?',
     politeZh: '用「Pode incluir...（可以加上……吗？）」是圣保罗街头最地道的加单说法！',
-    zhEchoCoach: '超地道！巴西早餐必点 pão de queijo。听我用更自然的加单语气示范两遍：',
+    zhEchoCoach: '太地道啦，这是圣保罗街头超常用的加单语气，听我再示范两遍，感受一下连读节奏',
     keywords: ['pao', 'pão', 'queijo', 'croissant', 'tambem', 'também', 'incluir', 'quero'],
     quickReplies: [
       { text: 'Quero um pão de queijo também.', zh: '我也要一份巴西奶酪面包。' },
@@ -405,12 +405,12 @@ const PTBR_CAFE_FLAGSHIP_TURNS = [
     araraDisplay: 'Perfeito! Vai ser para comer aqui ou para viagem?',
     araraSpeak: 'Perfeito! Vai ser para comer aqui ou para viagem?',
     araraZh: '完美！请问在这里堂食还是打包带走？',
-    zhPromptCoach: '点单收尾常问堂食还是打包。试着告诉他「打包带走，顺便问多少钱」：',
+    zhPromptCoach: '他在问堂食还是打包带走呢，试着说打包带走，再顺便问问多少钱，听我读一遍',
     modelReply: 'Para viagem, por favor. Quanto fica?',
     modelZh: '请帮我打包带走。一共多少钱？',
     politeUpgrade: 'Vai ser para viagem, por favor. Quanto fica tudo?',
     politeZh: '「para viagem（打包带走）」和「Quanto fica tudo?（总共多少钱？）」是每天必用黄金组合！',
-    zhEchoCoach: '太棒了！打包带走叫 para viagem，问总价叫 Quanto fica tudo。再来听我示范两遍巩固：',
+    zhEchoCoach: '说得越来越顺口啦，打包带走和问总价每天都会用到，听我再标准示范两遍',
     keywords: ['viagem', 'aqui', 'quanto', 'fica', 'conta', 'tudo', 'comer'],
     quickReplies: [
       { text: 'Para viagem, por favor. Quanto fica?', zh: '请打包带走，一共多少钱？' },
@@ -421,12 +421,12 @@ const PTBR_CAFE_FLAGSHIP_TURNS = [
     araraDisplay: 'Fica dezoito reais! Aqui está seu pedido quentinho!',
     araraSpeak: 'Fica dezoito reais! Aqui está seu pedido quentinho!',
     araraZh: '一共 18 雷亚尔！这是您热乎乎的餐点！',
-    zhPromptCoach: '拿到咖啡和点心了，最后真诚地道声谢并祝对方今天愉快：',
+    zhPromptCoach: '拿到热咖啡啦，最后真诚地道一声谢，祝他今天愉快，听我先读一遍',
     modelReply: 'Muito obrigado! Tenha um ótimo dia!',
     modelZh: '非常感谢！祝你今天愉快！',
     politeUpgrade: 'Muito obrigado! Bom trabalho e tenha um ótimo dia!',
     politeZh: '加上「Bom trabalho（工作顺利）」，当地人听到一定会超开心！',
-    zhEchoCoach: '完美收官！记住这句暖心的道别，听我最后示范两遍，一起跟读巩固：',
+    zhEchoCoach: '收尾太暖心啦，当地人听到一定会特别开心，听我最后再示范两遍，巩固一下吧',
     keywords: ['obrigado', 'obrigada', 'valeu', 'otimo', 'ótimo', 'dia', 'muito'],
     quickReplies: [
       { text: 'Muito obrigado! Tenha um ótimo dia!', zh: '非常感谢！祝你今天愉快！' },
@@ -437,7 +437,7 @@ const PTBR_CAFE_FLAGSHIP_TURNS = [
     araraDisplay: 'De nada! Até amanhã! 明天见！',
     araraSpeak: 'De nada! Até amanhã!',
     araraZh: '不客气！明天见！',
-    zhPromptCoach: '太棒了！你已经完整通关今天的 6 轮咖啡馆实景视频对话！',
+    zhPromptCoach: '太棒啦，你已经完整通关今天的六轮咖啡馆实景对话啦',
     isClosing: true
   }
 ];
@@ -505,12 +505,12 @@ export function buildWeeklyVideoLesson({ course, monthObj, wkIdx = 0, scene, day
       araraDisplay: frame.greetAsk,
       araraSpeak: frame.greetAsk,
       araraZh: frame.greetAskZh,
-      zhPromptCoach: `欢迎来到「${scLabel}」实景视频课！对方先向你打招呼。试着自然回应，跟我读：`,
+      zhPromptCoach: `欢迎来到${scLabel}实景视频课，对方先在向你打招呼呢，试着自然地回应一下，听我读一遍`,
       modelReply: frame.greetReply,
       modelZh: frame.greetReplyZh,
       politeUpgrade: frame.greetPolite,
       politeZh: `更热情礼貌的母语回应：「${frame.greetReplyZh}」`,
-      zhEchoCoach: '开场非常自然！听我用更地道礼貌的说法再示范两遍，跟着念一下巩固语感：',
+      zhEchoCoach: '开场非常自然呀，听我用更礼貌亲切的说法再示范两遍，顺着语调跟着念一念',
       keywords: extractKeywords(frame.greetReply + ' ' + frame.greetPolite),
       quickReplies: [
         { text: frame.greetReply, zh: frame.greetReplyZh },
@@ -522,14 +522,14 @@ export function buildWeeklyVideoLesson({ course, monthObj, wkIdx = 0, scene, day
       araraDisplay: frame.askNeed,
       araraSpeak: frame.askNeed,
       araraZh: frame.askNeedZh,
-      zhPromptCoach: `现在进入「${scLabel}」核心表达：想说「${s1.zh}」，你可以跟着这样开口：`,
+      zhPromptCoach: `接下来进入${scLabel}核心对话，如果想说${s1.zh}，听我先慢一点示范一遍`,
       modelReply: s1.pt_br,
       modelZh: s1.zh,
       politeUpgrade: u1.up,
       politeZh: u1.up !== s1.pt_br ? `地道进阶表达：「${u1.upZh}」` : `标准核心句：「${s1.zh}」`,
       zhEchoCoach: u1.up !== s1.pt_br
-        ? '说得太棒了！当地人日常也常这样升级表达，听我慢速和自然语速各示范一遍，跟着再巩固一下：'
-        : '发音很稳！来，听我把这句核心表达再标准示范两遍，跟着多念一遍记住它：',
+        ? '说得太棒啦，当地人日常也常这样升级表达，听我慢速和常速各示范一遍，跟着巩固一下吧'
+        : '发音很稳呀，听我把这句核心表达再标准示范两遍，跟着多念一遍记住它哦',
       keywords: extractKeywords(s1.pt_br + ' ' + u1.up),
       quickReplies: u1.up !== s1.pt_br
         ? [{ text: s1.pt_br, zh: s1.zh }, { text: u1.up, zh: `${u1.upZh}（地道进阶）` }]
@@ -540,12 +540,12 @@ export function buildWeeklyVideoLesson({ course, monthObj, wkIdx = 0, scene, day
       araraDisplay: frame.askDetail,
       araraSpeak: frame.askDetail,
       araraZh: frame.askDetailZh,
-      zhPromptCoach: `继续推进对话！接下来想表达「${s2.zh}」，听我示范后试着说出来：`,
+      zhPromptCoach: `继续推进对话哦，接下来想表达${s2.zh}，听我读一遍后试着说出来`,
       modelReply: s2.pt_br,
       modelZh: s2.zh,
       politeUpgrade: u2.up,
       politeZh: u2.up !== s2.pt_br ? `地道进阶表达：「${u2.upZh}」` : `标准核心句：「${s2.zh}」`,
-      zhEchoCoach: '太赞了！听我用清晰的节奏再读两遍标准说法，跟着复述一遍效果最好：',
+      zhEchoCoach: '太赞啦，听我用清晰的节奏再读两遍标准说法，顺着复述一遍效果最好',
       keywords: extractKeywords(s2.pt_br + ' ' + u2.up),
       quickReplies: u2.up !== s2.pt_br
         ? [{ text: s2.pt_br, zh: s2.zh }, { text: u2.up, zh: `${u2.upZh}（地道进阶）` }]
@@ -556,12 +556,12 @@ export function buildWeeklyVideoLesson({ course, monthObj, wkIdx = 0, scene, day
       araraDisplay: frame.askPolite,
       araraSpeak: frame.askPolite,
       araraZh: frame.askPoliteZh,
-      zhPromptCoach: `第 4 轮情景实战：如果要表达「${s3.zh}」，跟我一起这样说：`,
+      zhPromptCoach: `来到第四轮啦，如果要表达${s3.zh}，听我先示范一遍，跟着一起说`,
       modelReply: s3.pt_br,
       modelZh: s3.zh,
       politeUpgrade: u3.up,
       politeZh: u3.up !== s3.pt_br ? `地道进阶表达：「${u3.upZh}」` : `标准核心句：「${s3.zh}」`,
-      zhEchoCoach: '越来越流利啦！听我把最地道的语调再示范两遍，顺着节奏多巩固一遍：',
+      zhEchoCoach: '越来越流利啦，听我把最地道的语调再示范两遍，顺着节奏多巩固一遍哦',
       keywords: extractKeywords(s3.pt_br + ' ' + u3.up),
       quickReplies: u3.up !== s3.pt_br
         ? [{ text: s3.pt_br, zh: s3.zh }, { text: u3.up, zh: `${u3.upZh}（地道进阶）` }]
@@ -572,12 +572,12 @@ export function buildWeeklyVideoLesson({ course, monthObj, wkIdx = 0, scene, day
       araraDisplay: frame.askConfirm,
       araraSpeak: frame.askConfirm,
       araraZh: frame.askConfirmZh,
-      zhPromptCoach: `马上就完成啦！最后再来一句高频句「${s4.zh}」，跟着示范大胆开口：`,
+      zhPromptCoach: `马上就完成啦，再来一句高频表达，意思是${s4.zh}，听我读一遍后大胆开口吧`,
       modelReply: s4.pt_br,
       modelZh: s4.zh,
       politeUpgrade: u4.up,
       politeZh: u4.up !== s4.pt_br ? `地道进阶表达：「${u4.upZh}」` : `标准核心句：「${s4.zh}」`,
-      zhEchoCoach: '表现满分！再来听我标准示范两遍，把这句话彻底刻进肌肉记忆里：',
+      zhEchoCoach: '表现满分呀，再来听我标准示范两遍，把这句话彻底记进肌肉记忆里',
       keywords: extractKeywords(s4.pt_br + ' ' + u4.up),
       quickReplies: u4.up !== s4.pt_br
         ? [{ text: s4.pt_br, zh: s4.zh }, { text: u4.up, zh: `${u4.upZh}（地道进阶）` }]
@@ -588,12 +588,12 @@ export function buildWeeklyVideoLesson({ course, monthObj, wkIdx = 0, scene, day
       araraDisplay: frame.askWrap,
       araraSpeak: frame.askWrap,
       araraZh: frame.askWrapZh,
-      zhPromptCoach: '最后一轮！用最真诚礼貌的母语道一声谢并告别吧，跟我读：',
+      zhPromptCoach: '最后一轮啦，用最真诚礼貌的母语道一声谢并告别吧，听我先示范一遍',
       modelReply: frame.thankReply,
       modelZh: frame.thankReplyZh,
       politeUpgrade: frame.thankPolite,
       politeZh: `完整礼貌收尾：「${frame.thankReplyZh}」`,
-      zhEchoCoach: '精彩收尾！听我把这句暖心道谢再示范两遍，跟着念完就大功告成啦：',
+      zhEchoCoach: '精彩收尾呀，听我把这句暖心道谢再示范两遍，跟着念完就大功告成啦',
       keywords: extractKeywords(frame.thankReply + ' ' + frame.thankPolite),
       quickReplies: [
         { text: frame.thankReply, zh: frame.thankReplyZh },
@@ -605,7 +605,7 @@ export function buildWeeklyVideoLesson({ course, monthObj, wkIdx = 0, scene, day
       araraDisplay: frame.farewell,
       araraSpeak: frame.farewellSpeak,
       araraZh: frame.farewellZh,
-      zhPromptCoach: `恭喜通关「${scLabel}」6 轮实景视频通话课！马上进入复盘总结。`,
+      zhPromptCoach: `恭喜通关${scLabel}六轮实景视频课，马上为你展示完整对话复盘`,
       isClosing: true
     }
   ];
