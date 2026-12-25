@@ -146,9 +146,13 @@ import {
 import {
   createInitialAuthState,
   initSilentAuth,
+  signInAsAnonymousGuest,
+  signInWithGoogleOAuth,
   bindOrSignInWithGoogle,
   signOutToGuest,
   saveAuthConfig,
+  hasEnteredAsGuest,
+  detectOAuthCallbackError,
   scheduleCloudSync,
   pushCloudProgressNow,
   mergeCloudProfile
@@ -156,7 +160,8 @@ import {
 import {
   renderAuthLoginPage,
   renderFirstWinBindModal,
-  renderAuthSetupModal
+  renderAuthSetupModal,
+  renderIdentityConflictModal
 } from './ui/auth-view.js';
 import {
   playV9Sfx,
@@ -433,13 +438,46 @@ async function init() {
   await db.migrateLegacyLocalStorage();
   await reloadDb();
 
-  // V16.0 静默进游客：永不弹登录墙，后台自动静默分配匿名账号并恢复云端进度
+  // 构造完整云同步快照（含错题本、多语言星级、宝箱与视频通关，确保零损耗）
+  const buildCloudSnapshot = () => {
+    const mistakes = [];
+    for (const m of state.metaMap.values()) {
+      if (m && (m.wrong_count > 0 || m.stage === 'learning')) {
+        const s = state.allSentences.find(x => x.id === m.id);
+        mistakes.push({ id: m.id, courseId: 'pt-BR', kind: 'sentence', pt: s?.pt_br || '', zh: s?.zh || '', wrongCount: m.wrong_count || 1, mastered: m.stage === 'master' });
+      }
+    }
+    return {
+      activeCourse: state.activeCourse,
+      profile: state.profile,
+      items: state.items,
+      cards: state.cards,
+      citizenship: state.citizenship,
+      courseStars: state.courseStars,
+      courseChests: state.courseChests,
+      callStarsByLang: state.callStarsByLang,
+      mistakes
+    };
+  };
+
+  // 检测 OAuth 回调是否遇到 identity_already_exists
+  const oauthErr = detectOAuthCallbackError();
+  if (oauthErr?.isIdentityConflict) {
+    state.modalDialog = { type: 'v16_identity_conflict' };
+  }
+
+  // 检查是否老用户/已进入过：老用户静默进游客（0 登录墙），全新访问展示 1:1 活力登录页（点绿色按钮秒进）
+  const hasLocalHistory = (state.profile.xp || 0) > 0 || Object.keys(state.profile.node_stars || {}).length > 0;
+  const shouldAutoGuest = hasEnteredAsGuest() || hasLocalHistory;
+
   initSilentAuth({
+    autoSignInGuest: shouldAutoGuest,
     onAuthChange: (nextAuth) => {
       state.authState = nextAuth;
       if (nextAuth.isLinked) {
         state.authOverlay = null;
         state.authLoading = false;
+        scheduleCloudSync(nextAuth, buildCloudSnapshot, (ts) => { state.authState.lastSyncedAt = ts; });
       }
       render();
     },
@@ -453,6 +491,12 @@ async function init() {
     }
   }).then((initialAuth) => {
     state.authState = initialAuth;
+    if (!initialAuth.isLinked && !initialAuth.hasSupabaseSession && !shouldAutoGuest) {
+      state.authOverlay = { reason: 'welcome' };
+    } else if (initialAuth.hasSupabaseSession && hasLocalHistory) {
+      // 首次登录/静默匿名时将已有本地历史进度自动合并上传至 Supabase，绝不清零
+      scheduleCloudSync(initialAuth, buildCloudSnapshot, (ts) => { state.authState.lastSyncedAt = ts; });
+    }
     render();
   });
 
@@ -3818,6 +3862,9 @@ function renderModal() {
   if (type === 'v16_auth_setup') {
     return `<div class="modal-bg" data-action="close-modal-bg"><div class="modal-card" style="max-width:440px;padding:18px 16px;text-align:left">${renderAuthSetupModal()}</div></div>`;
   }
+  if (type === 'v16_identity_conflict') {
+    return `<div class="modal-bg" data-action="close-modal-bg"><div class="modal-card" style="max-width:420px;padding:18px 16px">${renderIdentityConflictModal()}</div></div>`;
+  }
   if (type === 'v16_zh_voice') {
     const zhList = listChineseVoices();
     const curSt = getChineseVoiceStatus();
@@ -4029,11 +4076,25 @@ async function handleAction(act, ds) {
       render();
       return;
     }
-    if (act === 'auth-close' || act === 'auth-guest') {
+    if (act === 'auth-close') {
       state.authOverlay = null;
       state.authLoading = false;
       playSfx('tap', state.profile.sound_fx);
-      if (act === 'auth-guest') toast('已以静默游客身份继续学习，进度自动保存');
+      render();
+      return;
+    }
+    if (act === 'auth-guest') {
+      state.authLoading = true;
+      render();
+      const gRes = await signInAsAnonymousGuest();
+      state.authLoading = false;
+      if (gRes?.authState) state.authState = gRes.authState;
+      state.authOverlay = null;
+      playSfx('tap', state.profile.sound_fx);
+      toast(gRes?.localOnly ? '🎉 已进入游客模式，本地自动保存进度！' : '🎉 已创建云端匿名游客账号，进度自动同步！');
+      if (!gRes?.localOnly) {
+        scheduleCloudSync(state.authState, () => ({ activeCourse: state.activeCourse, profile: state.profile, items: state.items }), (ts) => { state.authState.lastSyncedAt = ts; });
+      }
       render();
       return;
     }
@@ -4049,22 +4110,42 @@ async function handleAction(act, ds) {
     if (act === 'auth-google') {
       state.authLoading = true;
       render();
-      const res = await bindOrSignInWithGoogle();
+      const preferLink = Boolean(state.authState?.hasSupabaseSession && state.authState?.isAnonymous);
+      const res = await bindOrSignInWithGoogle({ preferLink });
       state.authLoading = false;
       if (res.needsSetup) {
         state.modalDialog = { type: 'v16_auth_setup' };
         render();
         return;
       }
+      if (res.identityConflict) {
+        state.modalDialog = { type: 'v16_identity_conflict' };
+        render();
+        return;
+      }
+      if (!res.ok) {
+        toast(res.error || 'Google 登录启动失败，请确认已在 Supabase 填入 Google Client ID');
+        render();
+        return;
+      }
+      toast(res.method === 'linkIdentity' ? '🔗 正在无感绑定 Google 账号（保留原游客进度）…' : '🔗 正在跳转 Google 账号登录…');
+      if (res.url && !res.url.startsWith('javascript:')) {
+        window.location.assign(res.url);
+      }
+      return;
+    }
+    if (act === 'auth-switch-google') {
+      state.modalDialog = null;
+      state.authLoading = true;
+      render();
+      const res = await signInWithGoogleOAuth();
+      state.authLoading = false;
       if (!res.ok) {
         toast(res.error || 'Google 登录启动失败，请稍后重试');
         render();
         return;
       }
-      toast(res.method === 'linkIdentity' ? '🔗 正在无感绑定 Google 账号（保留全部游客数据）…' : '🔗 正在跳转 Google 登录…');
-      if (res.url && !res.url.startsWith('javascript:')) {
-        window.location.assign(res.url);
-      }
+      if (res.url && !res.url.startsWith('javascript:')) window.location.assign(res.url);
       return;
     }
     if (act === 'auth-save-config') {

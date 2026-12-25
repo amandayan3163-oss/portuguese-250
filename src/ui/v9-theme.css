@@ -2346,9 +2346,16 @@ body {
   box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.1);
 }
 .auth-hero-wrap {
-  width: 100%; max-width: 356px; flex: 1; min-height: 210px;
-  display: flex; align-items: center; justify-content: center;
+  position: relative;
+  width: 100%; max-width: 356px; flex: 1; min-height: 205px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
   margin: 2px 0;
+}
+.auth-greet-bubble {
+  background: #FFFFFF; border: 2px solid #BAE6FD; border-bottom: 3.5px solid #7DD3FC;
+  color: #0369A1; font-size: 13px; font-weight: 900;
+  padding: 5px 14px; border-radius: 999px; margin-bottom: -6px; z-index: 2;
+  box-shadow: 0 5px 12px -5px rgba(2, 132, 199, 0.25);
 }
 .auth-hero-img {
   width: 100%; max-width: 344px; height: auto; max-height: 36vh;
@@ -2386,9 +2393,16 @@ body {
   box-shadow: 0 6px 16px -8px rgba(15, 23, 42, 0.22);
 }
 .auth-btn-guest {
-  background: linear-gradient(180deg, #E8F5FE 0%, #D7ECFA 100%);
-  border: 1.5px solid #96C8E8; border-bottom: 5px solid #8CC0E2;
-  box-shadow: 0 6px 16px -8px rgba(14, 116, 174, 0.22);
+  background: linear-gradient(180deg, #6CE01A 0%, #58CC02 100%);
+  border: 1.5px solid #46A302; border-bottom: 5px solid #3F9200;
+  box-shadow: 0 6px 16px -8px rgba(70, 163, 2, 0.42);
+}
+.auth-btn-guest .auth-btn-txt strong { color: #FFFFFF; }
+.auth-btn-guest .auth-btn-txt small { color: rgba(255, 255, 255, 0.9); }
+.auth-btn-guest svg { stroke: #FFFFFF; }
+.auth-save-hint {
+  text-align: center; font-size: 12px; font-weight: 800; color: #0F766E;
+  margin-top: 1px;
 }
 .auth-btn-google:active, .auth-btn-guest:active {
   transform: translateY(2px); border-bottom-width: 2.5px;

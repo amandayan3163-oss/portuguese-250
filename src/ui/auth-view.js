@@ -66,15 +66,16 @@ export function renderAuthLoginPage(authState, { reason = 'manual', loading = fa
             <div class="auth-brand-pill">全球语言学习 · Learn Any Language</div>
           </div>
 
-          <!-- Centerpiece Multilingual Parrot Hero Illustration -->
+          <!-- Centerpiece Multilingual Parrot Hero Illustration + Playful Speech Bubble -->
           <div class="auth-hero-wrap">
+            <div class="auth-greet-bubble">Olá! 一起学葡语吧！</div>
             <img class="auth-hero-img" src="./assets/auth/arara_welcome_hero.png" alt="Arara 全球多语言探索" width="360" height="292"/>
           </div>
 
           <!-- Title & Subtitle -->
           <div class="auth-copy">
             <h1>探索世界语言，从这里出发</h1>
-            <p>和全球学习者一起轻松掌握多国语言 · Learn Any Language</p>
+            <p>零基础轻松学葡语，天天有进步 · Learn Any Language</p>
             ${isUpgradeHint ? `
               <div class="auth-upgrade-badge">
                 🔒 绑定后无损保留游客 <code>${esc(shortGuest)}</code> 全部进度与宝石
@@ -82,7 +83,7 @@ export function renderAuthLoginPage(authState, { reason = 'manual', loading = fa
             ` : ''}
           </div>
 
-          <!-- Two 3D Action Buttons (1:1 Exact Match) -->
+          <!-- Two 3D Action Buttons (Google White 3D + Energetic Green Guest 3D) -->
           <div class="auth-cta-stack">
             <button class="auth-btn-google" data-action="auth-google" ${loading ? 'disabled' : ''}>
               <span class="auth-btn-ico">${GOOGLE_G_SVG}</span>
@@ -92,13 +93,15 @@ export function renderAuthLoginPage(authState, { reason = 'manual', loading = fa
               </span>
             </button>
 
-            <button class="auth-btn-guest" data-action="auth-guest">
+            <button class="auth-btn-guest" data-action="auth-guest" ${loading ? 'disabled' : ''}>
               <span class="auth-btn-ico">${PASSPORT_SVG}</span>
               <span class="auth-btn-txt">
-                <strong>以游客身份体验</strong>
+                <strong>游客直接开玩（免登录）</strong>
                 <small>Continue as Guest</small>
               </span>
             </button>
+
+            <div class="auth-save-hint">✨ 本地自动保存进度，随时可绑定账号</div>
           </div>
 
           <!-- Other Methods + Legal Footer -->
@@ -109,7 +112,7 @@ export function renderAuthLoginPage(authState, { reason = 'manual', loading = fa
             </button>
             <div class="auth-legal">
               登录即代表您同意
-              <button class="auth-legal-link" data-action="auth-terms">《服务条款》</button>
+              <button class="auth-legal-link" data-action="auth-terms">《用户协议》</button>
               和
               <button class="auth-legal-link" data-action="auth-privacy">《隐私政策》</button>
             </div>
@@ -157,11 +160,35 @@ export function renderProfileAuthCard(authState) {
       <div class="v16-sync-left">
         <span class="v16-sync-g-badge">${GOOGLE_G_SVG}</span>
         <div class="v16-sync-info">
-          <strong>绑定 Google 账号，同步学习进度</strong>
-          <small>当前静默游客（${esc(shortId)}）· 一键转正保留全部关卡、连胜、错题与钻石</small>
+          <strong>绑定 Google 账号，防止进度丢失 / 跨设备同步</strong>
+          <small>当前静默游客（${esc(shortId)}）· 一键无感转正，原进度与钻石 100% 保留</small>
         </div>
       </div>
       <button class="v16-bind-btn" data-action="auth-open-login" data-reason="profile">去绑定</button>
+    </div>
+  `;
+}
+
+/**
+ * identity_already_exists 友好冲突处理弹窗
+ */
+export function renderIdentityConflictModal() {
+  return `
+    <div class="v16-nudge-card">
+      <div class="v16-nudge-top">
+        <img src="./assets/auth/arara_logo_head.png" alt="Arara" width="52" height="52"/>
+        <div>
+          <span class="v16-nudge-tag">🔄 账号已存在</span>
+          <h3>该 Google 账号已注册过 Arara</h3>
+        </div>
+      </div>
+      <p class="v16-nudge-desc">
+        这个 Google 账号此前已经在其他设备绑定过学习记录。你可以直接<strong>切换登录到该 Google 账号</strong>（系统会自动合并保留你的本机学习进度与宝石），或者先取消留在当前游客账号。
+      </p>
+      <div class="v16-nudge-actions">
+        <button class="d-btn d-btn-green d-btn-sm" style="width:100%" data-action="auth-switch-google">直接切换登录该 Google 账号 →</button>
+        <button class="v16-nudge-skip" data-action="close-modal">取消，留在当前游客</button>
+      </div>
     </div>
   `;
 }
